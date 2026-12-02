@@ -171,7 +171,8 @@ RECOMP_PATCH void func_800F9700_BuriedTreasure(Gfx* arg0) {
     gSPEndDisplayList(arg0++);
 }
 
-f32 mp_aspect_ratio(void);
+// The picture's shape the game plays by (src/game/recomp_api.cpp): 16:9 during netplay, whatever the window.
+f32 mp_play_aspect_ratio(void);
 
 // Piranha's Pursuit (overlay 0x31) in a picture wider than 4:3. Its ground, the dirt track and the grass behind it, is
 // one object (its models from file 0x450000, set up in func_800FA878_PiranhasPursuit) that the game moves to the
@@ -181,7 +182,7 @@ f32 mp_aspect_ratio(void);
 // reads the ground's x scale: the ground as many times wider as the picture is than 4:3, which reaches as far past
 // each side as the wider view does (its texture stretched as much), and the game's own scale of 1 at 4:3.
 void widescreen_piranhas_ground(omObjData* ground) {
-    ground->scale.x = mp_aspect_ratio() * (3.0f / 4.0f);
+    ground->scale.x = mp_play_aspect_ratio() * (3.0f / 4.0f);
 }
 
 // The game slides that texture by writing new texture coordinates into the ground's vertices each frame
@@ -357,7 +358,7 @@ s16* widescreen_piranhas_backdrop(f32 x) {
 // obstacles' depth widens by that much on each side, the camera's aim behind the scroll with it, so they come and go
 // past the wider picture's edges, and at 4:3 the game's own 1300.
 f32 widescreen_piranhas_obstacle_reach(void) {
-    return 1300.0f * mp_aspect_ratio() * (3.0f / 4.0f);
+    return 1300.0f * mp_play_aspect_ratio() * (3.0f / 4.0f);
 }
 
 // Bobsled Run's racers on the progress bar between its two views: each frame func_800F6F20_BobsledRun places each
@@ -670,18 +671,33 @@ void widescreen_musical_floor(omObjData* stage) {
 }
 
 // The seas and fields of short_scenes that are widened in x as they are made, so that they reach a wide window's edges
-// (board_back_stage_widened, which moves the scene's widest out with them): a sea or a field with nothing standing at
+// (stage_widened, which moves the scene's widest out with them): a sea or a field with nothing standing at
 // its edges, which reads the same wider. A room's walls, a stage built for 4:3 and a painted backdrop keep their cap, and
 // so does Ground Pound's forest floor, whose texture showed smeared stretched that far, bare of the trees past the
 // middle, Flower Shower's field, whose rocky rim around the pond showed stretched with it, and Tightrope Treachery's sea,
 // which keeps its width whatever its object's or its model's scale. us.toml's hooks call these in each one's setup, once
 // the stage is made; the game never writes these scales again.
+// How many times wider a stage measured to reach `widest` is made, as lib/mario-party-engine's
+// board_back_stage_widened works it out (a tenth more than the picture, for a camera that turns a little), but from the
+// picture's shape the game plays by, as the scale is game state.
+#define STAGE_SPARE 1.1f
+
+static f32 stage_widened(f32 widest) {
+    f32 times = mp_play_aspect_ratio() * STAGE_SPARE / widest;
+
+    if (times < 1.0f) {
+        times = 1.0f;
+    }
+    board_back_scene_widest(widest * times);
+    return times;
+}
+
 static void widen_object(omObjData* object, f32 widest) {
-    object->scale.x *= board_back_stage_widened(widest);
+    object->scale.x *= stage_widened(widest);
 }
 
 static void widen_model(s16 model, f32 widest) {
-    D_800F2B7C[model].unk_3C *= board_back_stage_widened(widest);
+    D_800F2B7C[model].unk_3C *= stage_widened(widest);
 }
 
 // Hammer Drop's sea, a grid of 6x6 squares the game builds in code (func_800FA2E0_HammerDrop) from x -2400 to 2400.
@@ -746,7 +762,7 @@ void widescreen_platform_parked(omObjData* platform) {
 // edges, so it is hidden 50 units past the window's, and at 4:3 left where it was. Not past the middle, which the test
 // never hides.
 void widescreen_board_shown(f32* screen) {
-    f32 past = 120.0f * mp_aspect_ratio() - 160.0f;
+    f32 past = 120.0f * mp_play_aspect_ratio() - 160.0f;
 
     if (past <= 0.0f) {
         return;
@@ -771,7 +787,7 @@ extern u16 D_800FC8A0_MushroomMixup;
 extern u16 D_800FC9A0_MushroomMixup;
 
 s32 widescreen_blooper_gone(omObjData* blooper, s32 player, s32 past_4x3) {
-    f32 edge = 1000.0f * mp_aspect_ratio() * (3.0f / 4.0f);
+    f32 edge = 1000.0f * mp_play_aspect_ratio() * (3.0f / 4.0f);
 
     if (!past_4x3) {
         return 0;
@@ -802,7 +818,7 @@ s32 widescreen_blooper_gone(omObjData* blooper, s32 player, s32 past_4x3) {
 #define CMD_ENDDL_SKATE 0xDFu
 
 static f32 skate_lava_factor(void) {
-    f32 k = 1.0f + SKATE_LAVA_MORE * (mp_aspect_ratio() * (3.0f / 4.0f) - 1.0f);
+    f32 k = 1.0f + SKATE_LAVA_MORE * (mp_play_aspect_ratio() * (3.0f / 4.0f) - 1.0f);
 
     // 16:9's 2 may come out a hair over 2 in floats: that is still 2.
     return k <= 1.001f ? 1.0f : (f32)((s32)(k - 0.001f) + 1);
