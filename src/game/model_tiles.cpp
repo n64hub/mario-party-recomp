@@ -198,6 +198,33 @@ namespace {
         move(also);
     }
 
+    // The temp heap's list (src/engine/mallocblock.c): each block's record straight after its data (its data at 0x00,
+    // its size at 0x08, the next record at 0x14), from D_800F65DC's next round to D_800F2B78, its first record.
+    constexpr gpr TEMP_HEAP = (int32_t)0x800F65DC;
+    constexpr gpr TEMP_HEAP_FIRST = (int32_t)0x800F2B78;
+
+    // How many colours fit from a palette to the end of the temp heap block it lies in (256 if it lies in none).
+    int32_t palette_room(uint8_t* rdram, gpr palette) {
+        uint32_t at = (uint32_t)palette;
+        gpr first = MEM_W(0, TEMP_HEAP_FIRST);
+        gpr record = MEM_W(0, TEMP_HEAP);
+        for (int n = 0; n < 0x10000; n++) {
+            if (!in_rdram(record, 0x18)) {
+                break;
+            }
+            record = MEM_W(0x14, record);
+            if (record == first || !in_rdram(record, 0x18)) {
+                break;
+            }
+            uint32_t data = (uint32_t)MEM_W(0, record);
+            uint32_t size = (uint32_t)MEM_W(8, record);
+            if (at >= data && at - data < size) {
+                return (int32_t)std::min<uint32_t>((data + size - at) / 2, 256);
+            }
+        }
+        return 256;
+    }
+
     // The palette's slots, the part's textures drawn with it read the first time a join asks; nullptr past MAX_SLOTS.
     Slots* slots_for(uint8_t* rdram, const Picture& p, const Picture& also) {
         for (int i = 0; i < slots_count; i++) {
@@ -221,8 +248,12 @@ namespace {
             mark_used(rdram, s, also);
         }
         // A palette loaded as 256 colours may hold fewer, the next one's straight after it (Board Selection's are
-        // 160 to 208): only a slot under the last one its textures use is its own.
-        int32_t top = 255;
+        // 160 to 208): only a slot under the last one its textures use is its own. And none past the end of the heap
+        // block it lies in: a texture may use colours past its palette's own (a board's dice block, front/side1/
+        // side2/back/top: side1's palette holds 208 colours, a texel of its picture reads the 239th), and a slot
+        // there is the heap's record of the block, straight after it. A join's colour written there broke the
+        // temp heap's list, and the game crashed walking it on a board some turns later.
+        int32_t top = std::min(255, palette_room(rdram, p.palette) - 1);
         while (top > 0 && !s.used[top]) {
             top--;
         }
