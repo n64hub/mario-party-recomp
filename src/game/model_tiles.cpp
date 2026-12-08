@@ -60,6 +60,8 @@
 #include "librecomp/helpers.hpp"
 #include <algorithm>
 #include <climits>
+#include <cstdio>
+#include <cstdlib>
 
 namespace {
     // The builder's globals (src/2C0C0.c).
@@ -253,7 +255,16 @@ namespace {
         // side2/back/top: side1's palette holds 208 colours, a texel of its picture reads the 239th), and a slot
         // there is the heap's record of the block, straight after it. A join's colour written there broke the
         // temp heap's list, and the game crashed walking it on a board some turns later.
-        int32_t top = std::min(255, palette_room(rdram, p.palette) - 1);
+        static const bool diag_uncapped = getenv("MP1_JOIN_UNCAPPED") != nullptr;
+        int32_t room = palette_room(rdram, p.palette);
+        int32_t used_top = 255;
+        while (used_top > 0 && !s.used[used_top]) used_top--;
+        if (room < 256 || used_top >= room) {
+            fprintf(stderr, "[joindiag] palette %08X colours %d room %d textures use up to %d %s (overlay word %08X)\n",
+                    (uint32_t)p.palette, (int)p.colours, room, used_top, diag_uncapped ? "UNCAPPED" : "capped",
+                    (uint32_t)MEM_W(0, (gpr)(int32_t)0x800F09F4));
+        }
+        int32_t top = diag_uncapped ? 255 : std::min(255, room - 1);
         while (top > 0 && !s.used[top]) {
             top--;
         }
@@ -330,6 +341,14 @@ namespace {
                 best = keep;
             }
             slot = drop;
+        }
+        {
+            int32_t room = palette_room(rdram, p.palette);
+            uint32_t was = MEM_HU(slot * 2, p.palette);
+            uint32_t now = (r << 11) | (g << 6) | (b << 1) | alpha;
+            fprintf(stderr, "[joindiag] write palette %08X slot %d room %d %s (%04X over %04X at %08X)\n",
+                    (uint32_t)p.palette, slot, room, slot >= room ? "PAST THE BLOCK" : "inside", now, was,
+                    (uint32_t)p.palette + slot * 2);
         }
         MEM_H(slot * 2, p.palette) = (int16_t)(uint16_t)((r << 11) | (g << 6) | (b << 1) | alpha);
         s->used[slot] = true;

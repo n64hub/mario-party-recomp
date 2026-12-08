@@ -1,0 +1,126 @@
+15 until 0x800F09F4 0xFFFFFFFF 0x69 100 Enter
+17 key Shift
+19 key Shift
+21 key d
+22 key d
+23 key d
+24 key d
+25 key s
+26.5 key s
+28 shot village_raft
+28 until 0x800F09F4 0xFFFFFFFF 0x78 30 Space
+28 random Space
+48 until 0x800F09F4 0xFFFFFFFF 0x71 60 Space
+48 random off
+49 key s
+50.5 key s
+52 key s
+53 shot island
+53 until 0x800F09F4 0xFFFFFFFF 0x6F 40 Space
+54 shot instructions
+55 until 0x800F09F4 0xFFFFFFFF 0x14 30 Enter
+56 shot minigame
+57 random Space,w,a,s,d
+58 peek 0x800F09F4
+63 peek 0x800F09F4
+68 peek 0x800F09F4
+73 peek 0x800F09F4
+78 peek 0x800F09F4
+83 peek 0x800F09F4
+88 peek 0x800F09F4
+93 peek 0x800F09F4
+95 random off
+95 shot minigame_after
+95 until 0x800F09F4 0xFFFFFFFF 0x71 60 Space
+96 shot island_back
+99 key Shift
+100 key w
+101 key w
+102 shot start_space
+102 until 0x800F09F4 0xFFFFFFFF 0x79 15 Space
+106 key s
+107 shot beach_menu
+108 key Space
+109 until 0x800F09F4 0xFFFFFFFF 0x69 40 Space
+112 shot village_back
+115 until 0x800F09F4 0xFFFFFFFF 0x6A 20 Space
+116 until 0x800F09F4 0xFFFFFFFF 0x3E 90 Space
+117 shot board
+118 until 0x800F09F4 0xFFFFFFFF 0x69 400 Space
+119 shot village2
+121 until 0x800F09F4 0xFFFFFFFF 0x6A 30 Space
+122 shot pick_1
+122 peek 0x800F09F4
+123 key Space
+125 shot pick_2
+125 peek 0x800F09F4
+126 key Space
+128 shot pick_3
+128 peek 0x800F09F4
+129 key Space
+131 shot pick_4
+131 peek 0x800F09F4
+132 key Space
+134 shot pick_5
+134 peek 0x800F09F4
+135 key Space
+137 shot pick_6
+137 peek 0x800F09F4
+138 key Space
+140 shot pick_7
+140 peek 0x800F09F4
+141 key Space
+143 shot pick_8
+143 peek 0x800F09F4
+144 key Space
+146 shot pick_9
+146 peek 0x800F09F4
+147 key Space
+149 shot pick_10
+149 peek 0x800F09F4
+150 key Space
+152 shot pick_11
+152 peek 0x800F09F4
+153 key Space
+155 shot pick_12
+155 peek 0x800F09F4
+156 key Space
+158 shot pick_13
+158 peek 0x800F09F4
+159 key Space
+161 shot pick_14
+161 peek 0x800F09F4
+162 key Space
+164 shot pick_15
+164 peek 0x800F09F4
+165 key Space
+167 shot pick_16
+167 peek 0x800F09F4
+168 key Space
+170 shot pick_17
+170 peek 0x800F09F4
+171 key Space
+173 shot pick_18
+173 peek 0x800F09F4
+174 key Space
+176 shot pick_19
+176 peek 0x800F09F4
+177 key Space
+179 shot pick_20
+179 peek 0x800F09F4
+180 key Space
+182 shot pick_21
+182 peek 0x800F09F4
+183 key Space
+185 shot pick_22
+185 peek 0x800F09F4
+186 key Space
+188 shot pick_23
+188 peek 0x800F09F4
+189 key Space
+191 shot pick_24
+191 peek 0x800F09F4
+192 key Space
+194 shot pick_25
+194 peek 0x800F09F4
+195 key Space
