@@ -1334,3 +1334,14 @@ text = "{ void widescreen_shop_label_right(uint8_t*, recomp_context*); recomp_co
 func = "func_800F76A0_MushroomShop"
 before_vram = 0x800F7E50
 text = "{ void widescreen_shop_label_right(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_shop_label_right(rdram, &c); if (c.f0.fl > 320.0f) { ctx->f20.fl = c.f0.fl; ctx->f22.fl = (c.f0.fl - 180.0f) / 10.0f; } }"
+
+# Face Lift (0x0E): keep the winning camera in CAMERA_VIEW_SPLIT until the 20-frame lerp actually starts, and scale its starting vtrans.x around 640 to match the widened quadrant, capped at the 2.6:1 Face Lift is drawn at (#375).
+[[patches.hook]]
+func = "func_800F6DBC_FaceLift"
+before_vram = 0x800F720C
+text = "{ if ((MEM_BU(0x4E, ctx->r19) < 0x14) && ((MEM_W(0x10, ctx->r19) & 1) == 0)) { int32_t cam = (int32_t)MEM_W(0x3110, (gpr)(int32_t)0x800C0000) + ((int16_t)ctx->r16) * 0x4F8; ctx->r5 = (gpr)(cam + 0xD8); } }"
+
+[[patches.hook]]
+func = "func_800F6DBC_FaceLift"
+before_vram = 0x800F72E0
+text = "{ extern float mp_picture_widening(); float end_x; uint32_t u = MEM_W(0, (gpr)(int32_t)0x800FC444); __builtin_memcpy(&end_x, &u, 4); float w = mp_picture_widening(); if (w > 2.6f / (4.0f / 3.0f)) w = 2.6f / (4.0f / 3.0f); ctx->f2.fl = end_x + (ctx->f2.fl - end_x) * w; }"
