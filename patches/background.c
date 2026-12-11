@@ -366,8 +366,45 @@ static u8* tile_data(s32 j, s32 i) {
 // (background_zoomed_to_sides).
 static s32 zoomed_to_sides;
 
+void recomp_hud_sprite_zoom(void* sprite, f32 zoom);
+extern u8* D_800EE330[];
+
+// A sprite group drawn over the map as part of its picture (background_zoom_group), whose sprites are zoomed with it,
+// or -1. Forgotten as each scene loads.
+static s16 zoom_group = -1;
+
 void background_zoomed_to_sides(s32 zoomed) {
     zoomed_to_sides = zoomed;
+    zoom_group = -1;
+    recomp_hud_sprite_zoom(NULL, 0.0f);
+}
+
+// A sprite group's count of sprites (a u16) and its sprites' addresses.
+#define GROUP_COUNT 0x0A
+#define GROUP_SPRITES 0x0C
+
+static void zoom_group_sprites(f32 zoom) {
+    u8* group = (zoom_group < 0) ? NULL : D_800EE330[zoom_group];
+    u16 count;
+    u16 i;
+
+    if (group == NULL) {
+        return;
+    }
+    count = *(u16*) (group + GROUP_COUNT);
+    for (i = 0; i < count; i++) {
+        recomp_hud_sprite_zoom(((void**) (group + GROUP_SPRITES))[i], zoom);
+    }
+}
+
+// The sprite group at group in the game's table (-1 for none) is part of the map's picture: each frame the map is drawn
+// its sprites are zoomed as the map is, about the screen's middle (lib/mario-party-engine's recomp_hud_sprite_zoom),
+// so they stay on it. The board ending draws its stage over the map as five opaque sprites (the sky and the ground the
+// map shows, with the flag's pole on it: party_ending.c), which were a stepped 4:3 box of the same sky and canyon at a
+// smaller size over the zoomed map. Called with the group before it is freed, to forget its sprites.
+void background_zoom_group(s16 group) {
+    zoom_group_sprites(1.0f);
+    zoom_group = group;
 }
 
 RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
@@ -418,6 +455,7 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
         scale = mp_aspect_ratio() * 0.75f;
         scale = (scale > 1.0f) ? scale * (321.0f / 320.0f) : 1.0f;
     }
+    zoom_group_sprites(scale);
     board_back_view(gfx, left_edge() + 160.0f * (1.0f - 1.0f / scale), top_edge() + 120.0f * (1.0f - 1.0f / scale),
                     scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
     column0 = first_column() - LEFT_COLUMNS;

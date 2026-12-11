@@ -21,3 +21,4 @@ recomp_hud_sprite_nudge = 0x8F00003C;
 recomp_zoom_2d_backgrounds = 0x8F000040;
 recomp_hud_picture_sides = 0x8F000044;
 recomp_hud_sprite_lower = 0x8F000048;
+recomp_hud_sprite_zoom = 0x8F00004C;
