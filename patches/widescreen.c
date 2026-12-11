@@ -1845,67 +1845,20 @@ static s32 credits_beyond(void) {
 }
 
 // A group's sprite parked past the window's right side then jumps to where the game first puts it, which in a wide
-// window can be past its left side or its top: RT64, drawing the frames between the game's, paired it with itself
-// parked and slid it from the one to the other across the window for a frame, its letters showing halfway. So a
-// sprite put at a park (credits_parking) is drawn paired only with itself while it is parked, until the game next
-// places it: us.toml's hook at func_80066DC4's start, which places a group's sprite, calls widescreen_credits_placing
-// with its group and sprite, and its hook at func_80068410's start, which draws a sprite, asks
-// widescreen_credits_parked whether it is one, and marks it for the engine (mp_hud_sprite_unpair_moved) if so. Its
-// tiles take a pairing of its own while it waits, which its first draw where it lands doesn't have, so RT64 pairs that
-// with nothing and draws it where it is, whether the game draws it before it places it in a frame or after.
-#define CREDITS_PARKS 32
-static s16 credits_parked_group[CREDITS_PARKS];
-static s16 credits_parked_sprite[CREDITS_PARKS];
-static s32 credits_parked_count;
-static s32 credits_parking;
+// window can be past its left side or its top: RT64, drawing the frames between the game's, paired its letters with
+// themselves parked and slid them from the one place to the other across the window for a frame, showing halfway. So
+// every sprite the credits draw is marked for the engine (mp_hud_sprite_unpair_moved, from us.toml's hook at
+// func_80068410's start, which draws a sprite, when widescreen_credits_sprite says it is one): each is paired only
+// with itself while it moves less than its longer side from one game frame to the next (the riders, and the windows
+// scrolling up by 6 to 8), and takes a new pairing where it jumps (a window from its park to its first place, about
+// 230 across), which RT64 pairs with nothing and draws where the game puts it.
+s32 widescreen_credits_sprite(void) {
+    return current_overlay == 0x63;
+}
 
 // An x past 4:3's right side (a new window's 320, a parked group's 400), as far again past the window's.
 s32 widescreen_credits_offscreen(s32 x) {
-    s32 beyond = credits_beyond();
-
-    credits_parking = (beyond > 0);
-    return x + beyond;
-}
-
-void widescreen_credits_placing(s32 group, s32 sprite) {
-    s32 i;
-
-    for (i = 0; i < credits_parked_count; i++) {
-        if ((credits_parked_group[i] == group) && (credits_parked_sprite[i] == sprite)) {
-            break;
-        }
-    }
-    if (credits_parking) {
-        credits_parking = FALSE;
-        if ((i == credits_parked_count) && (credits_parked_count < CREDITS_PARKS)) {
-            credits_parked_group[credits_parked_count] = group;
-            credits_parked_sprite[credits_parked_count] = sprite;
-            credits_parked_count++;
-        }
-    } else if (i < credits_parked_count) {
-        credits_parked_count--;
-        credits_parked_group[i] = credits_parked_group[credits_parked_count];
-        credits_parked_sprite[i] = credits_parked_sprite[credits_parked_count];
-    }
-}
-
-// Whether the sprite about to be drawn is a credits sprite still parked. Out of the credits, none is.
-s32 widescreen_credits_parked(void* drawn) {
-    s32 i;
-    u8* group;
-
-    if (current_overlay != 0x63) {
-        credits_parked_count = 0;
-        return FALSE;
-    }
-    for (i = 0; i < credits_parked_count; i++) {
-        group = (credits_parked_group[i] < 0) ? NULL : D_800EE330[credits_parked_group[i]];
-        if ((group != NULL) && (credits_parked_sprite[i] >= 0) && (credits_parked_sprite[i] < *(u16*) (group + 0x0A)) &&
-            (((void**) (group + 0x0C))[credits_parked_sprite[i]] == drawn)) {
-            return TRUE;
-        }
-    }
-    return FALSE;
+    return x + credits_beyond();
 }
 
 // A window's x goes by *step each frame from `from` to `to`, where the game stops it. The end past 4:3's side (`from`

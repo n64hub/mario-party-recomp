@@ -101,7 +101,7 @@ text = "{ void mp_hud_reset(uint8_t*); mp_hud_reset(rdram); }"
 [[patches.hook]]
 func = "func_80068410"
 before_vram = 0x80068410
-text = "{ void sea_filter_sprite(uint8_t*, recomp_context*); { recomp_context saved = *ctx; sea_filter_sprite(rdram, ctx); *ctx = saved; } void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x4C, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x52, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x14, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_height(uint8_t*, float); scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale.f); void mp_hud_sprite_texels(uint8_t*, gpr, int32_t); mp_hud_sprite_texels(rdram, (gpr)(int32_t)MEM_W(0x0, frame), MEM_HU(0x4, frame) * MEM_HU(0x6, frame) / 2); } if (((uint32_t)MEM_W(0x20, s) & 0x30000) == 0x10000) { void mp_hud_sprite_box(uint8_t*, float, float); mp_hud_sprite_box(rdram, (float)(int16_t)MEM_H(0x38, s), (float)(int16_t)MEM_H(0x3C, s)); } void mp_hud_sprite_groups(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_groups(rdram, (gpr)(int32_t)0x800EE330, 256, 0xC); { void widescreen_credits_parked(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r5; widescreen_credits_parked(rdram, &c); if (c.r2 != 0) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach(uint8_t*, gpr, gpr, int32_t); union { uint32_t u; float f; } turn; turn.u = (uint32_t)MEM_W(0x1C, s); uint32_t attr = (uint32_t)MEM_W(0x20, s); mp_hud_sprite_reach(rdram, ctx->r4, s + 4, (turn.f == 0.0f) && ((attr & 0xC0000) == 0) && ((attr & 0x30000) != 0x30000)); }"
+text = "{ void sea_filter_sprite(uint8_t*, recomp_context*); { recomp_context saved = *ctx; sea_filter_sprite(rdram, ctx); *ctx = saved; } void mp_hud_sprite_width(uint8_t*, float); void mp_hud_sprite_start(uint8_t*, gpr, gpr); gpr s = ctx->r5; gpr data = (gpr)(int32_t)MEM_W(0x4C, s); if (data != 0) { gpr frame = (gpr)(int32_t)MEM_W(0x0, data) + MEM_H(0x52, s) * 12; union { uint32_t u; float f; } scale; scale.u = (uint32_t)MEM_W(0x14, s); mp_hud_sprite_width(rdram, MEM_HU(0x4, frame) * scale.f); void mp_hud_sprite_height(uint8_t*, float); scale.u = (uint32_t)MEM_W(0x18, s); mp_hud_sprite_height(rdram, MEM_HU(0x6, frame) * scale.f); void mp_hud_sprite_texels(uint8_t*, gpr, int32_t); mp_hud_sprite_texels(rdram, (gpr)(int32_t)MEM_W(0x0, frame), MEM_HU(0x4, frame) * MEM_HU(0x6, frame) / 2); } if (((uint32_t)MEM_W(0x20, s) & 0x30000) == 0x10000) { void mp_hud_sprite_box(uint8_t*, float, float); mp_hud_sprite_box(rdram, (float)(int16_t)MEM_H(0x38, s), (float)(int16_t)MEM_H(0x3C, s)); } void mp_hud_sprite_groups(uint8_t*, gpr, int32_t, int32_t); mp_hud_sprite_groups(rdram, (gpr)(int32_t)0x800EE330, 256, 0xC); { void widescreen_credits_sprite(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_credits_sprite(rdram, &c); if (c.r2 != 0) { void mp_hud_sprite_unpair_moved(uint8_t*); mp_hud_sprite_unpair_moved(rdram); } } mp_hud_sprite_start(rdram, ctx->r4, ctx->r5); void mp_hud_sprite_reach(uint8_t*, gpr, gpr, int32_t); union { uint32_t u; float f; } turn; turn.u = (uint32_t)MEM_W(0x1C, s); uint32_t attr = (uint32_t)MEM_W(0x20, s); mp_hud_sprite_reach(rdram, ctx->r4, s + 4, (turn.f == 0.0f) && ((attr & 0xC0000) == 0) && ((attr & 0x30000) != 0x30000)); }"
 
 [[patches.hook]]
 func = "func_80068410"
@@ -1294,13 +1294,8 @@ text = "{ void widescreen_credits_stars_drawn(uint8_t*, recomp_context*); recomp
 # places every way in and every way out has set its x, its target and its step (the headings' x in s4, target in s7,
 # step at sp+0x84; the names' x in s6, target at sp+0x8C, step at sp+0x7C). The riders (func_800F94E0): where every
 # way in has set its start (at s3) and its target (at sp+0x50), before its step is worked out from them. And
-# func_80066DC4's start, which places a group's sprite (a0 the group, a1 the sprite): a sprite parked there and its
-# next place, each a jump, are drawn unpaired from the frame before (widescreen_credits_placing, with
-# widescreen_credits_parked in func_80068410's hook above).
-[[patches.hook]]
-func = "func_80066DC4"
-before_vram = 0x80066DC4
-text = "{ void widescreen_credits_placing(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_credits_placing(rdram, &c); }"
+# every sprite drawn in the credits, each paired only with itself and unpaired where it jumps (widescreen_credits_sprite,
+# in func_80068410's hook above).
 
 [[patches.hook]]
 func = "func_800F8380_StaffScene"
