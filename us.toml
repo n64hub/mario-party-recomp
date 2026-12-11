@@ -1345,3 +1345,22 @@ text = "{ if ((MEM_BU(0x4E, ctx->r19) < 0x14) && ((MEM_W(0x10, ctx->r19) & 1) ==
 func = "func_800F6DBC_FaceLift"
 before_vram = 0x800F72E0
 text = "{ extern float mp_picture_widening(); float end_x; uint32_t u = MEM_W(0, (gpr)(int32_t)0x800FC444); __builtin_memcpy(&end_x, &u, 4); float w = mp_picture_widening(); if (w > 2.6f / (4.0f / 3.0f)) w = 2.6f / (4.0f / 3.0f); ctx->f2.fl = end_x + (ctx->f2.fl - end_x) * w; }"
+
+# The board ending's stage, five opaque sprites over the board's map, zoomed as the map is (patches/party_ending.c):
+# the game shows them with the address of the group's index (an s32, its s16 at +2) in a0, and frees them with it.
+[[patches.hook]]
+func = "func_800FFE6C_YoshisTropicalIslandEndingScene"
+before_vram = 0x800FFE6C
+text = "{ void party_ending_stage(uint8_t*, recomp_context*); recomp_context saved = *ctx; party_ending_stage(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800FFF08_YoshisTropicalIslandEndingScene"
+before_vram = 0x800FFF08
+text = "{ void party_ending_stage_freed(uint8_t*, recomp_context*); recomp_context saved = *ctx; party_ending_stage_freed(rdram, ctx); *ctx = saved; }"
+
+# The player fired from Bowser's cannon there flies out past the window's side (patches/party_ending.c): once the game
+# has set the flight's two points, (x, y, z) floats at sp + 0xC0 and sp + 0xD0.
+[[patches.hook]]
+func = "func_8010151C_YoshisTropicalIslandEndingScene"
+before_vram = 0x80101A50
+text = "{ void party_ending_flight(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0xC0; ctx->r5 = ctx->r29 + 0xD0; party_ending_flight(rdram, ctx); *ctx = saved; }"
