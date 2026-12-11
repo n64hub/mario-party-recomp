@@ -1288,6 +1288,67 @@ func = "func_8006677C"
 before_vram = 0x800669B8
 text = "{ void widescreen_credits_stars_drawn(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r17; c.r5 = ctx->r18; widescreen_credits_stars_drawn(rdram, &c); }"
 
+# The end credits' headings, names and riders out past a wide window's sides (patches/widescreen.c,
+# widescreen_credits_offscreen, _slide and _rider). The headings (func_800F8380) and the names (func_800F8894): the
+# x 0x190 a group is parked at and the 0x140 a new window is drawn at for a frame (a2 of func_80066DC4), and the
+# places every way in and every way out has set its x, its target and its step (the headings' x in s4, target in s7,
+# step at sp+0x84; the names' x in s6, target at sp+0x8C, step at sp+0x7C). The riders (func_800F94E0): where every
+# way in has set its start (at s3) and its target (at sp+0x50), before its step is worked out from them.
+[[patches.hook]]
+func = "func_800F8380_StaffScene"
+before_vram = 0x800F8420
+text = "{ void widescreen_credits_offscreen(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r6; widescreen_credits_offscreen(rdram, &c); ctx->r6 = (int32_t)c.r2; }"
+
+[[patches.hook]]
+func = "func_800F8380_StaffScene"
+before_vram = 0x800F8580
+text = "{ void widescreen_credits_offscreen(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r6; widescreen_credits_offscreen(rdram, &c); ctx->r6 = (int32_t)c.r2; }"
+
+[[patches.hook]]
+func = "func_800F8380_StaffScene"
+before_vram = 0x800F8644
+text = "{ void widescreen_credits_slide(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = (int32_t)ctx->r20; c.r5 = (int32_t)ctx->r23; c.r6 = ctx->r29 + 0x84; c.r7 = 1; widescreen_credits_slide(rdram, &c); ctx->r20 = (int32_t)c.r2; }"
+
+[[patches.hook]]
+func = "func_800F8380_StaffScene"
+before_vram = 0x800F86BC
+text = "{ void widescreen_credits_slide(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = (int32_t)ctx->r20; c.r5 = (int32_t)ctx->r23; c.r6 = ctx->r29 + 0x84; c.r7 = 0; widescreen_credits_slide(rdram, &c); ctx->r23 = (int32_t)c.r2; }"
+
+[[patches.hook]]
+func = "func_800F8380_StaffScene"
+before_vram = 0x800F8804
+text = "{ void widescreen_credits_offscreen(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r6; widescreen_credits_offscreen(rdram, &c); ctx->r6 = (int32_t)c.r2; }"
+
+[[patches.hook]]
+func = "func_800F8894_StaffScene"
+before_vram = 0x800F894C
+text = "{ void widescreen_credits_offscreen(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r6; widescreen_credits_offscreen(rdram, &c); ctx->r6 = (int32_t)c.r2; }"
+
+[[patches.hook]]
+func = "func_800F8894_StaffScene"
+before_vram = 0x800F8B90
+text = "{ void widescreen_credits_offscreen(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r6; widescreen_credits_offscreen(rdram, &c); ctx->r6 = (int32_t)c.r2; }"
+
+[[patches.hook]]
+func = "func_800F8894_StaffScene"
+before_vram = 0x800F8CBC
+text = "{ void widescreen_credits_offscreen(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r6; widescreen_credits_offscreen(rdram, &c); ctx->r6 = (int32_t)c.r2; }"
+
+[[patches.hook]]
+func = "func_800F8894_StaffScene"
+before_vram = 0x800F8DE0
+text = "{ void widescreen_credits_slide(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = (int32_t)ctx->r22; c.r5 = (int32_t)MEM_W(0x8C, ctx->r29); c.r6 = ctx->r29 + 0x7C; c.r7 = 1; widescreen_credits_slide(rdram, &c); ctx->r22 = (int32_t)c.r2; }"
+
+[[patches.hook]]
+func = "func_800F8894_StaffScene"
+before_vram = 0x800F9108
+text = "{ void widescreen_credits_slide(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = (int32_t)ctx->r22; c.r5 = (int32_t)MEM_W(0x8C, ctx->r29); c.r6 = ctx->r29 + 0x7C; c.r7 = 0; widescreen_credits_slide(rdram, &c); MEM_W(0x8C, ctx->r29) = (int32_t)c.r2; }"
+
+[[patches.hook]]
+func = "func_800F94E0_StaffScene"
+before_vram = 0x800F98C0
+text = "{ void widescreen_credits_rider(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r19; c.r5 = ctx->r29 + 0x50; widescreen_credits_rider(rdram, &c); }"
+
 # Bowser Space roulette: park the selector off-screen past the widescreen right edge until it slides in.
 [[patches.hook]]
 func = "func_800499CC"
