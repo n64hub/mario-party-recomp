@@ -25,9 +25,11 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   `CMakeLists.txt` apply its `patches/` to the other three.
 - `docs/processes.md`: what is this game's in the engine's process scheduler, whose code and how it runs on threads
   are `lib/mario-party-engine`'s. `docs/web.md`: the web page.
-- `docs/minigames.md`: every minigame, how it fills a wide window (checked against `patches/widescreen.c` by
-  `tools/ci/check_repo.py`), how far it has been played and a search for its issues. The work that first plays a
-  minigame moves its Played up.
+- `docs/minigames.md`: every minigame, how it fills a wide window, how far it has been played and a search for its
+  issues. Keep it true: a change to what a minigame draws at the window's sides (`patches/widescreen.c`, its camera, its
+  backdrop, a hook in `us.toml`) is played in a 32:9 window from the plan `tools/wide_plan.mjs` prints, and its row
+  corrected from those frames in the same commit. `tools/ci/check_repo.py` holds the rows to `patches/widescreen.c`'s
+  lists, but can't see a picture that ends early. The work that first plays a minigame moves its Played up.
 - Comments beside the code, for how and why: each file's header. Read the header of the file you change and update
   it in the same commit.
 
