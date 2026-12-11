@@ -1844,9 +1844,61 @@ static s32 credits_beyond(void) {
     return (beyond > 0.0f) ? (s32)beyond + 1 : 0;
 }
 
+// A group's sprite parked past the window's right side then jumps to where the game first puts it, which in a wide
+// window can be past its left side or its top: RT64, drawing the frames between the game's, slid it from the one to
+// the other across the window for a frame, its letters showing halfway. So each place a park is put
+// (credits_parking), and the next place of the same sprite of the same group, asks the engine to draw that sprite
+// where it is, paired with nothing of the frame before (recomp_hud_sprite_nudge, a jump): us.toml's hook at
+// func_80066DC4's start, which places a group's sprite, calls widescreen_credits_placing with its group and sprite.
+#define CREDITS_PARKS 32
+static s16 credits_parked_group[CREDITS_PARKS];
+static s16 credits_parked_sprite[CREDITS_PARKS];
+static s32 credits_parked_count;
+static s32 credits_parking;
+
+static void credits_jumped(s32 group, s32 sprite) {
+    u8* found = (group < 0) ? NULL : D_800EE330[group];
+
+    if ((found != NULL) && (sprite >= 0) && (sprite < *(u16*) (found + 0x0A))) {
+        recomp_hud_sprite_nudge(((void**) (found + 0x0C))[sprite], 0, TRUE);
+    }
+}
+
 // An x past 4:3's right side (a new window's 320, a parked group's 400), as far again past the window's.
 s32 widescreen_credits_offscreen(s32 x) {
-    return x + credits_beyond();
+    s32 beyond = credits_beyond();
+
+    credits_parking = (beyond > 0);
+    return x + beyond;
+}
+
+void widescreen_credits_placing(s32 group, s32 sprite) {
+    s32 i;
+
+    if (credits_parking) {
+        credits_parking = FALSE;
+        credits_jumped(group, sprite);
+        for (i = 0; i < credits_parked_count; i++) {
+            if ((credits_parked_group[i] == group) && (credits_parked_sprite[i] == sprite)) {
+                return;
+            }
+        }
+        if (credits_parked_count < CREDITS_PARKS) {
+            credits_parked_group[credits_parked_count] = group;
+            credits_parked_sprite[credits_parked_count] = sprite;
+            credits_parked_count++;
+        }
+        return;
+    }
+    for (i = 0; i < credits_parked_count; i++) {
+        if ((credits_parked_group[i] == group) && (credits_parked_sprite[i] == sprite)) {
+            credits_jumped(group, sprite);
+            credits_parked_count--;
+            credits_parked_group[i] = credits_parked_group[credits_parked_count];
+            credits_parked_sprite[i] = credits_parked_sprite[credits_parked_count];
+            return;
+        }
+    }
 }
 
 // A window's x goes by *step each frame from `from` to `to`, where the game stops it. The end past 4:3's side (`from`

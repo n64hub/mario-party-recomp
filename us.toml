@@ -1293,7 +1293,14 @@ text = "{ void widescreen_credits_stars_drawn(uint8_t*, recomp_context*); recomp
 # x 0x190 a group is parked at and the 0x140 a new window is drawn at for a frame (a2 of func_80066DC4), and the
 # places every way in and every way out has set its x, its target and its step (the headings' x in s4, target in s7,
 # step at sp+0x84; the names' x in s6, target at sp+0x8C, step at sp+0x7C). The riders (func_800F94E0): where every
-# way in has set its start (at s3) and its target (at sp+0x50), before its step is worked out from them.
+# way in has set its start (at s3) and its target (at sp+0x50), before its step is worked out from them. And
+# func_80066DC4's start, which places a group's sprite (a0 the group, a1 the sprite): a sprite parked there and its
+# next place, each a jump, are drawn unpaired from the frame before (widescreen_credits_placing).
+[[patches.hook]]
+func = "func_80066DC4"
+before_vram = 0x80066DC4
+text = "{ void widescreen_credits_placing(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_credits_placing(rdram, &c); }"
+
 [[patches.hook]]
 func = "func_800F8380_StaffScene"
 before_vram = 0x800F8420
