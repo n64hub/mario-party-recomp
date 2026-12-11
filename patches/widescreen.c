@@ -1826,6 +1826,86 @@ void widescreen_credits_stars_drawn(Gfx** gfx, u8* sprite) {
     *x = at;
 }
 
+// The end credits' names and headings (func_800F8894_StaffScene and func_800F8380_StaffScene) and the characters
+// riding stars across them (func_800F94E0_StaffScene) come in from past one of 4:3's sides and go out past one, at
+// places only just past it: a window of names starts or ends at x 352 (0x160) or 32 left of 0, less its width, and
+// waits there until the next comes in, so a wide window showed a name sitting in its side; and a rider appears and
+// is taken away at x 1100 and 400 (their depths -780 and 680), at 4:3's edges. A new window is drawn at x 320 (and a
+// group parked at 400) for a frame, off a 4:3 screen but in a wide window's side, where it showed as letters on top
+// of each other. us.toml's hooks move each of these out as far again as the window reaches past 4:3: an x past 4:3's
+// right side by credits_beyond (widescreen_credits_offscreen), a slide's end past a side as much further, its step
+// grown so that it still takes as many frames (widescreen_credits_slide), and a rider's path stretched across, its
+// 120 frames kept (widescreen_credits_rider), so the credits keep their timing.
+
+// How far a wide window reaches past each of 4:3's sides, in the game's 320 across: 0 at 4:3.
+static s32 credits_beyond(void) {
+    f32 beyond = 120.0f * mp_aspect_ratio() - 160.0f;
+
+    return (beyond > 0.0f) ? (s32)beyond + 1 : 0;
+}
+
+// A group's sprite parked past the window's right side then jumps to where the game first puts it, which in a wide
+// window can be past its left side or its top: RT64, drawing the frames between the game's, paired its letters with
+// themselves parked and slid them from the one place to the other across the window for a frame, showing halfway. So
+// every sprite the credits draw is marked for the engine (mp_hud_sprite_unpair_moved, from us.toml's hook at
+// func_80068410's start, which draws a sprite, when widescreen_credits_sprite says it is one): each is paired only
+// with itself while it moves less than its longer side from one game frame to the next (the riders, and the windows
+// scrolling up by 6 to 8), and takes a new pairing where it jumps (a window from its park to its first place, about
+// 230 across), which RT64 pairs with nothing and draws where the game puts it.
+s32 widescreen_credits_sprite(void) {
+    return current_overlay == 0x63;
+}
+
+// An x past 4:3's right side (a new window's 320, a parked group's 400), as far again past the window's.
+s32 widescreen_credits_offscreen(s32 x) {
+    return x + credits_beyond();
+}
+
+// A window's x goes by *step each frame from `from` to `to`, where the game stops it. The end past 4:3's side (`from`
+// as it comes in, `to` as it goes out) is moved out by credits_beyond and *step grown so that it gets there in as many
+// frames; the end is returned.
+s32 widescreen_credits_slide(s32 from, s32 to, s32* step, s32 coming_in) {
+    s32 beyond = credits_beyond();
+    s32 sign, speed, distance, frames;
+
+    if ((beyond == 0) || (*step == 0)) {
+        return coming_in ? from : to;
+    }
+    sign = (*step > 0) ? 1 : -1;
+    speed = *step * sign;
+    distance = (to - from) * sign;
+    if (distance <= 0) {
+        return coming_in ? from : to;
+    }
+    frames = (distance + speed - 1) / speed;
+    distance += beyond;
+    speed = (distance + frames - 1) / frames;
+    // More than frames - 1 steps, so that it takes exactly frames.
+    if (distance <= (frames - 1) * speed) {
+        distance = (frames - 1) * speed + 1;
+    }
+    *step = speed * sign;
+    return coming_in ? (to - distance * sign) : (from + distance * sign);
+}
+
+// How much further than credits_beyond a rider starts past the window's side, in 4:3's pixels: about half a rider at
+// its start's depth, which the game leaves showing at 4:3's edge.
+#define CREDITS_RIDER_MARGIN 40.0f
+
+// A rider's place as it starts (at) and where it is taken away (to), before the game works out its step from them.
+void widescreen_credits_rider(f32* at, f32* to) {
+    s32 beyond = credits_beyond();
+    f32 wider;
+
+    if ((beyond == 0) || ((at[0] != 1100.0f) && (at[0] != -1100.0f))) {
+        return;
+    }
+    // At the start's depth x 1100 is about 160 from the middle of the picture, 4:3's edge.
+    wider = 1.0f + ((f32)beyond + CREDITS_RIDER_MARGIN) / 160.0f;
+    at[0] *= wider;
+    to[0] *= wider;
+}
+
 extern void func_8004858C(void* obj);
 
 // Keep the Bowser Space roulette selector off-screen in widescreen until it slides in.
