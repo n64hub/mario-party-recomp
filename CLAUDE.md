@@ -115,7 +115,10 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   Bandstand's stage, Crane Game's cabinet) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with
   black bars only past that. The end credits' starfield, a grid of one repeating picture 320 across only, is drawn twice
   more, 320 to each side, out to a 32:9 window's edges (`widescreen_credits_stars_drawn`), since nothing else clears the
-  window's sides there and the characters and names smeared across them. On a Bowser Space, Bowser's board of events, which the
+  window's sides there and the characters and names smeared across them. Its names and headings slide in from and out
+  to past the window's sides, not 4:3's, in as many frames as the game's, none drawn in a side for a frame as it is
+  made, and its characters riding stars start and are taken away past them too, in their 120 frames
+  (`widescreen_credits_slide`, `_offscreen` and `_rider`). On a Bowser Space, Bowser's board of events, which the
   game keeps just past 4:3's right edge while he talks, starts as much further right as a wide window reaches past it,
   so it slides in from past the window's edge (`widescreen_bowser_roulette_park_offscreen`, the slide ending where the
   game's does).
