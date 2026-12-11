@@ -1845,24 +1845,19 @@ static s32 credits_beyond(void) {
 }
 
 // A group's sprite parked past the window's right side then jumps to where the game first puts it, which in a wide
-// window can be past its left side or its top: RT64, drawing the frames between the game's, slid it from the one to
-// the other across the window for a frame, its letters showing halfway. So each place a park is put
-// (credits_parking), and the next place of the same sprite of the same group, asks the engine to draw that sprite
-// where it is, paired with nothing of the frame before (recomp_hud_sprite_nudge, a jump): us.toml's hook at
-// func_80066DC4's start, which places a group's sprite, calls widescreen_credits_placing with its group and sprite.
+// window can be past its left side or its top: RT64, drawing the frames between the game's, paired it with itself
+// parked and slid it from the one to the other across the window for a frame, its letters showing halfway. So a
+// sprite put at a park (credits_parking) is drawn paired only with itself while it is parked, until the game next
+// places it: us.toml's hook at func_80066DC4's start, which places a group's sprite, calls widescreen_credits_placing
+// with its group and sprite, and its hook at func_80068410's start, which draws a sprite, asks
+// widescreen_credits_parked whether it is one, and marks it for the engine (mp_hud_sprite_unpair_moved) if so. Its
+// tiles take a pairing of its own while it waits, which its first draw where it lands doesn't have, so RT64 pairs that
+// with nothing and draws it where it is, whether the game draws it before it places it in a frame or after.
 #define CREDITS_PARKS 32
 static s16 credits_parked_group[CREDITS_PARKS];
 static s16 credits_parked_sprite[CREDITS_PARKS];
 static s32 credits_parked_count;
 static s32 credits_parking;
-
-static void credits_jumped(s32 group, s32 sprite) {
-    u8* found = (group < 0) ? NULL : D_800EE330[group];
-
-    if ((found != NULL) && (sprite >= 0) && (sprite < *(u16*) (found + 0x0A))) {
-        recomp_hud_sprite_nudge(((void**) (found + 0x0C))[sprite], 0, TRUE);
-    }
-}
 
 // An x past 4:3's right side (a new window's 320, a parked group's 400), as far again past the window's.
 s32 widescreen_credits_offscreen(s32 x) {
@@ -1875,30 +1870,42 @@ s32 widescreen_credits_offscreen(s32 x) {
 void widescreen_credits_placing(s32 group, s32 sprite) {
     s32 i;
 
+    for (i = 0; i < credits_parked_count; i++) {
+        if ((credits_parked_group[i] == group) && (credits_parked_sprite[i] == sprite)) {
+            break;
+        }
+    }
     if (credits_parking) {
         credits_parking = FALSE;
-        credits_jumped(group, sprite);
-        for (i = 0; i < credits_parked_count; i++) {
-            if ((credits_parked_group[i] == group) && (credits_parked_sprite[i] == sprite)) {
-                return;
-            }
-        }
-        if (credits_parked_count < CREDITS_PARKS) {
+        if ((i == credits_parked_count) && (credits_parked_count < CREDITS_PARKS)) {
             credits_parked_group[credits_parked_count] = group;
             credits_parked_sprite[credits_parked_count] = sprite;
             credits_parked_count++;
         }
-        return;
+    } else if (i < credits_parked_count) {
+        credits_parked_count--;
+        credits_parked_group[i] = credits_parked_group[credits_parked_count];
+        credits_parked_sprite[i] = credits_parked_sprite[credits_parked_count];
+    }
+}
+
+// Whether the sprite about to be drawn is a credits sprite still parked. Out of the credits, none is.
+s32 widescreen_credits_parked(void* drawn) {
+    s32 i;
+    u8* group;
+
+    if (current_overlay != 0x63) {
+        credits_parked_count = 0;
+        return FALSE;
     }
     for (i = 0; i < credits_parked_count; i++) {
-        if ((credits_parked_group[i] == group) && (credits_parked_sprite[i] == sprite)) {
-            credits_jumped(group, sprite);
-            credits_parked_count--;
-            credits_parked_group[i] = credits_parked_group[credits_parked_count];
-            credits_parked_sprite[i] = credits_parked_sprite[credits_parked_count];
-            return;
+        group = (credits_parked_group[i] < 0) ? NULL : D_800EE330[credits_parked_group[i]];
+        if ((group != NULL) && (credits_parked_sprite[i] >= 0) && (credits_parked_sprite[i] < *(u16*) (group + 0x0A)) &&
+            (((void**) (group + 0x0C))[credits_parked_sprite[i]] == drawn)) {
+            return TRUE;
         }
     }
+    return FALSE;
 }
 
 // A window's x goes by *step each frame from `from` to `to`, where the game stops it. The end past 4:3's side (`from`
