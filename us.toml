@@ -1428,3 +1428,38 @@ text = "{ void party_ending_stage_freed(uint8_t*, recomp_context*); recomp_conte
 func = "func_8010151C_YoshisTropicalIslandEndingScene"
 before_vram = 0x80101A50
 text = "{ void party_ending_flight(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0xC0; ctx->r5 = ctx->r29 + 0xD0; party_ending_flight(rdram, ctx); *ctx = saved; }"
+
+# Crazy Cutter laid out as a wide window's own (patches/crazy_cutter.c): where each quarter is and what moves with it,
+# as its setup starts, the tiles and pictures moved and the plain ground beside them once it has made them, the
+# barriers' line carried on once it has made the props (form in s1), each cut point taken off its quarter's moved
+# corner (in func_800F9694_CrazyCutter, the point at s0 and the quarter in s1; in func_800F8598_CrazyCutter, at
+# sp + 0x30, the quarter at 0x30 in s1), and the plain ground shaken with the rest each frame.
+[[patches.hook]]
+func = "func_800F65E0_CrazyCutter"
+before_vram = 0x800F65E0
+text = "{ void crazy_cutter_layout(uint8_t*, recomp_context*); recomp_context saved = *ctx; crazy_cutter_layout(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800F6B04_CrazyCutter"
+before_vram = 0x800F6DF8
+text = "{ void crazy_cutter_ground(uint8_t*, recomp_context*); recomp_context saved = *ctx; crazy_cutter_ground(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800F6B04_CrazyCutter"
+before_vram = 0x800F6EC4
+text = "{ void crazy_cutter_props(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = (int64_t)(int16_t)ctx->r17; crazy_cutter_props(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800F9694_CrazyCutter"
+before_vram = 0x800F9720
+text = "{ void crazy_cutter_cut(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r16; ctx->r5 = ctx->r17; crazy_cutter_cut(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800F8598_CrazyCutter"
+before_vram = 0x800F8810
+text = "{ void crazy_cutter_cut(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0x30; ctx->r5 = (int64_t)(int32_t)MEM_W(0x30, ctx->r17); crazy_cutter_cut(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800F6F00_CrazyCutter"
+before_vram = 0x800F7110
+text = "{ void crazy_cutter_shake(uint8_t*, recomp_context*); recomp_context saved = *ctx; crazy_cutter_shake(rdram, ctx); *ctx = saved; }"
