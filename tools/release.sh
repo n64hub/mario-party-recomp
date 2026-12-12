@@ -37,8 +37,9 @@
 # <archive>.booted publish asks for. Publish needs both archives': each release is played on Windows before it is
 # published, where most players play it, on Direct3D 12, and held back when it holds its picture longer or presents its
 # frames slower than the last release did (a stall players saw get worse after a release), which $BOOT_RELEASE checks
-# before it writes the zip's .booted; a change to the web support can also break a Windows build alone (a name
-# Windows' headers define), which the Linux boot doesn't see.
+# before it writes the zip's .booted (once it has a plan of minigames to play this game by: not yet); a change to
+# the web support can also break a Windows build alone (a name Windows' headers define), which the Linux boot doesn't
+# see.
 # Linux: in the image tools/docker/Dockerfile.linux, Ubuntu 22.04, so the binary needs glibc 2.35 or newer. It carries
 # the libSDL2 it was built with and libatomic (not on every system) beside the binary (RUNPATH $ORIGIN), as the Windows
 # zip carries SDL2.dll, and is a .tar.gz so the binary stays executable. GTK 3, FreeType and a Vulkan driver are the
