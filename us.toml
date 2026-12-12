@@ -1429,9 +1429,9 @@ func = "func_8010151C_YoshisTropicalIslandEndingScene"
 before_vram = 0x80101A50
 text = "{ void party_ending_flight(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0xC0; ctx->r5 = ctx->r29 + 0xD0; party_ending_flight(rdram, ctx); *ctx = saved; }"
 
-# The stages carried on past their edges by a wider copy of their model (patches/widescreen.c, stage_copies): both
-# loaders of a model from a file, func_800174C0 and LoadFormFile, tell the file as they start (a0) and the model made as
-# they return (v0, before the stack is restored). The game's registers are kept around each call.
+# The stages carried on past their edges by copies of their model, wider or tiled (patches/widescreen.c, stage_copies):
+# both loaders of a model from a file, func_800174C0 and LoadFormFile, tell the file as they start (a0) and the model
+# made as they return (v0, before the stack is restored). The game's registers are kept around each call.
 [[patches.hook]]
 func = "func_800174C0"
 before_vram = 0x800174C0
