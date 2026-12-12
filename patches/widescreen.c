@@ -16,6 +16,8 @@ static s32 current_overlay = -1;
 static s16 credits_stars[CREDITS_STARS_GROUPS] = { -1, -1, -1 };
 
 // A half or a quarter of a screen split between players is widened out to the window's side too (CAMERA_VIEW_SPLIT).
+void widescreen_stage_copies_placed(void);
+
 static s32 widened(unk_Struct00* camera) {
     if (camera_view_split(camera->unkD8.x, camera->unkD8.z)) {
         return CAMERA_VIEW_SPLIT;
@@ -38,6 +40,8 @@ RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
     camera_view_projection(gfx, index, viewport, camera->unk4C, projection, widened(camera));
+    // @recomp The stages carried on past their edges by a wider copy kept with them (stage_copies, below).
+    widescreen_stage_copies_placed();
     gSPMatrix((*gfx)++, (void*)projection + 0x80000040, G_MTX_NOPUSH | G_MTX_LOAD | G_MTX_MODELVIEW);
 }
 
@@ -124,6 +128,7 @@ static const u8 overlays_border_bottom[] = { 0x7B, 0x80 };
 static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x40, 0x64, 0x71, 0x72, 0x77, 0x78, 0x7B, 0x7C, 0x7D, 0x80 };
 
 static void face_lift_wire_forgotten(void);
+static void stage_copies_forgotten(void);
 
 // What the window's sides show beside a 4:3 scene, rather than black, by its overlay. What else the scene draws keeps
 // its 4:3 size and place, and a wipe covers the window.
@@ -184,6 +189,7 @@ void widescreen_overlay(s32 overlay) {
     }
     board_back_scene_widest(widest);
     face_lift_wire_forgotten();
+    stage_copies_forgotten();
     zoomed = FALSE;
     for (i = 0; i < sizeof(overlays_zoomed_to_sides); i++) {
         if (overlays_zoomed_to_sides[i] == overlay) {
@@ -1699,6 +1705,117 @@ void widescreen_coin_block_bash_stage(omObjData* stage) {
                 }
             }
         }
+    }
+}
+
+// The stages that end short of a wide window's sides and go on past there in a wider copy of themselves laid behind
+// them, by their overlay and the file their model is loaded from (LoadFormFile or func_800174C0, whose start and end
+// us.toml hooks: widescreen_form_file, then widescreen_form_loaded with the model made). As the stone tower's
+// (widescreen_tower), the copy is the model's own form copied (func_80023FC8), its vertices and textures shared,
+// scaled about the model's origin x times in x and z times in z and lowered by `below`: where both are seen the game's
+// model is in front, a wall's copy behind the wall and a floor's under the floor, so the game's model is drawn as
+// before and the copy only past its edges, a wall, a floor or a sea going on in the same stones, tiles or water, larger
+// by the scale. The game never moves these stages, but the copy is kept with its model each frame anyway
+// (widescreen_stage_copies_placed, from func_8001D658): its place, turn and scale, and whether the game hides it. A
+// window no wider than 4:3 sees none of a copy, so the copies are made whatever the window's width, as the window can
+// be widened while the minigame plays. Each takes one of the game's 128 forms.
+typedef struct {
+    u8 overlay;
+    u32 file;
+    f32 x;
+    f32 z;
+    f32 below;
+} StageCopy;
+
+static const StageCopy stage_copies[] = {
+    { 0x00, 0x120000, 3.0f, 1.5f, 4.0f },  // Memory Match
+    { 0x09, 0x1B0000, 3.0f, 1.05f, 4.0f }, // Pipe Maze
+    { 0x0A, 0x1C0000, 3.0f, 1.05f, 4.0f }, // Ghost Guess
+    { 0x0F, 0x210000, 3.0f, 1.05f, 4.0f }, // Whack-a-Plant
+    { 0x0F, 0x210001, 3.0f, 1.05f, 4.0f },
+    { 0x13, 0x250000, 3.0f, 1.05f, 4.0f }, // Balloon Burst
+    { 0x22, 0x350000, 3.0f, 1.5f, 4.0f },  // Bombs Away
+    { 0x22, 0x350001, 3.0f, 1.5f, 4.0f },
+    { 0x22, 0x350008, 3.0f, 1.5f, 4.0f },
+    { 0x27, 0x3B0000, 3.0f, 1.0f, 4.0f },  // Desert Dash
+    { 0x2C, 0x40000E, 3.0f, 1.05f, 4.0f }, // Key-pa-Way
+    { 0x2C, 0x400012, 3.0f, 1.05f, 4.0f },
+    { 0x2D, 0x410001, 3.0f, 1.05f, 4.0f }, // Running of the Bulb
+    { 0x2D, 0x410002, 3.0f, 1.05f, 4.0f },
+};
+
+#define STAGE_COPIES_MOST 8
+#define FORM_HIDDEN 4
+
+// The copies made in the overlay playing: each one's model, its copy and its row.
+static struct {
+    s16 model;
+    s16 copy;
+    const StageCopy* row;
+} stage_copies_made[STAGE_COPIES_MOST];
+static s32 stage_copies_count = 0;
+
+// The file the model being loaded comes from, as the loader starts.
+static u32 form_file = 0;
+
+static void stage_copies_forgotten(void) {
+    stage_copies_count = 0;
+}
+
+void widescreen_form_file(u32 file) {
+    form_file = file;
+}
+
+void widescreen_form_loaded(s16 model) {
+    u32 i;
+
+    if (model < 0) {
+        return;
+    }
+    for (i = 0; i < ARRAY_COUNT(stage_copies); i++) {
+        const StageCopy* row = &stage_copies[i];
+        s16 copy;
+
+        if (row->overlay != current_overlay || row->file != form_file || stage_copies_count >= STAGE_COPIES_MOST) {
+            continue;
+        }
+        copy = func_80023FC8(model);
+        if (copy < 0) {
+            return;
+        }
+        stage_copies_made[stage_copies_count].model = model;
+        stage_copies_made[stage_copies_count].copy = copy;
+        stage_copies_made[stage_copies_count].row = row;
+        stage_copies_count++;
+        return;
+    }
+}
+
+void widescreen_stage_copies_placed(void) {
+    s32 i;
+
+    for (i = 0; i < stage_copies_count; i++) {
+        unk_ovl_2D_struct* model = &D_800F2B7C[stage_copies_made[i].model];
+        unk_ovl_2D_struct* copy = &D_800F2B7C[stage_copies_made[i].copy];
+        const StageCopy* row = stage_copies_made[i].row;
+
+        if (copy->unk_6C == NULL) {
+            continue;
+        }
+        if (model->unk_6C == NULL) {
+            copy->unk_20 |= FORM_HIDDEN;
+            continue;
+        }
+        copy->unk_20 = (copy->unk_20 & ~FORM_HIDDEN) | (model->unk_20 & FORM_HIDDEN);
+        copy->unk_24 = model->unk_24;
+        copy->unk_28 = model->unk_28 - row->below;
+        copy->unk_2C = model->unk_2C;
+        copy->unk_30 = model->unk_30;
+        copy->unk_34 = model->unk_34;
+        copy->unk_38 = model->unk_38;
+        copy->unk_3C = model->unk_3C * row->x;
+        copy->unk_40 = model->unk_40;
+        copy->unk_44 = model->unk_44 * row->z;
     }
 }
 
