@@ -632,8 +632,10 @@ void widescreen_piranhas_trees(omObjData* object) {
 // each time x is put back, so the picture on the window carries straight on and only the one past its edge jumps,
 // asks the engine to mark that one as new (recomp_hud_sprite_nudge, so it isn't slid), and to shift both pictures'
 // texels by the part of a pixel below x in quarter pixels, their rectangles staying on whole pixels, which is where
-// the renderer draws them in the game's frames (a part that rounds to four quarters is the next whole pixel at none);
-// the hook then gives the game that whole pixel, so the two still meet. The one that jumps is drawn once more, for that
+// the renderer draws them in the game's frames (a part that rounds to four quarters is the next whole pixel at none,
+// but for the pixel at 0, which is -1 at four quarters: the second picture at 320 is past the window's edge, and the
+// game, dropping a sprite wholly off the screen, would not draw it, nor so its trail, below); the hook then gives the
+// game that whole pixel, so the two still meet. The one that jumps is drawn once more, for that
 // frame, where it would be had it gone on, two pictures' widths back from where it jumped to (recomp_hud_sprite_trail):
 // it jumps while still up to a frame's scroll inside the window's edge, and the renderer, drawing it only where it
 // jumped to, left that sliver of the edge bare in the frames between, the black behind the backdrop showing there.
@@ -676,6 +678,10 @@ s16* widescreen_piranhas_backdrop(f32 x) {
     if (quarters == 4) {
         quarters = 0;
         whole++;
+    }
+    if (whole > -1) {
+        whole = -1;
+        quarters = 4;
     }
     for (i = 0; i < 2; i++) {
         u8* group = (piranhas_backdrop_order[i] < 0) ? NULL : D_800EE330[piranhas_backdrop_order[i]];
