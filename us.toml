@@ -44,6 +44,23 @@ func = "omOvlGotoEx"
 before_vram = 0x8005E044
 text = "{ void mp_survey_goto(uint8_t*, gpr*, gpr*, gpr*); mp_survey_goto(rdram, &ctx->r4, &ctx->r5, &ctx->r6); }"
 
+# A model slot's draw callback (the word at 0x78 of D_800F2B7C's 0xC0-byte slots, which func_800253EC calls while it
+# draws a layer, when it isn't 0) starts at 0 in every slot the game makes. The slot array comes from the heap
+# uncleared (func_80023B40 clears only each slot's model, at 0x6C), and of the three functions that make a slot only
+# func_80024198 clears the callback: LoadFormBinary and func_80023FC8 (a copy of a slot sharing its model) left
+# whatever the heap held there. In Bumper Ball Maze a copy of the ball kept a picture's pixels (0xE5EAE5EA) as its
+# callback, and the game crashed as it drew it. Cleared where each has filled in its slot (LoadFormBinary's in s0,
+# func_80023FC8's in a0); a callback the game sets (func_8002451C) comes after.
+[[patches.hook]]
+func = "LoadFormBinary"
+before_vram = 0x80023F94
+text = "MEM_W(0x78, ctx->r16) = 0;"
+
+[[patches.hook]]
+func = "func_80023FC8"
+before_vram = 0x80024164
+text = "MEM_W(0x78, ctx->r4) = 0;"
+
 # The scissor pfDrawFonts sets for the text it draws, and leaves set for what is drawn after it, reaches row 339 of a
 # 240-line picture: (0, 0, 319, 340) in place of (0, 0, 319, 240). A board's objects that the camera has at the
 # picture's bottom then draw past it, which on a console writes a few pixels into the next framebuffer's top rows,
