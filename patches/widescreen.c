@@ -532,6 +532,7 @@ static s32 piranhas_backdrop_known;
 static s32 piranhas_backdrop_swapped;
 static f32 piranhas_backdrop_last;
 void recomp_hud_sprite_nudge(void* sprite, s32 quarters, s32 fresh);
+void recomp_hud_sprite_trail(void* sprite, s32 pixels);
 
 void widescreen_piranhas_trees_copied(omObjData* object) {
     u8* entries = *(u8**) 0x80101124;
@@ -632,7 +633,10 @@ void widescreen_piranhas_trees(omObjData* object) {
 // asks the engine to mark that one as new (recomp_hud_sprite_nudge, so it isn't slid), and to shift both pictures'
 // texels by the part of a pixel below x in quarter pixels, their rectangles staying on whole pixels, which is where
 // the renderer draws them in the game's frames (a part that rounds to four quarters is the next whole pixel at none);
-// the hook then gives the game that whole pixel, so the two still meet.
+// the hook then gives the game that whole pixel, so the two still meet. The one that jumps is drawn once more, for that
+// frame, where it would be had it gone on, two pictures' widths back from where it jumped to (recomp_hud_sprite_trail):
+// it jumps while still up to a frame's scroll inside the window's edge, and the renderer, drawing it only where it
+// jumped to, left that sliver of the edge bare in the frames between, the black behind the backdrop showing there.
 static s16 piranhas_backdrop_order[2];
 extern s16 D_80101128_PiranhasPursuit[2];
 extern u8* D_800EE330[];
@@ -680,6 +684,9 @@ s16* widescreen_piranhas_backdrop(f32 x) {
             continue;
         }
         recomp_hud_sprite_nudge(*(void**) (group + 0xC), quarters, fresh == i);
+        if (fresh == i) {
+            recomp_hud_sprite_trail(*(void**) (group + 0xC), (fresh == 1) ? -640 : 640);
+        }
     }
     return piranhas_backdrop_order;
 }
