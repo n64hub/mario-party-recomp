@@ -33,7 +33,7 @@ issues.
 | Ghost Guess (0x0A) | fills to 1.33: the cave's walls | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Ghost+Guess%22) |
 | Musical Mushroom (0x0B) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Musical+Mushroom%22) |
 | Pedal Power (0x0C) | narrower: 1.8 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Pedal+Power%22) |
-| Crazy Cutter (0x0D) | fills to 1.33: 2D picture | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Crazy+Cutter%22) |
+| Crazy Cutter (0x0D) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Crazy+Cutter%22) |
 | Face Lift (0x0E) | narrower: 2.6 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Face+Lift%22) |
 | Whack-a-Plant (0x0F) | fills to 1.65: the walls' top | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Whack-a-Plant%22) |
 | Bash 'n' Cash (0x10) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bash+%27n%27+Cash%22) |
