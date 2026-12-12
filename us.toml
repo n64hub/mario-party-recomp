@@ -756,13 +756,12 @@ text = "{ void widescreen_piranhas_backdrop_basis(uint8_t*, recomp_context*); re
 
 # Piranha's Pursuit's jungle backdrop carried on smoothly (patches/widescreen.c, widescreen_piranhas_backdrop): its
 # object's frame function, with x in f20 and s1 at the two sprite groups, just before it places them. s1 is then the
-# patch's groups, in the order to draw, and f20 the whole pixel the patch shifts their texels from: x floored, or the
-# pixel after when the part below rounds to four quarters, and never past 0, as x is kept within -320 to 0 and the
-# first picture at 1 would leave the window's left column bare; the game's registers are kept around the call.
+# patch's groups, in the order to draw, and f20 the whole pixel the patch shifts their texels from
+# (widescreen_piranhas_backdrop_whole); the game's registers are kept around the calls.
 [[patches.hook]]
 func = "func_800FAEE8_PiranhasPursuit"
 before_vram = 0x800FB4FC
-text = "{ void widescreen_piranhas_backdrop(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f20.fl; widescreen_piranhas_backdrop(rdram, ctx); gpr order = ctx->r2; *ctx = saved; ctx->r17 = order; float x = ctx->f20.fl; int whole = (int)x; if ((float)whole > x) whole--; if ((int)((x - (float)whole) * 4.0f + 0.5f) == 4) whole++; if (whole > 0) whole = 0; ctx->f20.fl = (float)whole; }"
+text = "{ void widescreen_piranhas_backdrop(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->f12.fl = ctx->f20.fl; widescreen_piranhas_backdrop(rdram, ctx); gpr order = ctx->r2; void widescreen_piranhas_backdrop_whole(uint8_t*, recomp_context*); widescreen_piranhas_backdrop_whole(rdram, ctx); float whole = ctx->f0.fl; *ctx = saved; ctx->r17 = order; ctx->f20.fl = whole; }"
 
 # Piranha's Pursuit's obstacles shown out to a wide picture's edges (patches/widescreen.c,
 # widescreen_piranhas_obstacle_reach): their frame function, as it compares an obstacle's distance from the scroll (f0)
