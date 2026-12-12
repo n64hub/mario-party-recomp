@@ -1429,6 +1429,29 @@ func = "func_8010151C_YoshisTropicalIslandEndingScene"
 before_vram = 0x80101A50
 text = "{ void party_ending_flight(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r29 + 0xC0; ctx->r5 = ctx->r29 + 0xD0; party_ending_flight(rdram, ctx); *ctx = saved; }"
 
+# The stages carried on past their edges by copies of their model, wider or tiled (patches/widescreen.c, stage_copies):
+# both loaders of a model from a file, func_800174C0 and LoadFormFile, tell the file as they start (a0) and the model
+# made as they return (v0, before the stack is restored). The game's registers are kept around each call.
+[[patches.hook]]
+func = "func_800174C0"
+before_vram = 0x800174C0
+text = "{ void widescreen_form_file(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_form_file(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800174C0"
+before_vram = 0x800174E4
+text = "{ void widescreen_form_loaded(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r2; widescreen_form_loaded(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "LoadFormFile"
+before_vram = 0x80017528
+text = "{ void widescreen_form_file(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_form_file(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "LoadFormFile"
+before_vram = 0x8001754C
+text = "{ void widescreen_form_loaded(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r2; widescreen_form_loaded(rdram, ctx); *ctx = saved; }"
+
 # Crazy Cutter laid out as a wide window's own (patches/crazy_cutter.c): where each quarter is and what moves with it,
 # as its setup starts, the tiles and pictures moved and the plain ground beside them once it has made them, the
 # barriers' line carried on once it has made the props (form in s1), each cut point taken off its quarter's moved
