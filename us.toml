@@ -736,6 +736,19 @@ func = "func_800FDEA4_MinigameInstructions"
 before_vram = 0x800FDF98
 text = "{ void instructions_offstage_x(uint8_t*, recomp_context*); recomp_context c = *ctx; instructions_offstage_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
 
+# The Bumper Ball Mazes' instructions screen with a player other than player 1 playing alone. Its demo makes a ball
+# for each player (func_800FE924_MinigameInstructions, the ball's object in s1, its player's index an s16 at 0x38),
+# or, for a one-player minigame (an s16 at 0x8010F760 of 0), one ball, for the first player in group 0. Only player
+# 1's ball loads the form with the six characters' ball textures (0x310002); every ball then loads the ball (0x310001)
+# and gives it its character's texture by name from those loaded (func_80027AC8), and a texture it doesn't find is
+# set as none. A lone ball for player 2, 3 or 4 who was not Mario (whose texture is the ball's own) then had no
+# texture, and the game crashed as it drew it (a read at address 0x1A). At the test of the player's index (in v0), a
+# lone ball is taken as player 1's, so it loads the textures as player 1's lone ball does.
+[[patches.hook]]
+func = "func_800FE924_MinigameInstructions"
+before_vram = 0x800FE9DC
+text = "if (MEM_H(0, (gpr)(int32_t)0x8010F760) == 0) { ctx->r2 = 0; }"
+
 # Piranha's Pursuit's ground as wide as the picture (patches/widescreen.c, widescreen_piranhas_ground): its object's
 # frame function, with the object in s3, just before it reads the object's x scale to slide the ground's texture.
 # The slide, the scroll in f4 that it divides, is then zeroed: the ground is moved instead, as the frame function
