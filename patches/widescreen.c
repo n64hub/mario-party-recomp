@@ -1774,8 +1774,7 @@ static const StageCopy stage_copies[] = {
     { 0x0F, 0x210000, 3.0f, 1.05f, 4.0f }, // Whack-a-Plant
     { 0x0F, 0x210001, 3.0f, 1.05f, 4.0f },
     { 0x13, 0x250000, 3.0f, 1.05f, 4.0f }, // Balloon Burst
-    { 0x22, 0x350001, 3.0f, 1.5f, 4.0f },  // Bombs Away
-    { 0x22, 0x350008, 3.0f, 1.5f, 4.0f },
+    { 0x22, 0x350001, 3.0f, 1.5f, 4.0f },  // Bombs Away (0x350008 is its Blooper, no stage: never copied)
     { 0x27, 0x3B0000, 3.0f, 3.0f, 4.0f },  // Desert Dash
     { 0x2D, 0x410001, 6.0f, 1.5f, 4.0f }, // Running of the Bulb
     { 0x2D, 0x410002, 6.0f, 1.5f, 4.0f },
