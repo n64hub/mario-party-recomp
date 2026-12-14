@@ -1754,8 +1754,9 @@ void widescreen_coin_block_bash_stage(omObjData* stage) {
 //   by `below`: where both are seen the game's model is in front, a wall's copy behind the wall and a floor's under
 //   the floor, so the game's model is drawn as before and the copy only past its edges, a wall, a floor or a sea going
 //   on in the same stones, tiles, sand or water, larger by the scale. z is more than 1 where the end is also at the
-//   stage's near or far edge: the far horizon of Bombs Away's sea and Desert Dash's ground, the near end of Running
-//   of the Bulb's hall.
+//   stage's near or far edge: Desert Dash's far ground, the near end of Running of the Bulb's hall. Not Bombs Away's
+//   sea, whose far edge is its horizon: a deeper copy reached past it into the sky, a band of far water there.
+// Only a stage: a copy kept with a model the game moves (Bombs Away's Blooper, 0x350008) is drawn wide about it.
 // The game never moves these stages, but each copy is kept with its model each frame anyway
 // (widescreen_stage_copies_placed, from func_8001D658): its place, turn and scale, and whether the game hides it. A
 // window no wider than 4:3 sees none of a copy, so the copies are made whatever the window's width, as the window can
@@ -1774,7 +1775,7 @@ static const StageCopy stage_copies[] = {
     { 0x0F, 0x210000, 3.0f, 1.05f, 4.0f }, // Whack-a-Plant
     { 0x0F, 0x210001, 3.0f, 1.05f, 4.0f },
     { 0x13, 0x250000, 3.0f, 1.05f, 4.0f }, // Balloon Burst
-    { 0x22, 0x350001, 3.0f, 1.5f, 4.0f },  // Bombs Away (0x350008 is its Blooper, no stage: never copied)
+    { 0x22, 0x350001, 3.0f, 1.0f, 4.0f },  // Bombs Away
     { 0x27, 0x3B0000, 3.0f, 3.0f, 4.0f },  // Desert Dash
     { 0x2D, 0x410001, 6.0f, 1.5f, 4.0f }, // Running of the Bulb
     { 0x2D, 0x410002, 6.0f, 1.5f, 4.0f },
