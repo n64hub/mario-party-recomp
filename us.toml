@@ -911,11 +911,12 @@ text = "{ void widescreen_blooper_gone(uint8_t*, recomp_context*); recomp_contex
 
 # Bumper Balls' Bloopers turn round past the picture's edge rather than 4:3's (patches/widescreen.c,
 # widescreen_bumper_blooper_x): the Blooper's frame function, where it has picked the x to put it at and swim back to
-# in f20, before it reads f20 to place it. f20 is given the patch's answer and the game's other registers are kept.
+# in f20 and stored its speed at its work's 0x14 (s0), before it reads f20 to place it. f20 is given the patch's answer
+# and the game's other registers are kept.
 [[patches.hook]]
 func = "func_800F87F4_BumperBalls"
 before_vram = 0x800F8968
-text = "{ void widescreen_bumper_blooper_x(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = ctx->f20.fl; widescreen_bumper_blooper_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
+text = "{ void widescreen_bumper_blooper_x(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = ctx->f20.fl; c.r5 = ctx->r16 + 0x14; widescreen_bumper_blooper_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
 
 # Paddle Battle's river: its four water sections moved so their edges meet, and the joins of its waters and of its
 # grounds made exact (patches/paddle_battle.c), once its setup (func_800FBC00_PaddleBattle) has placed the last, with

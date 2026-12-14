@@ -1373,12 +1373,19 @@ s32 widescreen_blooper_gone(omObjData* blooper, s32 player, s32 past_4x3) {
 // its sides. us.toml's hook calls this with that x as the game has picked it, before it places the Blooper there and
 // keeps it to swim back to: as many times further out as the picture is wider than 4:3, so the Blooper comes in from
 // past the window's side and takes its player back past it, as it does at 4:3 (the sea reaches 1600 past the
-// island's, patches/water_edge.c). Nothing else reads a Blooper's place or how far it has got: the round goes on
-// without it. At 4:3 the x is the game's.
-f32 widescreen_bumper_blooper_x(f32 x) {
+// island's, patches/water_edge.c). Its speed (*speed, 10 towards the island, which it swims in and back out at) is
+// scaled as much, so the swim is the game's scaled about the sea's middle: a player who fell in waits nearly as long as
+// at 4:3, longer only by how far out they fell times how much wider the picture is, over the faster speed (with the x
+// alone the Blooper took the whole extra way at 10). Nothing else reads a Blooper's place or how far it has got: the
+// round goes on without it. At 4:3 the x and the speed are the game's.
+f32 widescreen_bumper_blooper_x(f32 x, f32 *speed) {
     f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
 
-    return (wider > 1.0f) ? x * wider : x;
+    if (wider <= 1.0f) {
+        return x;
+    }
+    *speed *= wider;
+    return x * wider;
 }
 
 // Skateboard Scamper (overlay 0x16)'s lava is one model, the camera's object's (file 0x280007, made in
