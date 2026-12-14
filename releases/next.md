@@ -1,0 +1,1 @@
+- Bumper Balls in a wide window: the Bloopers come in from past the window's sides and carry the players who fell back out past them, so nobody is left floating at the picture's edge.
