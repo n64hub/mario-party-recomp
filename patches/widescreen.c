@@ -1365,6 +1365,29 @@ s32 widescreen_blooper_gone(omObjData* blooper, s32 player, s32 past_4x3) {
     return (D_800FC9A0_MushroomMixup != 0) || (blooper->trans.x >= edge) || (blooper->trans.x <= -edge);
 }
 
+// Bumper Balls (overlay 0x1E)'s Bloopers: a player who falls in is fetched by one (func_800F87F4_BumperBalls, its frame
+// function, one for each player), which the game puts at x -1200 or 1200 on the side the player fell, at the player's
+// z (-1360 or 1360 if the player is already past it), swims in to the player, takes them and swims back out to that x,
+// where the two stay for the rest of the round, still drawn. That x is past a 4:3 picture's sides however the camera
+// pans with the players; a wider picture reaches past it, and showed the Bloopers and the players they took stuck at
+// its sides. us.toml's hook calls this with that x as the game has picked it, before it places the Blooper there and
+// keeps it to swim back to: as many times further out as the picture is wider than 4:3, so the Blooper comes in from
+// past the window's side and takes its player back past it, as it does at 4:3 (the sea reaches 1600 past the
+// island's, patches/water_edge.c). Its speed (*speed, 10 towards the island, which it swims in and back out at) is
+// scaled as much, so the swim is the game's scaled about the sea's middle: a player who fell in waits nearly as long as
+// at 4:3, longer only by how far out they fell times how much wider the picture is, over the faster speed (with the x
+// alone the Blooper took the whole extra way at 10). Nothing else reads a Blooper's place or how far it has got: the
+// round goes on without it. At 4:3 the x and the speed are the game's.
+f32 widescreen_bumper_blooper_x(f32 x, f32 *speed) {
+    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+
+    if (wider <= 1.0f) {
+        return x;
+    }
+    *speed *= wider;
+    return x * wider;
+}
+
 // Skateboard Scamper (overlay 0x16)'s lava is one model, the camera's object's (file 0x280007, made in
 // func_800F8158_SkateBoardSkamper): a flat square 1500 wide on y 0, in 7 strips of one display list, that the game keeps
 // at x -600 and moves down the course with the players, its texture sliding. At 4:3 its edges are just past the
