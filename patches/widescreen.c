@@ -292,6 +292,7 @@ static void face_lift_backdrop_wide(Gfx* start) {
     s32 count;
     s32 i;
     s32 times;
+    s32 most;
 
     // As wide as the window, or as the scene's widest where that is narrower. The scissor reaches the whole pixel past
     // that (cut off at the one before, a column of black showed at each of a 21:9 window's edges), and two more at a
@@ -320,23 +321,34 @@ static void face_lift_backdrop_wide(Gfx* start) {
     }
     gSPEndDisplayList(&list[count]);
     face_lift_backdrop_list ^= 1;
+    for (most = 1; most * 320.0f < past; most++) {
+    }
 
+    // The copies go first and the game's own backdrop after them, in place of what it added (now in the list), so it
+    // isn't drawn twice and the list grows by no more than it did when the copies went after it.
+    end = start;
     gEXEnable(end++);
     gEXPushScissor(end++);
     // Placed from the centre: one aligned to the window's edges still cut the copies off at 4:3's.
     gEXSetScissor(end++, G_SC_NON_INTERLACE, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, -reach, 0, reach, 240);
     // Each rectangle's right edge a pixel further: RT64 left a column of the window's black at 4:3's left edge between
-    // the left copy and the game's own. The pixel more is under the rectangle drawn next, or the game's own backdrop.
-    for (times = 1; (times - 1) * 320.0f < past; times++) {
+    // the left copy and the game's own. That pixel shows the texel past the strip's right end, so it must lie under a
+    // picture drawn after it: the left copies from the outermost in, then the right ones from the innermost out, then
+    // the game's own. Drawn after the game's own, the left copy's put that texel over 4:3's first column, a light dot at
+    // the foot of each 60-line tile.
+    for (times = most; times >= 1; times--) {
         gEXSetRectAlign(end++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, (-160 - 320 * times) * 4, 0,
                         (-160 - 320 * times + 1) * 4, 0);
         gSPDisplayList(end++, list);
+    }
+    for (times = 1; times <= most; times++) {
         gEXSetRectAlign(end++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, (-160 + 320 * times) * 4, 0,
                         (-160 + 320 * times + 1) * 4, 0);
         gSPDisplayList(end++, list);
     }
     gEXSetRectAlign(end++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, 0, 0, 0, 0);
     gEXPopScissor(end++);
+    gSPDisplayList(end++, list);
     FACE_LIFT_GFX = end;
 }
 
