@@ -92,6 +92,10 @@ Party recomps. Each is Original by default, which plays as the console does:
   speed does, whatever the walking speed in a game's pause menu says.
 - **Map Scrolling**, Fast: the view moves twice as fast when you look around a board's map.
 
+After them comes **Character Models**, High Detail by default: each character is drawn with their high detail model
+in every scene, where most minigames and some screens draw a lighter one (all but Grab Bag, which needs the lighter
+one). Original draws the one each scene picks. A change takes effect from the next minigame or screen.
+
 Its Graphics tab ends with **Texture Filtering**, Nearest by default: every texture drawn sharp, its pixels square,
 3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and
 most 3D models, smoothed.
