@@ -3,10 +3,40 @@
   "format": 1,
   "name": "Mario Party: Recompiled",
   "repo": "n64hub/mario-party-recomp",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Mario Party ROM (USA)",
+      "help": "Your own copy of the cartridge, as a .z64 file of 32 MiB. Only the USA release works.",
+      "formats": [
+        {
+          "type": "file",
+          "extensions": [
+            "z64"
+          ]
+        }
+      ],
+      "check": {
+        "ids": [
+          "CLBE"
+        ]
+      },
+      "dumps": [
+        {
+          "name": "Mario Party (USA)",
+          "size": 33554432,
+          "crc32": "4d60abe5"
+        }
+      ]
+    }
+  ],
   "start": {
     "program": [
       "MarioPartyRecompiled.exe",
       "MarioPartyRecompiled"
+    ],
+    "args": [
+      "--rom={input:game}"
     ]
   },
   "config": [
