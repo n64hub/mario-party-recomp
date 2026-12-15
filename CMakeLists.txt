@@ -270,6 +270,7 @@ target_sources(MarioPartyRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/wipe.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/aspect_ratio.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/board_options.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/character_models.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/input_lag.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/texture_filter.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/model_ids.cpp
@@ -282,6 +283,7 @@ target_sources(MarioPartyRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/model_tiles.cpp
     ${CMAKE_SOURCE_DIR}/src/game/huge_forms.cpp
     ${CMAKE_SOURCE_DIR}/src/game/tug_o_war_sun.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
 )
 if (MP_PATCHES)
     target_sources(MarioPartyRecompiled PRIVATE ${CMAKE_SOURCE_DIR}/src/main/register_patches.cpp)

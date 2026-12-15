@@ -2,7 +2,8 @@
 // Graphics options carry what a recomp needs: Resolution and MS Anti-Aliasing (high resolution), Framerate
 // (interpolation to the display's rate) and Aspect Ratio and HUD Placement (widescreen). The General tab ends with the
 // board's options, Board Movement and Map Scrolling, which lib/mario-party-engine's src/board_options.cpp words and
-// us.toml hooks. The Graphics tab ends with Input Lag (src/input_lag.cpp in the engine).
+// us.toml hooks, then Character Models (src/character_models.cpp in the engine; src/game/character_models.cpp swaps the
+// models). The Graphics tab ends with Input Lag (src/input_lag.cpp in the engine).
 
 #include <atomic>
 #include <filesystem>
@@ -15,6 +16,7 @@
 #include "recompui/config.h"
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
+#include "../../lib/mario-party-engine/src/character_models.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "marioparty.h"
@@ -57,6 +59,7 @@ void marioparty::init_config() {
     general_options.has_mouse_sensitivity = true;
     recomp::config::Config& general = recompui::config::create_general_tab(general_options);
     mp_board_options::add(general);
+    mp_character_models::add(general);
     recompui::config::create_controls_tab();
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
     mp_texture_filter::default_nearest(graphics);

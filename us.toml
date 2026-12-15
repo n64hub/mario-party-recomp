@@ -38,11 +38,25 @@ func = "func_8002B4C0"
 before_vram = 0x8002B4C0
 text = "if (((ctx->r6 & 0xFFFF) == 0x800) && ((ctx->r7 & 0xFFFF) == 0x1000)) { ctx->r7 = 0x2004; }"
 
-# The survey (patches/survey.c): the overlay a script asked for, in place of the one the game goes to.
+# The survey (patches/survey.c): the overlay a script asked for, in place of the one the game goes to. Then Character
+# Models (src/game/character_models.cpp): the scene the game goes to has its models swapped or not by the option.
 [[patches.hook]]
 func = "omOvlGotoEx"
 before_vram = 0x8005E044
-text = "{ void mp_survey_goto(uint8_t*, gpr*, gpr*, gpr*); mp_survey_goto(rdram, &ctx->r4, &ctx->r5, &ctx->r6); }"
+text = "{ void mp_survey_goto(uint8_t*, gpr*, gpr*, gpr*); mp_survey_goto(rdram, &ctx->r4, &ctx->r5, &ctx->r6); void mp1_character_models_scene(void); mp1_character_models_scene(); }"
+
+# Character Models: DataRead(file) reads a character's high detail model (0x9E) in place of its light one (0x9F), and
+# func_80021B14(model, chr, flags) sets the swapped model's face up as the high model's (flag 0x80), in a scene the
+# game went to with the option at High Detail.
+[[patches.hook]]
+func = "DataRead"
+before_vram = 0x800145B0
+text = "{ uint32_t mp1_character_model_file(uint8_t*, uint32_t); ctx->r4 = (gpr)(int32_t)mp1_character_model_file(rdram, (uint32_t)ctx->r4); }"
+
+[[patches.hook]]
+func = "func_80021B14"
+before_vram = 0x80021B14
+text = "{ gpr mp1_character_face_flags(uint8_t*, gpr); ctx->r6 = mp1_character_face_flags(rdram, ctx->r6); }"
 
 # A model slot's draw callback (the word at 0x78 of D_800F2B7C's 0xC0-byte slots, which func_800253EC calls while it
 # draws a layer, when it isn't 0) starts at 0 in every slot the game makes. The slot array comes from the heap
