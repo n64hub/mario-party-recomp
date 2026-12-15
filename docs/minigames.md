@@ -30,7 +30,7 @@ issues.
 | Shell Game (0x05) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Shell+Game%22) |
 | Hot Bob-omb (0x07) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |
 | Pipe Maze (0x09) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Pipe+Maze%22) |
-| Ghost Guess (0x0A) | narrower: 1.33 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Ghost+Guess%22) |
+| Ghost Guess (0x0A) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Ghost+Guess%22) |
 | Musical Mushroom (0x0B) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Musical+Mushroom%22) |
 | Pedal Power (0x0C) | narrower: 1.8 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Pedal+Power%22) |
 | Crazy Cutter (0x0D) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Crazy+Cutter%22) |
@@ -64,7 +64,7 @@ issues.
 | Limbo Dance (0x29) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Limbo+Dance%22) |
 | Bombsketball (0x2A) | narrower: 1.7 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bombsketball%22) |
 | Cast Aways (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Cast+Aways%22) |
-| Key-pa-Way (0x2C) | narrower: 1.33 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Key-pa-Way%22) |
+| Key-pa-Way (0x2C) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Key-pa-Way%22) |
 | Running of the Bulb (0x2D) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Running+of+the+Bulb%22) |
 | Hot Rope Jump (0x2E) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hot+Rope+Jump%22) |
 | Handcar Havoc (0x2F) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Handcar+Havoc%22) |

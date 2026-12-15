@@ -11,6 +11,9 @@
 // The overlay playing, as widescreen_overlay was last told (-1 before the first).
 static s32 current_overlay = -1;
 
+// Key-pa-Way's hall, its walls carried on each frame (key_pa_way_corners, below), -1 for none.
+static s16 key_pa_way_hall = -1;
+
 // The end credits' starfields' sprite groups, drawn again past 4:3 (widescreen_credits_stars, below), -1 for none.
 #define CREDITS_STARS_GROUPS 3
 static s16 credits_stars[CREDITS_STARS_GROUPS] = { -1, -1, -1 };
@@ -87,8 +90,6 @@ static const u8 overlays_4x3[] = { 0x03, 0x04, 0x21, 0x30, 0x66, 0x67, 0x81 };
 // are widened past theirs once each is made (widen_object and widen_model, below).
 // - 0x02, Slot Machine: the curtains either side of its stage, 1.45 (narrower in the opening zoom). The stage is lit on
 //   black and past the curtains is more of that black, with nothing to carry on.
-// - 0x0A, Ghost Guess: the cave's mouth, a tunnel the camera looks down, 1.33 (its opening's close view too). Past its
-//   rock walls the game made nothing, and a copy of the cave laid wider behind it does not show past them.
 // - 0x0C, Pedal Power: the back wall, off the middle, ends at 1.8 on its right.
 // - 0x0E, Face Lift: its barbed wire's copies' own frames and uprights, a wire's width out from the middle, 2.6
 //   (widescreen_face_lift_wire, below).
@@ -101,17 +102,15 @@ static const u8 overlays_4x3[] = { 0x03, 0x04, 0x21, 0x30, 0x66, 0x67, 0x81 };
 // - 0x24, Flower Shower: the field's edge, 2.15.
 // - 0x26, Mario Bandstand: the stage's back wall, 1.55.
 // - 0x2A, the 2 VS 2 field's near edge, 1.7.
-// - 0x2C, Key-pa-Way: the hall's side walls, seen from above, 1.33 (its opening at the door too). Past their tops the
-//   game made nothing to carry on.
 typedef struct {
     u8 overlay;
     f32 widest;
 } ShortScene;
 
 static const ShortScene short_scenes[] = {
-    { 0x02, 1.45f }, { 0x0A, 1.33f }, { 0x0C, 1.8f },  { 0x0E, 2.6f },  { 0x11, 3.1f },  { 0x12, 2.05f },
+    { 0x02, 1.45f }, { 0x0C, 1.8f },  { 0x0E, 2.6f },  { 0x11, 3.1f },  { 0x12, 2.05f },
     { 0x17, 1.85f }, { 0x1C, 2.65f }, { 0x1F, 1.8f },  { 0x23, 1.6f },  { 0x24, 2.15f }, { 0x26, 1.55f },
-    { 0x2A, 1.7f },  { 0x2C, 1.33f },
+    { 0x2A, 1.7f },
 };
 
 // The scenes whose 3D in the screen's bottom lines shows what a TV's overscan hid, by their overlay: the engine cuts
@@ -182,6 +181,7 @@ void widescreen_overlay(s32 overlay) {
     u32 i;
 
     current_overlay = overlay;
+    key_pa_way_hall = -1;
     credits_stars[0] = credits_stars[1] = credits_stars[2] = -1;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
@@ -1575,14 +1575,15 @@ static const StageCorner coin_block_corners[] = {
     { 14, { 1190, -329, -570 }, { 2700, -329, -570 }, { 4508, 4089 } },
 };
 
-void widescreen_coin_block_stage(omObjData* stage) {
-    unk2C0C0StructC0* data = D_800F2B7C[stage->model[0]].unk_6C;
+// Each corner moved where the model's buffers hold it, each buffer once (several of the model's may be one).
+static s32 stage_corners_moved(unk2C0C0StructC0* data, const StageCorner* corners, u32 count) {
+    s32 moved = 0;
     s32 i;
     s32 j;
     u32 c;
 
     if (data == NULL) {
-        return;
+        return 0;
     }
     for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
         unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
@@ -1598,8 +1599,8 @@ void widescreen_coin_block_stage(omObjData* stage) {
         if (j < i) {
             continue;
         }
-        for (c = 0; c < ARRAY_COUNT(coin_block_corners); c++) {
-            const StageCorner* corner = &coin_block_corners[c];
+        for (c = 0; c < count; c++) {
+            const StageCorner* corner = &corners[c];
             unk2C0C0StructE0* v = &buffer[corner->index];
 
             if (v->unk_00 != corner->from[0] || v->unk_02 != corner->from[1] || v->unk_04 != corner->from[2]) {
@@ -1610,8 +1611,39 @@ void widescreen_coin_block_stage(omObjData* stage) {
             v->unk_04 = corner->to[2];
             v->unk_08 = corner->st[0];
             v->unk_0A = corner->st[1];
+            moved++;
         }
     }
+    return moved;
+}
+
+// The model's list's tiles that clamp their texture (G_TX_CLAMP, in s and t) and repeat it (a mask), set to repeat it
+// only: texture coordinates carried on past the texture's edge then go on through it again, rather than smearing its
+// edge texels out.
+#define CMD_SETTILE_STAGE 0xF5u
+static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which) {
+    u32* list;
+    s32 c;
+
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    list = (u32*)data->unk_00[which];
+    if (((u32)list >> 24) != 0x80) {
+        return;
+    }
+    for (c = 0; c < SKATE_LAVA_LIST_LONGEST && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
+        u32 w1 = list[c * 2 + 1];
+
+        // w1: cmt (bits 18-19), maskt (14-17), cms (8-9), masks (4-7).
+        if ((list[c * 2] >> 24) == CMD_SETTILE_STAGE && ((w1 >> 14) & 0xF) != 0 && ((w1 >> 4) & 0xF) != 0) {
+            list[c * 2 + 1] = w1 & ~((2u << 18) | (2u << 8));
+        }
+    }
+}
+
+void widescreen_coin_block_stage(omObjData* stage) {
+    stage_corners_moved(D_800F2B7C[stage->model[0]].unk_6C, coin_block_corners, ARRAY_COUNT(coin_block_corners));
 }
 
 // Coin Block Bash (overlay 0x15) stands on the same stage as Blitz, the same walls and lower ground in the world, so
@@ -1851,11 +1883,61 @@ static f32 stage_width(unk2C0C0StructC0* data) {
     return hi > lo ? (f32)(hi - lo) : 0.0f;
 }
 
+// Ghost Guess's cave (overlay 0x0A, file 0x1C0001) is a rock wall in a half ring behind the floor, 723 tall, from
+// x 805 round to x -805, where it ends level with the floor's middle (z 0), and the floor from there on to z 826 toward
+// the camera; past those, the frame's clear. Key-pa-Way's hall (overlay 0x2C, file 0x400012) is a carpet between two
+// walls 1250 tall along x -700 and 700, from z -1200 to 1000, seen from above and behind. 4:3 shows none of that, so the
+// minigames were held at 4:3; a wider picture showed black past the cave wall's ends and beside the hall walls' near
+// ends. A copy of either would show its own end or a second hall beside the first, and a wider one would stretch the
+// rocks and the torches, so instead the model's own corners move, as Coin Block Blitz's do: the cave wall's top up to
+// 3000, its last stretch at either end carried on toward the camera to z 5000 as a side wall along the floor's edge, and
+// the floor on to z 5000 under them, once it is loaded (widescreen_form_loaded); the hall walls on toward the camera to
+// z 3200 and up to 1400, each frame (widescreen_stage_copies_placed), as the game writes the hall's corners again after
+// it is loaded. Their texture coordinates go on at each quad's own rate, so the rock and the bricks keep their size;
+// nothing the players stand on or touch moves, and at 4:3 none of it is on the picture.
+static const StageCorner ghost_guess_corners[] = {
+    // The wall's tops, up to 3000, the two at its ends carried on along its last stretch to z 5000.
+    { 7, { 796, 723, 0 }, { 805, 3000, 5000 }, { 14724, -6413 } },
+    { 8, { 700, 723, -393 }, { 700, 3000, -393 }, { 1013, -6381 } },
+    { 10, { 398, 723, -732 }, { 398, 3000, -732 }, { -5, -6433 } },
+    { 19, { 0, 723, -823 }, { 0, 3000, -823 }, { 1024, -6450 } },
+    { 20, { -398, 723, -732 }, { -398, 3000, -732 }, { -4, -6450 } },
+    { 30, { -700, 723, -393 }, { -700, 3000, -393 }, { 1020, -6413 } },
+    { 31, { -796, 723, 0 }, { -805, 3000, 5000 }, { -12545, -6413 } },
+    { 34, { -398, 723, -732 }, { -398, 3000, -732 }, { 2043, -6433 } },
+    { 40, { 398, 723, -732 }, { 398, 3000, -732 }, { 2042, -6450 } },
+    { 41, { 0, 723, -823 }, { 0, 3000, -823 }, { 1024, -6450 } },
+    // The wall's ends at the floor, on to z 5000.
+    { 6, { 805, 0, 0 }, { 805, 0, 5000 }, { 14737, 2048 } },
+    { 32, { -805, 0, 0 }, { -805, 0, 5000 }, { -12558, 2048 } },
+    // The floor's near edge, on to z 5000 and out past the side walls.
+    { 24, { 801, 0, 826 }, { 1000, 0, 5000 }, { 4586, -15559 } },
+    { 26, { -801, 0, 826 }, { -1000, 0, 5000 }, { -491, -15559 } },
+    { 27, { 801, 0, 826 }, { 1000, 0, 5000 }, { 6634, -15559 } },
+};
+
+static const StageCorner key_pa_way_corners[] = {
+    // The side walls' tops, up to 1400, and their near ends, on toward the camera to z 3200, past the camera's own.
+    { 1, { -700, 1250, -1200 }, { -700, 1400, -1200 }, { 3066, -250 } },
+    { 2, { -700, 1250, 1000 }, { -700, 1400, 3200 }, { -3064, -250 } },
+    { 3, { -700, 0, 1000 }, { -700, 0, 3200 }, { -3064, 2048 } },
+    { 8, { 700, 0, 1000 }, { 700, 0, 3200 }, { 6150, 2052 } },
+    { 9, { 700, 1250, 1000 }, { 700, 1400, 3200 }, { 6150, -248 } },
+    { 10, { 700, 1250, -1200 }, { 700, 1400, -1200 }, { 0, -248 } },
+};
+
 void widescreen_form_loaded(s16 model) {
     u32 i;
 
     if (model < 0) {
         return;
+    }
+    if (current_overlay == 0x0A && form_file == 0x1C0001) {
+        stage_corners_moved(D_800F2B7C[model].unk_6C, ghost_guess_corners, ARRAY_COUNT(ghost_guess_corners));
+        stage_tiles_wrapped(D_800F2B7C[model].unk_6C, 0);
+    }
+    if (current_overlay == 0x2C && form_file == 0x400012) {
+        key_pa_way_hall = model;
     }
     for (i = 0; i < ARRAY_COUNT(stage_copies); i++) {
         const StageCopy* row = &stage_copies[i];
@@ -1888,6 +1970,10 @@ void widescreen_form_loaded(s16 model) {
 
 void widescreen_stage_copies_placed(void) {
     s32 i;
+
+    if (current_overlay == 0x2C && key_pa_way_hall >= 0) {
+        stage_corners_moved(D_800F2B7C[key_pa_way_hall].unk_6C, key_pa_way_corners, ARRAY_COUNT(key_pa_way_corners));
+    }
 
     for (i = 0; i < stage_copies_count; i++) {
         unk_ovl_2D_struct* model = &D_800F2B7C[stage_copies_made[i].model];
