@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **Running of the Bulb's hall no longer shows a stray floor or flickers in widescreen**: in a window wider than 4:3, a stretched copy of the hall laid under it to fill the sides showed through: a patch of floor above the left wall, a slanted smear past the right-hand drop, and the whole floor flickering from frame to frame instead of only near the torches. The hall's own wall, floor and drop now carry on to the window's edges instead, so the bricks continue above the wall, the drop falls away into darkness, and the floor no longer flickers ([#442](https://github.com/n64hub/mario-party-recomp/issues/442), thanks to clintosfan).
