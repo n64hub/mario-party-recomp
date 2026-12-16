@@ -1246,8 +1246,10 @@ void widescreen_musical_floor(omObjData* stage) {
 // another s). A foot at the near corner is the wall's, not the floor's (at the same corner, with another s), when its
 // s is the top's. The model's one list is about 200 commands long, its texture loads between each few triangles, and
 // the side walls' near corners are past its first 128 (vertices 32-33 and 42-43 of 47 in 0x190000), so it is read to
-// TOWER_LIST_LONGEST. The walls carried on stay in their planes, out past the old ends from the camera, so at 4:3,
-// whose sides are at about those ends, nothing new is seen, and it is done whatever the window's width. A wall already
+// TOWER_LIST_LONGEST. The walls carried on stay in their planes, out past the old ends from the camera. It is done
+// only with the copy, for a window wider than 4:3 when the minigame starts: at 4:3 the picture's sides are at about
+// the old ends, and the long thin triangles drew a dark line down one wall's diagonal there (about a hundred pixels
+// more of black at 960x720 in Hot Bob-omb; none at 21:9, under ten at 1000 to 1152 wide). A wall already
 // longer than twice its distance from the middle has been carried on, so a second call changes nothing; the copy
 // under the tower draws from the same vertices, so its walls are carried on with it, behind the tower's.
 #define TOWER_WALL_ON 10
@@ -1389,7 +1391,7 @@ static void tower_walls_carried_on(unk2C0C0StructC0* data) {
 // under it, so that the game's tower is drawn as before and the copy only past its walls' ends and its floor's edges.
 // Stretching the tower itself would have moved its walls away from Bowser's door (a model apart) and widened the bricks
 // inside 4:3. The copy's scale is the window's when the minigame starts. The side walls' near ends, which the copy
-// leaves open, are carried on toward the camera first (tower_walls_carried_on, above). us.toml's hooks call this at the
+// leaves open, are carried on toward the camera with it (tower_walls_carried_on, above). us.toml's hooks call this at the
 // end of each one's setup, with the object and the slot of its tower; nothing moves the tower, nor the copy, after. It
 // takes one of the game's 128 forms.
 #define TOWER_SPARE 1.1f
@@ -1399,10 +1401,10 @@ void widescreen_tower(omObjData* room, s32 slot) {
     f32 times = mp_aspect_ratio() * TOWER_SPARE / (4.0f / 3.0f);
     s16 copy;
 
-    tower_walls_carried_on(D_800F2B7C[room->model[slot]].unk_6C);
     if (times <= TOWER_SPARE) {
         return;
     }
+    tower_walls_carried_on(D_800F2B7C[room->model[slot]].unk_6C);
     copy = func_80023FC8(room->model[slot]);
     if (copy < 0) {
         return;
