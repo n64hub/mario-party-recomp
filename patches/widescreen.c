@@ -1234,6 +1234,151 @@ void widescreen_musical_floor(omObjData* stage) {
     }
 }
 
+// The stone tower's two side walls (widescreen_tower, below: x -677 and 677, from z -279 to 280, 3500 high) end where
+// its near sides begin, a little inside a wide picture's sides, and the floor and the copy's floor went on past their
+// ends to the picture's lower corners, so the room looked open there. Each side wall's near corners, its top's and its
+// foot's, are carried on toward the camera, TOWER_WALL_ON times the wall's length past its old end, with the texture's
+// s carried on at the wall's own rate, so the bricks keep their size and go on unbroken past the old ends (the wall's
+// 32x32 texture repeats; its s runs 0 to 1022 along the wall). The two files' corners are a unit or two apart, so the
+// wall is found from the model's own shape, a few units either way: its top and foot are the model's highest and
+// lowest, its near corner the top on its side nearest the camera, and its far corner the top at the same x furthest
+// from it, whose s that is the wall's gives the rate (the diagonal wall beside it has a top at the same corner, with
+// another s). A foot at the near corner is the wall's, not the floor's (at the same corner, with another s), when its
+// s is the top's. The model's one list is about 200 commands long, its texture loads between each few triangles, and
+// the side walls' near corners are past its first 128 (vertices 32-33 and 42-43 of 47 in 0x190000), so it is read to
+// TOWER_LIST_LONGEST. The walls carried on stay in their planes, out past the old ends from the camera. It is done
+// only with the copy, for a window wider than 4:3 when the minigame starts: at 4:3 the picture's sides are at about
+// the old ends, and the long thin triangles drew a dark line down one wall's diagonal there (about a hundred pixels
+// more of black at 960x720 in Hot Bob-omb; none at 21:9, under ten at 1000 to 1152 wide). A wall already
+// longer than twice its distance from the middle has been carried on, so a second call changes nothing; the copy
+// under the tower draws from the same vertices, so its walls are carried on with it, behind the tower's.
+#define TOWER_WALL_ON 10
+#define TOWER_LIST_LONGEST 512
+
+static s32 model_vertices(unk2C0C0StructC0* data, s32 longest);
+static s16 stage_s16(f32 x);
+
+static s32 tower_near(s32 a, s32 b, s32 by) {
+    return a - b >= -by && a - b <= by;
+}
+
+static s32 tower_at(const unk2C0C0StructE0* v, s32 x, s32 y, s32 z, s32 by) {
+    return tower_near(v->unk_00, x, by) && tower_near(v->unk_02, y, by) && tower_near(v->unk_04, z, by);
+}
+
+// One side wall's near corners carried on in the buffer (side -1 left, 1 right), its top and foot the model's highest
+// and lowest; the number moved.
+static s32 tower_wall_carried_on(unk2C0C0StructE0* buffer, s32 count, s32 side, s32 top, s32 foot) {
+    s32 by = top / 200 + 2;
+    s32 near = -1;
+    s32 far = -1;
+    s32 moved = 0;
+    s32 on;
+    s32 i;
+    s32 k;
+    f32 rate;
+
+    // The near corner: the wall's top on that side nearest the camera; the far one: the furthest at the same x.
+    for (i = 0; i < count; i++) {
+        if (tower_near(buffer[i].unk_02, top, by) && buffer[i].unk_00 * side > by &&
+            (near < 0 || buffer[i].unk_04 > buffer[near].unk_04)) {
+            near = i;
+        }
+    }
+    if (near < 0) {
+        return 0;
+    }
+    for (i = 0; i < count; i++) {
+        if (tower_near(buffer[i].unk_02, top, by) && tower_near(buffer[i].unk_00, buffer[near].unk_00, by) &&
+            buffer[i].unk_04 < buffer[near].unk_04 - by) {
+            if (far < 0 || buffer[i].unk_04 < buffer[far].unk_04 - by) {
+                far = i;
+            } else if (tower_near(buffer[i].unk_04, buffer[far].unk_04, by)) {
+                s32 d = buffer[i].unk_08 - buffer[near].unk_08;
+                s32 best = buffer[far].unk_08 - buffer[near].unk_08;
+
+                if ((d < 0 ? -d : d) > (best < 0 ? -best : best)) {
+                    far = i;
+                }
+            }
+        }
+    }
+    // A wall already carried on (longer than twice its distance from the middle) stays as it is.
+    if (far < 0 || buffer[near].unk_04 - buffer[far].unk_04 > 2 * buffer[near].unk_00 * side) {
+        return 0;
+    }
+    rate = (f32)(buffer[far].unk_08 - buffer[near].unk_08) / (f32)(buffer[far].unk_04 - buffer[near].unk_04);
+    on = buffer[near].unk_04 + (buffer[near].unk_04 - buffer[far].unk_04) * TOWER_WALL_ON;
+    if (rate * rate < 0.25f || on > 30000) {
+        return 0;
+    }
+    // The feet at the near corner whose s is one of the tops' there, then the tops: the feet first, while the tops
+    // are still where they are found (a foot may come before or after its top in the buffer).
+    {
+        s32 x = buffer[near].unk_00;
+        s32 z = buffer[near].unk_04;
+        s32 pass;
+
+        for (pass = 0; pass < 2; pass++) {
+            for (i = 0; i < count; i++) {
+                unk2C0C0StructE0* v = &buffer[i];
+                s32 wall = pass == 1 && tower_at(v, x, top, z, by);
+
+                if (pass == 0 && tower_at(v, x, foot, z, by)) {
+                    for (k = 0; k < count && !wall; k++) {
+                        wall = tower_at(&buffer[k], x, top, z, by) && tower_near(buffer[k].unk_08, v->unk_08, 2);
+                    }
+                }
+                if (!wall) {
+                    continue;
+                }
+                v->unk_08 = stage_s16(v->unk_08 + rate * (f32)(on - v->unk_04));
+                v->unk_04 = on;
+                moved++;
+            }
+        }
+    }
+    return moved;
+}
+
+static void tower_walls_carried_on(unk2C0C0StructC0* data) {
+    s32 count;
+    s32 i;
+    s32 j;
+
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    count = model_vertices(data, TOWER_LIST_LONGEST);
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+        s32 top = -32768;
+        s32 foot = 32767;
+        s32 v;
+
+        if (buffer == NULL) {
+            continue;
+        }
+        for (j = -1; j < i; j++) {
+            if ((j < 0 ? data->unk_04 : data->unk_08[j]) == buffer) {
+                break;
+            }
+        }
+        if (j < i) {
+            continue;
+        }
+        for (v = 0; v < count; v++) {
+            top = buffer[v].unk_02 > top ? buffer[v].unk_02 : top;
+            foot = buffer[v].unk_02 < foot ? buffer[v].unk_02 : foot;
+        }
+        if (top - foot < 100) {
+            continue;
+        }
+        tower_wall_carried_on(buffer, count, -1, top, foot);
+        tower_wall_carried_on(buffer, count, 1, top, foot);
+    }
+}
+
 // The stone tower of Hot Bob-omb (overlay 0x07, file 0x190000), Bash 'n' Cash (0x10, the same file) and Grab Bag (0x1C,
 // file 0x2F000C, the same tower's shape) is an octagon 732 from its middle to each corner, with a floor and walls 3500
 // high on its five far sides only, from 112.5 degrees left of straight back to 112.5 right. The camera stands outside the
@@ -1245,9 +1390,10 @@ void widescreen_musical_floor(omObjData* stage) {
 // (TOWER_SPARE): its walls are further out than the tower's, behind them where both are seen, and its floor lower,
 // under it, so that the game's tower is drawn as before and the copy only past its walls' ends and its floor's edges.
 // Stretching the tower itself would have moved its walls away from Bowser's door (a model apart) and widened the bricks
-// inside 4:3. The copy's scale is the window's when the minigame starts. us.toml's hooks call this at the end of each
-// one's setup, with the object and the slot of its tower; nothing moves the tower, nor the copy, after. It takes one of
-// the game's 128 forms.
+// inside 4:3. The copy's scale is the window's when the minigame starts. The side walls' near ends, which the copy
+// leaves open, are carried on toward the camera with it (tower_walls_carried_on, above). us.toml's hooks call this at the
+// end of each one's setup, with the object and the slot of its tower; nothing moves the tower, nor the copy, after. It
+// takes one of the game's 128 forms.
 #define TOWER_SPARE 1.1f
 #define TOWER_BELOW 4.0f
 
@@ -1258,6 +1404,7 @@ void widescreen_tower(omObjData* room, s32 slot) {
     if (times <= TOWER_SPARE) {
         return;
     }
+    tower_walls_carried_on(D_800F2B7C[room->model[slot]].unk_6C);
     copy = func_80023FC8(room->model[slot]);
     if (copy < 0) {
         return;
@@ -1432,8 +1579,15 @@ static f32 skate_lava_factor(void) {
     return k <= 1.001f ? 1.0f : (f32)((s32)(k - 0.001f) + 1);
 }
 
-// The number of vertices the model's lists draw from, the highest G_VTX's first and count.
+// The number of vertices the model's lists draw from, the highest G_VTX's first and count, in each list's first
+// SKATE_LAVA_LIST_LONGEST commands (model_vertices: in its first longest).
+static s32 model_vertices(unk2C0C0StructC0* data, s32 longest);
+
 static s32 skate_lava_vertices(unk2C0C0StructC0* data) {
+    return model_vertices(data, SKATE_LAVA_LIST_LONGEST);
+}
+
+static s32 model_vertices(unk2C0C0StructC0* data, s32 longest) {
     s32 most = 0;
     s32 i;
     s32 c;
@@ -1444,7 +1598,7 @@ static s32 skate_lava_vertices(unk2C0C0StructC0* data) {
         if (((u32)list >> 24) != 0x80) {
             break;
         }
-        for (c = 0; c < SKATE_LAVA_LIST_LONGEST && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
+        for (c = 0; c < longest && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
             u32 w0 = list[c * 2];
 
             if ((w0 >> 24) == CMD_VTX_SKATE) {
