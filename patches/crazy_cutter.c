@@ -57,8 +57,6 @@
 #define STRIP_LEFT 34
 #define STRIPS_MAX 32
 
-f32 mp_aspect_ratio(void);
-
 typedef struct {
     u8* pixels;
     u16 width;
@@ -82,7 +80,7 @@ static s32 cutter_strip_count = 0;
 // From us.toml's hook as func_800F65E0_CrazyCutter, the minigame's setup, starts: where each quarter is, its origin
 // and score moved out by d.
 void crazy_cutter_layout(void) {
-    f32 aspect = mp_aspect_ratio();
+    f32 aspect = play_aspect_ratio();
     s32 i;
 
     cutter_strip_count = 0;

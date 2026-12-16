@@ -214,6 +214,31 @@ RECOMP_PATCH void func_8004A56C(void) {
     }
 }
 
+// The tiles the two threads have finished, while one waits for the last sent (tile_sent).
+static OSMesg finished[SLOTS];
+
+// A tile sent, waited for until the threads have read and decompressed it. On a console, and as the game had it here,
+// the board went on while they did, and func_8004A56C frees what they have finished by the time it looks, once a
+// frame: so how many tiles of the frame were still out (each one's compressed bytes still on the heap, and counted in
+// tile_slot's in_flight) depended on how fast the computer ran them, and with it which tiles the extra slots take, and
+// where on the temporary heap the next frame's allocations land, which differ from one computer to another (the
+// determinism notes this fix follows, from an online-play port of the game: patches/determinism.c). Here every tile
+// is finished before the game goes on, and the drain finds the same tiles finished at every frame on every computer.
+// It takes the finished ones off the queue as they come, the threads finish them in the order they were sent, and
+// puts them back, in order, once this one is among them, for the drain to free as before.
+static void tile_sent(unk20* sent) {
+    s32 count = 0;
+    s32 i;
+
+    do {
+        osRecvMesg(&D_800D7FD8, &finished[count], OS_MESG_BLOCK);
+        count++;
+    } while ((finished[count - 1] != sent) && (count < SLOTS));
+    for (i = 0; i < count; i++) {
+        osSendMesg(&D_800D7FD8, finished[i], OS_MESG_NOBLOCK);
+    }
+}
+
 // func_8004A890: the slot holding a tile, or a free one it is sent to be read into, or NULL if there is none or it
 // isn't the game's own and too many are on their way on the heap.
 static unk20* tile_slot(u16 arg0, s32 games) {
@@ -252,6 +277,7 @@ static unk20* tile_slot(u16 arg0, s32 games) {
         free_slot->dirTblSize = size;
         free_slot->archive = (archive != NULL) ? archive : MallocTemp(size);
         osSendMesg(&D_800D6AF0, free_slot, 0);
+        tile_sent(free_slot);
         return free_slot;
     }
     return NULL;
@@ -264,7 +290,7 @@ RECOMP_PATCH unk20* func_8004A890(u16 arg0) {
 // The picture's half-width, in the 320x240 screen's pixels, that the camera keeps on the map: 160 at 4:3, more in a
 // wider window, as far as the map has room for.
 static f32 camera_half_width(void) {
-    f32 half = 120.0f * mp_aspect_ratio();
+    f32 half = 120.0f * play_aspect_ratio();
 
     if (half > D_800D6736) {
         half = D_800D6736;

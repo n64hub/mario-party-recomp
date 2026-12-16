@@ -473,7 +473,7 @@ RECOMP_PATCH void func_800F9B38_FaceLift(omObjData* object) {
 // reads the ground's x scale: the ground as many times wider as the picture is than 4:3, which reaches as far past
 // each side as the wider view does (its texture stretched as much), and the game's own scale of 1 at 4:3.
 void widescreen_piranhas_ground(omObjData* ground) {
-    ground->scale.x = mp_aspect_ratio() * (3.0f / 4.0f);
+    ground->scale.x = play_aspect_ratio() * (3.0f / 4.0f);
 }
 
 // The game slides that texture by writing new texture coordinates into the ground's vertices each frame
@@ -673,7 +673,7 @@ extern u8* D_800EE330[];
 // func_800F6C78_PiranhasPursuit), a little ahead of Center.x, where the camera is. A 4:3 picture keeps the game's, as
 // the console draws it; a wider one takes Center.x.
 f32 widescreen_piranhas_backdrop_basis(f32 x) {
-    if (mp_aspect_ratio() * (3.0f / 4.0f) <= 1.001f) {
+    if (play_aspect_ratio() * (3.0f / 4.0f) <= 1.001f) {
         return x;
     }
     return Center.x;
@@ -740,7 +740,7 @@ f32 widescreen_piranhas_backdrop_whole(void) {
 // obstacles' depth widens by that much on each side, the camera's aim behind the scroll with it, so they come and go
 // past the wider picture's edges, and at 4:3 the game's own 1300.
 f32 widescreen_piranhas_obstacle_reach(void) {
-    return 1300.0f * mp_aspect_ratio() * (3.0f / 4.0f);
+    return 1300.0f * play_aspect_ratio() * (3.0f / 4.0f);
 }
 
 // Its rain: 64 drops falling across the view, each set going at a random x 1400 wide round 100, as the drops start and
@@ -749,7 +749,7 @@ f32 widescreen_piranhas_obstacle_reach(void) {
 // 4:3 had rain only in its 4:3 middle; us.toml's hooks call this as each drop's x is stored, and spread it as far
 // round 100 as the picture is wider than 4:3.
 f32 widescreen_piranhas_rain_x(f32 x) {
-    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+    f32 wider = play_aspect_ratio() * (3.0f / 4.0f);
 
     if (wider <= 1.0f) {
         return x;
@@ -1403,7 +1403,7 @@ static void tower_walls_carried_on(unk2C0C0StructC0* data) {
 #define TOWER_BELOW 4.0f
 
 void widescreen_tower(omObjData* room, s32 slot) {
-    f32 times = mp_aspect_ratio() * TOWER_SPARE / (4.0f / 3.0f);
+    f32 times = play_aspect_ratio() * TOWER_SPARE / (4.0f / 3.0f);
     s16 copy;
 
     if (times <= TOWER_SPARE) {
@@ -1499,7 +1499,7 @@ void widescreen_platform_parked(omObjData* platform) {
 // edges, so it is hidden 50 units past the window's, and at 4:3 left where it was. Not past the middle, which the test
 // never hides.
 void widescreen_board_shown(f32* screen) {
-    f32 past = 120.0f * mp_aspect_ratio() - 160.0f;
+    f32 past = 120.0f * play_aspect_ratio() - 160.0f;
 
     if (past <= 0.0f) {
         return;
@@ -1524,7 +1524,7 @@ extern u16 D_800FC8A0_MushroomMixup;
 extern u16 D_800FC9A0_MushroomMixup;
 
 s32 widescreen_blooper_gone(omObjData* blooper, s32 player, s32 past_4x3) {
-    f32 edge = 1000.0f * mp_aspect_ratio() * (3.0f / 4.0f);
+    f32 edge = 1000.0f * play_aspect_ratio() * (3.0f / 4.0f);
 
     if (!past_4x3) {
         return 0;
@@ -1547,7 +1547,7 @@ s32 widescreen_blooper_gone(omObjData* blooper, s32 player, s32 past_4x3) {
 // alone the Blooper took the whole extra way at 10). Nothing else reads a Blooper's place or how far it has got: the
 // round goes on without it. At 4:3 the x and the speed are the game's.
 f32 widescreen_bumper_blooper_x(f32 x, f32 *speed) {
-    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+    f32 wider = play_aspect_ratio() * (3.0f / 4.0f);
 
     if (wider <= 1.0f) {
         return x;
@@ -1578,7 +1578,7 @@ f32 widescreen_bumper_blooper_x(f32 x, f32 *speed) {
 #define CMD_ENDDL_SKATE 0xDFu
 
 static f32 skate_lava_factor(void) {
-    f32 k = 1.0f + SKATE_LAVA_MORE * (mp_aspect_ratio() * (3.0f / 4.0f) - 1.0f);
+    f32 k = 1.0f + SKATE_LAVA_MORE * (play_aspect_ratio() * (3.0f / 4.0f) - 1.0f);
 
     // 16:9's 2 may come out a hair over 2 in floats: that is still 2.
     return k <= 1.001f ? 1.0f : (f32)((s32)(k - 0.001f) + 1);
@@ -2176,7 +2176,7 @@ static void balloon_burst_room_kept(s16 model) {
 
 static void balloon_burst_room_widened(void) {
     unk2C0C0StructC0* data = D_800F2B7C[balloon_burst_room].unk_6C;
-    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+    f32 wider = play_aspect_ratio() * (3.0f / 4.0f);
     s32 i;
     s32 j;
     s32 v;
@@ -2384,7 +2384,7 @@ static s32 widescreen_hud_wider(void) {
     if (board_back_4x3()) {
         return 0;
     }
-    wider = 120.0f * mp_aspect_ratio() - 160.0f;
+    wider = 120.0f * play_aspect_ratio() - 160.0f;
 
     if (wider <= 0.01f) {
         return 0;
@@ -2413,7 +2413,7 @@ void widescreen_minigame_island_hud_right(void) {
 // Bowser's Magma Mountain draws the red eruption tint as a centered 8x8 sprite scaled to 39x29 (312x232 px).
 // In widescreen, scale its width with the aspect ratio (plus a small margin so there are no edge seams).
 f32 widescreen_magma_eruption_scale_x(void) {
-    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+    f32 wider = play_aspect_ratio() * (3.0f / 4.0f);
     if (wider <= 1.001f) {
         return 39.0f;
     }
@@ -2510,7 +2510,7 @@ void widescreen_credits_stars_drawn(Gfx** gfx, u8* sprite) {
 
 // How far a wide window reaches past each of 4:3's sides, in the game's 320 across: 0 at 4:3.
 static s32 credits_beyond(void) {
-    f32 beyond = 120.0f * mp_aspect_ratio() - 160.0f;
+    f32 beyond = 120.0f * play_aspect_ratio() - 160.0f;
 
     return (beyond > 0.0f) ? (s32)beyond + 1 : 0;
 }
@@ -2581,7 +2581,7 @@ extern void func_8004858C(void* obj);
 
 // Keep the Bowser Space roulette selector off-screen in widescreen until it slides in.
 void widescreen_bowser_roulette_park_offscreen(void) {
-    f32 aspect = mp_aspect_ratio();
+    f32 aspect = play_aspect_ratio();
     if (aspect <= (4.0f / 3.0f) + 0.001f) {
         return;
     }
@@ -2608,7 +2608,7 @@ void widescreen_bowser_roulette_park_offscreen(void) {
 // counter, then slides in to x = 180 over 10 frames. In widescreen, 320 is inside the picture, so park it past the
 // wider right edge and start the 10-frame slide from there.
 f32 widescreen_shop_label_right(void) {
-    f32 aspect = mp_aspect_ratio();
+    f32 aspect = play_aspect_ratio();
     if (aspect <= 4.0f / 3.0f) {
         return 320.0f;
     }

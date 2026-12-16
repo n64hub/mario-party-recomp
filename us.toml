@@ -1538,3 +1538,78 @@ text = "{ void crazy_cutter_cut(uint8_t*, recomp_context*); recomp_context saved
 func = "func_800F6F00_CrazyCutter"
 before_vram = 0x800F7110
 text = "{ void crazy_cutter_shake(uint8_t*, recomp_context*); recomp_context saved = *ctx; crazy_cutter_shake(rdram, ctx); *ctx = saved; }"
+
+# The game's logic by the game's frames, not by real time (patches/determinism.c says where and why). The main loop
+# (func_8003B330) starts a frame of the game's logic by reading the pads (func_80013E84): the clock the logic reads
+# counts it there.
+[[patches.hook]]
+func = "func_8003B330"
+before_vram = 0x8003B52C
+text = "{ void game_frame_started(uint8_t*, recomp_context*); recomp_context c = *ctx; game_frame_started(rdram, &c); }"
+
+# The VI count (D_800F383C) where the logic reads it, each hook just after the load, in the register it loaded.
+[[patches.hook]]
+func = "func_80042B60"
+before_vram = 0x80042B7C
+text = "{ void game_vi_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_vi_count(rdram, &c); ctx->r2 = c.r2; }"
+
+[[patches.hook]]
+func = "func_80042B60"
+before_vram = 0x80042B98
+text = "{ void game_vi_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_vi_count(rdram, &c); ctx->r2 = c.r2; }"
+
+[[patches.hook]]
+func = "func_80048540"
+before_vram = 0x8004855C
+text = "{ void game_vi_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_vi_count(rdram, &c); ctx->r2 = c.r2; }"
+
+[[patches.hook]]
+func = "func_80048540"
+before_vram = 0x80048578
+text = "{ void game_vi_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_vi_count(rdram, &c); ctx->r2 = c.r2; }"
+
+[[patches.hook]]
+func = "func_80047348"
+before_vram = 0x800473A0
+text = "{ void game_vi_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_vi_count(rdram, &c); ctx->r2 = c.r2; }"
+
+[[patches.hook]]
+func = "func_800F6A10_MinigameHouse"
+before_vram = 0x800F6A40
+text = "{ void game_vi_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_vi_count(rdram, &c); ctx->r5 = c.r2; }"
+
+[[patches.hook]]
+func = "func_800F6A10_MinigameHouse"
+before_vram = 0x800F6A74
+text = "{ void game_vi_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_vi_count(rdram, &c); ctx->r2 = c.r2; }"
+
+[[patches.hook]]
+func = "func_800F7BFC_PressStartScreen"
+before_vram = 0x800F7F7C
+text = "{ void game_vi_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_vi_count(rdram, &c); ctx->r2 = c.r2; }"
+
+# The count register five copies of frandom seed themselves from, just after their osGetCount.
+[[patches.hook]]
+func = "func_800FBC58_BoxMountainMayhem"
+before_vram = 0x800FBC80
+text = "{ void game_cpu_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_cpu_count(rdram, &c); ctx->r2 = c.r2; }"
+
+[[patches.hook]]
+func = "func_800F9F18_GroundPound"
+before_vram = 0x800F9F40
+text = "{ void game_cpu_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_cpu_count(rdram, &c); ctx->r2 = c.r2; }"
+
+[[patches.hook]]
+func = "func_800FC9D8_MarioBandstand"
+before_vram = 0x800FCA00
+text = "{ void game_cpu_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_cpu_count(rdram, &c); ctx->r2 = c.r2; }"
+
+[[patches.hook]]
+func = "func_800F8E18_UnusedMinigame1"
+before_vram = 0x800F8E40
+text = "{ void game_cpu_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_cpu_count(rdram, &c); ctx->r2 = c.r2; }"
+
+[[patches.hook]]
+func = "func_800FD1D8_StaffScene"
+before_vram = 0x800FD200
+text = "{ void game_cpu_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_cpu_count(rdram, &c); ctx->r2 = c.r2; }"
