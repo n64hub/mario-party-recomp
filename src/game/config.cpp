@@ -14,6 +14,7 @@
 #include "recomp.h"
 
 #include "recompui/config.h"
+#include "recompui/renderer.h"
 #include "util/file.h"
 #include "../../lib/mario-party-engine/src/board_options.h"
 #include "../../lib/mario-party-engine/src/character_models.h"
@@ -45,6 +46,14 @@ namespace {
 extern "C" void recomp_zoom_2d_backgrounds(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->r2 = zoom_2d_backgrounds_enabled.load(std::memory_order_relaxed) ? 1 : 0;
+}
+
+// recomp_texture_filter_original(): whether Texture Filtering is Original rather than Nearest (patches/sea_filter.c).
+extern "C" void recomp_texture_filter_original(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    auto value = recompui::config::get_graphics_config().get_option_value(recompui::config::graphics::options::tf_option);
+    ctx->r2 = (static_cast<recompui::renderer::TextureFilter>(std::get<uint32_t>(value)) ==
+               recompui::renderer::TextureFilter::Original) ? 1 : 0;
 }
 
 void marioparty::init_config() {
