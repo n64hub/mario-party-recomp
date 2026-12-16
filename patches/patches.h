@@ -42,4 +42,7 @@ void near_plane_overlay(s32 overlay);
 // Whether the overlay that loads draws its sea, a sprite as wide as the screen, with true bilinear (sea_filter.c).
 void sea_filter_overlay(s32 overlay);
 
+// The picture's shape the game's memory is changed by, where what only draws takes the window's (determinism.c).
+f32 play_aspect_ratio(void);
+
 #endif

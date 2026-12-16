@@ -17,8 +17,6 @@
 // from the camera's middle (x 175, halfway between them) as the window is wider than 4:3, so the player flies in and
 // out past the window's sides as far as they did past 4:3's.
 
-f32 mp_aspect_ratio(void);
-
 #define FLIGHT_MIDDLE 175.0f
 
 void party_ending_stage(s32* group) {
@@ -30,7 +28,7 @@ void party_ending_stage_freed(void) {
 }
 
 void party_ending_flight(f32* from, f32* to) {
-    f32 wider = mp_aspect_ratio() * 0.75f;
+    f32 wider = play_aspect_ratio() * 0.75f;
 
     if (wider <= 1.0f) {
         return;
