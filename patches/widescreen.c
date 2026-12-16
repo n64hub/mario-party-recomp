@@ -1230,6 +1230,154 @@ void widescreen_musical_floor(omObjData* stage) {
     }
 }
 
+// The stone tower's two side walls (widescreen_tower, below: x -677 and 677, from z -279 to 280 and 3500 high in the
+// world) end where its near sides begin, a little inside a wide picture's sides, and the floor and the copy's floor went
+// on past their ends to the picture's lower corners, so the room looked open there. Each side wall's near corners, its
+// top's and its foot's, are carried on toward the camera, TOWER_WALL_ON times the wall's length past its old end, with
+// the texture's s carried on at the wall's own rate, so the bricks keep their size and go on unbroken past the old ends
+// (the model's tiles set to repeat, stage_tiles_wrapped). The two files keep their corners at other scales (0x2F000C's
+// as the world's, 0x190000's 2.1875 times smaller, its VTX1's scale applied as it is drawn), so the wall is found from
+// the model's own shape, a few units either way: its top and foot are the model's highest and lowest, its near corner
+// the top on its side nearest the camera, and its far corner the top at the same x furthest from it, whose s that is
+// the wall's gives the rate (the diagonal wall beside it has a top at the same corner, with another s). A foot at the
+// near corner is the wall's, not the floor's (at the same corner, with another s), when its s is the top's. The walls
+// carried on stay in their planes, out past the old ends from the camera, so at 4:3, whose sides are at about those
+// ends, nothing new is seen, and it is done whatever the window's width. A wall already longer than twice its distance
+// from the middle has been carried on, so a second call changes nothing; the copy under the tower draws from the same
+// vertices, so its walls are carried on with it, behind the tower's.
+#define TOWER_WALL_ON 10
+#define TOWER_WALL_LISTS 8
+
+static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which);
+static s16 stage_s16(f32 x);
+
+static s32 tower_near(s32 a, s32 b, s32 by) {
+    return a - b >= -by && a - b <= by;
+}
+
+static s32 tower_at(const unk2C0C0StructE0* v, s32 x, s32 y, s32 z, s32 by) {
+    return tower_near(v->unk_00, x, by) && tower_near(v->unk_02, y, by) && tower_near(v->unk_04, z, by);
+}
+
+// One side wall's near corners carried on in the buffer (side -1 left, 1 right), its top and foot the model's highest
+// and lowest; the number moved.
+static s32 tower_wall_carried_on(unk2C0C0StructE0* buffer, s32 count, s32 side, s32 top, s32 foot) {
+    s32 by = top / 200 + 2;
+    s32 near = -1;
+    s32 far = -1;
+    s32 moved = 0;
+    s32 on;
+    s32 i;
+    s32 k;
+    f32 rate;
+
+    // The near corner: the wall's top on that side nearest the camera; the far one: the furthest at the same x.
+    for (i = 0; i < count; i++) {
+        if (tower_near(buffer[i].unk_02, top, by) && buffer[i].unk_00 * side > by &&
+            (near < 0 || buffer[i].unk_04 > buffer[near].unk_04)) {
+            near = i;
+        }
+    }
+    if (near < 0) {
+        return 0;
+    }
+    for (i = 0; i < count; i++) {
+        if (tower_near(buffer[i].unk_02, top, by) && tower_near(buffer[i].unk_00, buffer[near].unk_00, by) &&
+            buffer[i].unk_04 < buffer[near].unk_04 - by) {
+            if (far < 0 || buffer[i].unk_04 < buffer[far].unk_04 - by) {
+                far = i;
+            } else if (tower_near(buffer[i].unk_04, buffer[far].unk_04, by)) {
+                s32 d = buffer[i].unk_08 - buffer[near].unk_08;
+                s32 best = buffer[far].unk_08 - buffer[near].unk_08;
+
+                if ((d < 0 ? -d : d) > (best < 0 ? -best : best)) {
+                    far = i;
+                }
+            }
+        }
+    }
+    // A wall already carried on (longer than twice its distance from the middle) stays as it is.
+    if (far < 0 || buffer[near].unk_04 - buffer[far].unk_04 > 2 * buffer[near].unk_00 * side) {
+        return 0;
+    }
+    rate = (f32)(buffer[far].unk_08 - buffer[near].unk_08) / (f32)(buffer[far].unk_04 - buffer[near].unk_04);
+    on = buffer[near].unk_04 + (buffer[near].unk_04 - buffer[far].unk_04) * TOWER_WALL_ON;
+    if (rate * rate < 0.25f || on > 30000) {
+        return 0;
+    }
+    // The wall's tops at the near corner, then the feet whose s is one of theirs.
+    {
+        s32 x = buffer[near].unk_00;
+        s32 z = buffer[near].unk_04;
+
+        for (i = 0; i < count; i++) {
+            unk2C0C0StructE0* v = &buffer[i];
+            s32 wall = tower_at(v, x, top, z, by);
+
+            if (!wall && tower_at(v, x, foot, z, by)) {
+                for (k = 0; k < count && !wall; k++) {
+                    wall = tower_at(&buffer[k], x, top, z, by) && tower_near(buffer[k].unk_08, v->unk_08, 2);
+                }
+            }
+            if (!wall) {
+                continue;
+            }
+            v->unk_08 = stage_s16(v->unk_08 + rate * (f32)(on - v->unk_04));
+            v->unk_04 = on;
+            moved++;
+        }
+    }
+    return moved;
+}
+
+static void tower_walls_carried_on(unk2C0C0StructC0* data) {
+    s32 count;
+    s32 moved = 0;
+    s32 i;
+    s32 j;
+
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    count = skate_lava_vertices(data);
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+        s32 top = -32768;
+        s32 foot = 32767;
+        s32 v;
+
+        if (buffer == NULL) {
+            continue;
+        }
+        for (j = -1; j < i; j++) {
+            if ((j < 0 ? data->unk_04 : data->unk_08[j]) == buffer) {
+                break;
+            }
+        }
+        if (j < i) {
+            continue;
+        }
+        for (v = 0; v < count; v++) {
+            top = buffer[v].unk_02 > top ? buffer[v].unk_02 : top;
+            foot = buffer[v].unk_02 < foot ? buffer[v].unk_02 : foot;
+        }
+        if (top - foot < 100) {
+            continue;
+        }
+        moved += tower_wall_carried_on(buffer, count, -1, top, foot);
+        moved += tower_wall_carried_on(buffer, count, 1, top, foot);
+    }
+    if (moved == 0) {
+        return;
+    }
+    for (i = 0; i < TOWER_WALL_LISTS; i++) {
+        if (((u32)data->unk_00[i] >> 24) != 0x80) {
+            break;
+        }
+        stage_tiles_wrapped(data, i);
+    }
+}
+
 // The stone tower of Hot Bob-omb (overlay 0x07, file 0x190000), Bash 'n' Cash (0x10, the same file) and Grab Bag (0x1C,
 // file 0x2F000C, the same tower's shape) is an octagon 732 from its middle to each corner, with a floor and walls 3500
 // high on its five far sides only, from 112.5 degrees left of straight back to 112.5 right. The camera stands outside the
@@ -1241,9 +1389,10 @@ void widescreen_musical_floor(omObjData* stage) {
 // (TOWER_SPARE): its walls are further out than the tower's, behind them where both are seen, and its floor lower,
 // under it, so that the game's tower is drawn as before and the copy only past its walls' ends and its floor's edges.
 // Stretching the tower itself would have moved its walls away from Bowser's door (a model apart) and widened the bricks
-// inside 4:3. The copy's scale is the window's when the minigame starts. us.toml's hooks call this at the end of each
-// one's setup, with the object and the slot of its tower; nothing moves the tower, nor the copy, after. It takes one of
-// the game's 128 forms.
+// inside 4:3. The copy's scale is the window's when the minigame starts. The side walls' near ends, which the copy
+// leaves open, are carried on toward the camera first (tower_walls_carried_on, above). us.toml's hooks call this at the
+// end of each one's setup, with the object and the slot of its tower; nothing moves the tower, nor the copy, after. It
+// takes one of the game's 128 forms.
 #define TOWER_SPARE 1.1f
 #define TOWER_BELOW 4.0f
 
@@ -1251,6 +1400,7 @@ void widescreen_tower(omObjData* room, s32 slot) {
     f32 times = mp_aspect_ratio() * TOWER_SPARE / (4.0f / 3.0f);
     s16 copy;
 
+    tower_walls_carried_on(D_800F2B7C[room->model[slot]].unk_6C);
     if (times <= TOWER_SPARE) {
         return;
     }
