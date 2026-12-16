@@ -109,9 +109,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   (`board_back.c`), as they do in a scene the game draws at 4:3 (Buried Treasure, Treasure Divers, Face Lift, Tipsy Tourney, Deep Sea
   Divers, the boot logos, the title: `patches/widescreen.c`'s list). Two of those still fill the window's sides: the title
   carries its picture's white edges out to them (the engine's `recomp_hud_picture_sides`, through its fades too), and
-  Tipsy Tourney's clouds, a 320x240 picture its own code draws in strips, are zoomed out to them behind its 4:3 views
+  Tipsy Tourney's clouds, a 320x240 picture its own code draws in strips, are zoomed out to them behind its views
   (us.toml's hooks on `func_800F8500_TipsyTourney`, the engine's `mp_hud_zoomed_picture_start` and `_end`), with the 2D
-  Backgrounds setting; the engine's `camera_view.c` keeps the views' scissors at 4:3 then, and a wipe covers the window. A minigame whose 3D ends short of a wide window's edges (Mario
+  Backgrounds setting; the engine's `camera_view.c` takes each view's scissor out to the window's side it is on then, each in a pass of its own, and a wipe covers the window. A minigame whose 3D ends short of a wide window's edges (Mario
   Bandstand's stage, Crane Game's cabinet) is drawn no wider than where it ends, `patches/widescreen.c`'s second list, with
   black bars only past that. The end credits' starfield, a grid of one repeating picture 320 across only, is drawn twice
   more, 320 to each side, out to a 32:9 window's edges (`widescreen_credits_stars_drawn`), since nothing else clears the

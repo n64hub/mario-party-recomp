@@ -53,7 +53,7 @@ issues.
 | Bumper Balls (0x1E) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bumper+Balls%22) |
 | Tightrope Treachery (0x1F) | narrower: 1.8 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Tightrope+Treachery%22) |
 | Knock Block Tower (0x20) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Knock+Block+Tower%22) |
-| Tipsy Tourney (0x21) | 4:3: the views and timer lines; the clouds behind zoomed out to the sides | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Tipsy+Tourney%22) |
+| Tipsy Tourney (0x21) | 4:3: the timer lines; the clouds behind zoomed out to the sides, and the four views out to the window's sides over them (seen at FINISH, zoomed in on the boxes) | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Tipsy+Tourney%22) |
 | Bombs Away (0x22) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bombs+Away%22) |
 | Crane Game (0x23) | narrower: 1.6 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Crane+Game%22) |
 | Coin Shower Flower (0x24) | narrower: 2.15 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Coin+Shower+Flower%22) |
