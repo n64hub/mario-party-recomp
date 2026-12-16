@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **Shy Guy Says' sea no longer shows stripes at high resolutions**: with Texture Filtering on Original, the sea behind the water showed rows of diamond-shaped stripes across its dark-to-green shading at a high resolution such as 4K. Where the picture's shades meet, it mixes two colours in a fine checkerboard, which a TV blurred into one; it is now drawn with that checkerboard smoothed into the colour it stood for, so the shading runs evenly from the horizon to the shore. Nearest keeps the picture as it is ([#439](https://github.com/n64hub/mario-party-recomp/issues/439), thanks to clintosfan).
