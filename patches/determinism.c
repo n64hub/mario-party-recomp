@@ -24,6 +24,9 @@
 // HuPrcCall, the process scheduler, needs nothing: the main loop calls it with a tick of 1 (at 0x8003B544), so a slow
 // frame never ticks a process's sleep twice, and the frames drawn (D_800F3758) are read only by the main loop and an
 // unused minigame (func_80102634_UnusedMinigame0).
+//
+// emmabyte's online-play port of this game (#260) found these places first; here they are without online play, so
+// the game plays the same with it and without.
 
 #include "patches.h"
 
