@@ -1938,11 +1938,48 @@ static const StageCorner key_pa_way_corners[] = {
     { 10, { 700, 1250, -1200 }, { 700, 1400, -1200 }, { 0, -248 } },
 };
 
+// Pipe Maze's wall (overlay 0x09, file 0x1B0000) is 3196 wide, x -1598 to 1598, and lies again either side of itself
+// in a wide window (stage_copies). Its thin side pipes, quads in front of the wall at z -954 with two pipes drawn on
+// each, two quads a side in each of three bands up the wall (y 1152 to 2153, 2952 to 3954 and 4753 to 5750), run
+// from x 996 out to 1572 and from -996 out to -1572, 26 short of the wall's edges, so where a copy meets the wall a
+// pipe broke off for 52 before going on in the copy (n64hub/mario-party-recomp#438). Their outer ends move out to the
+// wall's edges, where the copy's pipes begin: their texture coordinates kept, the pipe a twenty-second longer. At 4:3
+// the ends are off the picture.
+static const StageCorner pipe_maze_corners[] = {
+    { 6, { 1572, 1951, -954 }, { 1598, 1951, -954 }, { 1024, 1024 } },
+    { 7, { 1572, 2153, -954 }, { 1598, 2153, -954 }, { 1024, 0 } },
+    { 14, { 1572, 1152, -954 }, { 1598, 1152, -954 }, { 1024, 1024 } },
+    { 15, { 1572, 1354, -954 }, { 1598, 1354, -954 }, { 1024, 0 } },
+    { 18, { -1572, 2153, -954 }, { -1598, 2153, -954 }, { 1017, 0 } },
+    { 19, { -1572, 1951, -954 }, { -1598, 1951, -954 }, { 1017, 1024 } },
+    { 26, { -1572, 1354, -954 }, { -1598, 1354, -954 }, { 1017, 0 } },
+    { 27, { -1572, 1152, -954 }, { -1598, 1152, -954 }, { 1017, 1024 } },
+    { 115, { 1572, 3752, -954 }, { 1598, 3752, -954 }, { 1024, 1024 } },
+    { 116, { 1572, 3954, -954 }, { 1598, 3954, -954 }, { 1024, 0 } },
+    { 123, { 1572, 2952, -954 }, { 1598, 2952, -954 }, { 1024, 1024 } },
+    { 124, { 1572, 3150, -954 }, { 1598, 3150, -954 }, { 1024, 0 } },
+    { 127, { -1572, 3954, -954 }, { -1598, 3954, -954 }, { 1017, 0 } },
+    { 128, { -1572, 3752, -954 }, { -1598, 3752, -954 }, { 1017, 1024 } },
+    { 135, { -1572, 3150, -954 }, { -1598, 3150, -954 }, { 1017, 0 } },
+    { 136, { -1572, 2952, -954 }, { -1598, 2952, -954 }, { 1017, 1024 } },
+    { 161, { 1572, 5552, -954 }, { 1598, 5552, -954 }, { 1024, 1024 } },
+    { 162, { 1572, 5750, -954 }, { 1598, 5750, -954 }, { 1024, 0 } },
+    { 169, { 1572, 4753, -954 }, { 1598, 4753, -954 }, { 1024, 1024 } },
+    { 170, { 1572, 4950, -954 }, { 1598, 4950, -954 }, { 1024, 0 } },
+    { 173, { -1572, 5750, -954 }, { -1598, 5750, -954 }, { 1017, 0 } },
+    { 174, { -1572, 5552, -954 }, { -1598, 5552, -954 }, { 1017, 1024 } },
+    { 181, { -1572, 4950, -954 }, { -1598, 4950, -954 }, { 1017, 0 } },
+    { 182, { -1572, 4753, -954 }, { -1598, 4753, -954 }, { 1017, 1024 } },
+};
+
 void widescreen_form_loaded(s16 model) {
     u32 i;
 
     if (model < 0) {
         return;
+    }
+    if (current_overlay == 0x09 && form_file == 0x1B0000) {
+        stage_corners_moved(D_800F2B7C[model].unk_6C, pipe_maze_corners, ARRAY_COUNT(pipe_maze_corners));
     }
     if (current_overlay == 0x0A && form_file == 0x1C0001) {
         stage_corners_moved(D_800F2B7C[model].unk_6C, ghost_guess_corners, ARRAY_COUNT(ghost_guess_corners));
