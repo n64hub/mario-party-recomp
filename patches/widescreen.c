@@ -78,8 +78,9 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 //   a colour to carry out, and zoomed its horizon would leave the 3D's.
 // - 0x21, Tipsy Tourney: its clouds are a picture of the screen's size behind the four players' views, and they and the
 //   paste timer's lines end at 4:3's edges, so past them the window would show the clear's white and the views' 3D.
-//   The views and the lines stay at 4:3, and the clouds alone are zoomed out to the window's sides
-//   (widescreen_tipsy_clouds, below).
+//   The lines stay at 4:3, the clouds are zoomed out to the window's sides (widescreen_tipsy_clouds, below), and the
+//   four views go out to them over the clouds (the engine's camera_view.c): at FINISH, the cameras zoomed in on the
+//   boxes, Mario's view alone was cut at 4:3's left edge.
 // - 0x81, the title: its picture, the logo and the characters on white, is a 2D picture of the screen's size.
 //   Stretched over a wide window, the characters and the logo were drawn as much wider as the window is. Its sides
 //   are white from top to bottom, and carried out to the window's (overlays_sides_carried, below).
@@ -149,7 +150,7 @@ static void stage_copies_forgotten(void);
 // - Zoomed: 0x21, Tipsy Tourney, whose clouds behind its four views, a pattern with nothing in it to keep whole, are a
 //   picture of the screen's size its own code draws (func_800F8500_TipsyTourney, in strips): us.toml's hooks there have
 //   the engine's src/hud.cpp zoom it about the screen's middle until it reaches the window's sides
-//   (mp_hud_zoomed_picture_start and _end), its top and bottom cut off by as much, and the views stay 4:3 over it
+//   (mp_hud_zoomed_picture_start and _end), its top and bottom cut off by as much, and the views go out to the window's sides over it
 //   (widescreen_tipsy_clouds, below). As the boards' maps, only while Settings > Graphics > 2D Backgrounds is on Zoom
 //   to Fill.
 #define SIDES_BLACK 0
