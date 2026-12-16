@@ -1230,25 +1230,26 @@ void widescreen_musical_floor(omObjData* stage) {
     }
 }
 
-// The stone tower's two side walls (widescreen_tower, below: x -677 and 677, from z -279 to 280 and 3500 high in the
-// world) end where its near sides begin, a little inside a wide picture's sides, and the floor and the copy's floor went
-// on past their ends to the picture's lower corners, so the room looked open there. Each side wall's near corners, its
-// top's and its foot's, are carried on toward the camera, TOWER_WALL_ON times the wall's length past its old end, with
-// the texture's s carried on at the wall's own rate, so the bricks keep their size and go on unbroken past the old ends
-// (the model's tiles set to repeat, stage_tiles_wrapped). The two files keep their corners at other scales (0x2F000C's
-// as the world's, 0x190000's 2.1875 times smaller, its VTX1's scale applied as it is drawn), so the wall is found from
-// the model's own shape, a few units either way: its top and foot are the model's highest and lowest, its near corner
-// the top on its side nearest the camera, and its far corner the top at the same x furthest from it, whose s that is
-// the wall's gives the rate (the diagonal wall beside it has a top at the same corner, with another s). A foot at the
-// near corner is the wall's, not the floor's (at the same corner, with another s), when its s is the top's. The walls
-// carried on stay in their planes, out past the old ends from the camera, so at 4:3, whose sides are at about those
-// ends, nothing new is seen, and it is done whatever the window's width. A wall already longer than twice its distance
-// from the middle has been carried on, so a second call changes nothing; the copy under the tower draws from the same
-// vertices, so its walls are carried on with it, behind the tower's.
+// The stone tower's two side walls (widescreen_tower, below: x -677 and 677, from z -279 to 280, 3500 high) end where
+// its near sides begin, a little inside a wide picture's sides, and the floor and the copy's floor went on past their
+// ends to the picture's lower corners, so the room looked open there. Each side wall's near corners, its top's and its
+// foot's, are carried on toward the camera, TOWER_WALL_ON times the wall's length past its old end, with the texture's
+// s carried on at the wall's own rate, so the bricks keep their size and go on unbroken past the old ends (the wall's
+// 32x32 texture repeats; its s runs 0 to 1022 along the wall). The two files' corners are a unit or two apart, so the
+// wall is found from the model's own shape, a few units either way: its top and foot are the model's highest and
+// lowest, its near corner the top on its side nearest the camera, and its far corner the top at the same x furthest
+// from it, whose s that is the wall's gives the rate (the diagonal wall beside it has a top at the same corner, with
+// another s). A foot at the near corner is the wall's, not the floor's (at the same corner, with another s), when its
+// s is the top's. The model's one list is about 200 commands long, its texture loads between each few triangles, and
+// the side walls' near corners are past its first 128 (vertices 32-33 and 42-43 of 47 in 0x190000), so it is read to
+// TOWER_LIST_LONGEST. The walls carried on stay in their planes, out past the old ends from the camera, so at 4:3,
+// whose sides are at about those ends, nothing new is seen, and it is done whatever the window's width. A wall already
+// longer than twice its distance from the middle has been carried on, so a second call changes nothing; the copy
+// under the tower draws from the same vertices, so its walls are carried on with it, behind the tower's.
 #define TOWER_WALL_ON 10
-#define TOWER_WALL_LISTS 8
+#define TOWER_LIST_LONGEST 512
 
-static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which);
+static s32 model_vertices(unk2C0C0StructC0* data, s32 longest);
 static s16 stage_s16(f32 x);
 
 static s32 tower_near(s32 a, s32 b, s32 by) {
@@ -1305,26 +1306,30 @@ static s32 tower_wall_carried_on(unk2C0C0StructE0* buffer, s32 count, s32 side, 
     if (rate * rate < 0.25f || on > 30000) {
         return 0;
     }
-    // The wall's tops at the near corner, then the feet whose s is one of theirs.
+    // The feet at the near corner whose s is one of the tops' there, then the tops: the feet first, while the tops
+    // are still where they are found (a foot may come before or after its top in the buffer).
     {
         s32 x = buffer[near].unk_00;
         s32 z = buffer[near].unk_04;
+        s32 pass;
 
-        for (i = 0; i < count; i++) {
-            unk2C0C0StructE0* v = &buffer[i];
-            s32 wall = tower_at(v, x, top, z, by);
+        for (pass = 0; pass < 2; pass++) {
+            for (i = 0; i < count; i++) {
+                unk2C0C0StructE0* v = &buffer[i];
+                s32 wall = pass == 1 && tower_at(v, x, top, z, by);
 
-            if (!wall && tower_at(v, x, foot, z, by)) {
-                for (k = 0; k < count && !wall; k++) {
-                    wall = tower_at(&buffer[k], x, top, z, by) && tower_near(buffer[k].unk_08, v->unk_08, 2);
+                if (pass == 0 && tower_at(v, x, foot, z, by)) {
+                    for (k = 0; k < count && !wall; k++) {
+                        wall = tower_at(&buffer[k], x, top, z, by) && tower_near(buffer[k].unk_08, v->unk_08, 2);
+                    }
                 }
+                if (!wall) {
+                    continue;
+                }
+                v->unk_08 = stage_s16(v->unk_08 + rate * (f32)(on - v->unk_04));
+                v->unk_04 = on;
+                moved++;
             }
-            if (!wall) {
-                continue;
-            }
-            v->unk_08 = stage_s16(v->unk_08 + rate * (f32)(on - v->unk_04));
-            v->unk_04 = on;
-            moved++;
         }
     }
     return moved;
@@ -1332,14 +1337,13 @@ static s32 tower_wall_carried_on(unk2C0C0StructE0* buffer, s32 count, s32 side, 
 
 static void tower_walls_carried_on(unk2C0C0StructC0* data) {
     s32 count;
-    s32 moved = 0;
     s32 i;
     s32 j;
 
     if (data == NULL || data->unk_00 == NULL) {
         return;
     }
-    count = skate_lava_vertices(data);
+    count = model_vertices(data, TOWER_LIST_LONGEST);
     for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
         unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
         s32 top = -32768;
@@ -1364,17 +1368,8 @@ static void tower_walls_carried_on(unk2C0C0StructC0* data) {
         if (top - foot < 100) {
             continue;
         }
-        moved += tower_wall_carried_on(buffer, count, -1, top, foot);
-        moved += tower_wall_carried_on(buffer, count, 1, top, foot);
-    }
-    if (moved == 0) {
-        return;
-    }
-    for (i = 0; i < TOWER_WALL_LISTS; i++) {
-        if (((u32)data->unk_00[i] >> 24) != 0x80) {
-            break;
-        }
-        stage_tiles_wrapped(data, i);
+        tower_wall_carried_on(buffer, count, -1, top, foot);
+        tower_wall_carried_on(buffer, count, 1, top, foot);
     }
 }
 
@@ -1578,8 +1573,15 @@ static f32 skate_lava_factor(void) {
     return k <= 1.001f ? 1.0f : (f32)((s32)(k - 0.001f) + 1);
 }
 
-// The number of vertices the model's lists draw from, the highest G_VTX's first and count.
+// The number of vertices the model's lists draw from, the highest G_VTX's first and count, in each list's first
+// SKATE_LAVA_LIST_LONGEST commands (model_vertices: in its first longest).
+static s32 model_vertices(unk2C0C0StructC0* data, s32 longest);
+
 static s32 skate_lava_vertices(unk2C0C0StructC0* data) {
+    return model_vertices(data, SKATE_LAVA_LIST_LONGEST);
+}
+
+static s32 model_vertices(unk2C0C0StructC0* data, s32 longest) {
     s32 most = 0;
     s32 i;
     s32 c;
@@ -1590,7 +1592,7 @@ static s32 skate_lava_vertices(unk2C0C0StructC0* data) {
         if (((u32)list >> 24) != 0x80) {
             break;
         }
-        for (c = 0; c < SKATE_LAVA_LIST_LONGEST && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
+        for (c = 0; c < longest && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
             u32 w0 = list[c * 2];
 
             if ((w0 >> 24) == CMD_VTX_SKATE) {
