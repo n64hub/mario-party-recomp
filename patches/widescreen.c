@@ -14,6 +14,9 @@ static s32 current_overlay = -1;
 // Key-pa-Way's hall, its walls carried on each frame (key_pa_way_corners, below), -1 for none.
 static s16 key_pa_way_hall = -1;
 
+// Running of the Bulb's hall, its corners carried on each frame (running_of_the_bulb_corners, below), -1 for none.
+static s16 running_of_the_bulb_hall = -1;
+
 // The end credits' starfields' sprite groups, drawn again past 4:3 (widescreen_credits_stars, below), -1 for none.
 #define CREDITS_STARS_GROUPS 3
 static s16 credits_stars[CREDITS_STARS_GROUPS] = { -1, -1, -1 };
@@ -182,6 +185,7 @@ void widescreen_overlay(s32 overlay) {
 
     current_overlay = overlay;
     key_pa_way_hall = -1;
+    running_of_the_bulb_hall = -1;
     credits_stars[0] = credits_stars[1] = credits_stars[2] = -1;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
@@ -1973,8 +1977,8 @@ void widescreen_coin_block_bash_stage(omObjData* stage) {
 //   by `below`: where both are seen the game's model is in front, a wall's copy behind the wall and a floor's under
 //   the floor, so the game's model is drawn as before and the copy only past its edges, a wall, a floor or a sea going
 //   on in the same stones, tiles, sand or water, larger by the scale. z is more than 1 where the end is also at the
-//   stage's near or far edge: Desert Dash's far ground, the near end of Running of the Bulb's hall. Not Bombs Away's
-//   sea, whose far edge is its horizon: a deeper copy reached past it into the sky, a band of far water there.
+//   stage's near or far edge: Desert Dash's far ground. Not Bombs Away's sea, whose far edge is its horizon: a deeper
+//   copy reached past it into the sky, a band of far water there.
 // Only a stage: a copy kept with a model the game moves (Bombs Away's Blooper, 0x350008) is drawn wide about it.
 // The game never moves these stages, but each copy is kept with its model each frame anyway
 // (widescreen_stage_copies_placed, from func_8001D658): its place, turn and scale, and whether the game hides it. A
@@ -1996,8 +2000,6 @@ static const StageCopy stage_copies[] = {
     { 0x13, 0x250000, 3.0f, 1.05f, 4.0f }, // Balloon Burst
     { 0x22, 0x350001, 3.0f, 1.0f, 4.0f },  // Bombs Away
     { 0x27, 0x3B0000, 3.0f, 3.0f, 4.0f },  // Desert Dash
-    { 0x2D, 0x410001, 6.0f, 1.5f, 4.0f }, // Running of the Bulb
-    { 0x2D, 0x410002, 6.0f, 1.5f, 4.0f },
 };
 
 #define STAGE_COPIES_MOST 8
@@ -2090,6 +2092,39 @@ static const StageCorner key_pa_way_corners[] = {
     { 10, { 700, 1250, -1200 }, { 700, 1400, -1200 }, { 0, -248 } },
 };
 
+// Running of the Bulb's hall (overlay 0x2D, file 0x410001) is a floor 796 wide, x -398 to 398, from z -2499 to 2499,
+// between a brick wall 798 tall along its left edge and a brick cliff along its right edge dropping 798 to the dark,
+// seen from above, behind and right as the camera runs down it toward -z. A wider picture showed black past the wall's
+// top, the floor's near edge and the cliff's foot. It was filled by a copy of the hall six times as wide and half as
+// deep again laid under it, which showed through where the game's hall doesn't reach: the copy's floor over the wall's
+// top at the left, a smear of its stretched floor past the cliff at the right, and the copy's floor, in the hall's own
+// lit colours, beating against the floor's from frame to frame (n64hub/mario-party-recomp#442). Instead the hall's own
+// corners move, as Ghost Guess's do: the wall, the floor and the cliff carried on toward the camera to z 4000, past the
+// camera's own, the wall's near top up to 2400 and the cliff's near foot down to -2400, their far ends kept, so the wall
+// and the cliff stand taller only toward the camera and the far wall still meets them as it did; past the cliff is the
+// dark it drops into. The floor's t goes ten turns of its tile back (-20480) to stay inside 16 bits at z 4000; its
+// corners at z -2499 stay where they are. Texture coordinates go on at each triangle's own rate, so the bricks and the
+// tiles keep their size; nothing the players stand on or touch moves, and the 4:3 picture keeps its part of the hall.
+// It is done once the hall is loaded and again each frame (widescreen_stage_copies_placed), a corner only where it
+// still holds the game's own value.
+static const StageCorner running_of_the_bulb_corners[] = {
+    // The floor's far corners, t ten turns back, and its near ones on to z 4000.
+    { 26, { 398, 0, -2499 }, { 398, 0, -2499 }, { 6144, -20480 } },
+    { 27, { -398, 0, -2499 }, { -398, 0, -2499 }, { 0, -20480 } },
+    { 28, { -398, 0, 2499 }, { -398, 0, 4000 }, { 0, 19466 } },
+    { 86, { -398, 0, 2499 }, { -398, 0, 4000 }, { -4, 19445 } },
+    { 87, { 398, 0, 2499 }, { 398, 0, 4000 }, { 6126, 19376 } },
+    { 88, { 398, 0, -2499 }, { 398, 0, -2499 }, { 6144, -20480 } },
+    // The cliff's near end on to z 4000, its foot there down to -2400.
+    { 83, { 398, 0, 2499 }, { 398, 0, 4000 }, { -6118, 4 } },
+    { 84, { 398, -798, 2499 }, { 398, -2400, 4000 }, { -6118, 15390 } },
+    { 96, { 398, 0, 2499 }, { 398, 0, 4000 }, { -6118, 4 } },
+    // The wall's near end on to z 4000, its top there up to 2400.
+    { 89, { -398, 0, 2499 }, { -398, 0, 4000 }, { -6140, 5088 } },
+    { 92, { -398, 798, 2499 }, { -398, 2400, 4000 }, { -6140, -10214 } },
+    { 93, { -398, 0, 2499 }, { -398, 0, 4000 }, { -6140, 5088 } },
+};
+
 // Pipe Maze's wall (overlay 0x09, file 0x1B0000) is 3196 wide, x -1598 to 1598, and lies again either side of itself
 // in a wide window (stage_copies). Its thin side pipes, quads in front of the wall at z -954 with two pipes drawn on
 // each, two quads a side in each of three bands up the wall (y 1152 to 2153, 2952 to 3954 and 4753 to 5750), run
@@ -2140,6 +2175,11 @@ void widescreen_form_loaded(s16 model) {
     if (current_overlay == 0x2C && form_file == 0x400012) {
         key_pa_way_hall = model;
     }
+    if (current_overlay == 0x2D && form_file == 0x410001) {
+        running_of_the_bulb_hall = model;
+        stage_corners_moved(D_800F2B7C[model].unk_6C, running_of_the_bulb_corners,
+                            ARRAY_COUNT(running_of_the_bulb_corners));
+    }
     for (i = 0; i < ARRAY_COUNT(stage_copies); i++) {
         const StageCopy* row = &stage_copies[i];
         s16 copy;
@@ -2174,6 +2214,10 @@ void widescreen_stage_copies_placed(void) {
 
     if (current_overlay == 0x2C && key_pa_way_hall >= 0) {
         stage_corners_moved(D_800F2B7C[key_pa_way_hall].unk_6C, key_pa_way_corners, ARRAY_COUNT(key_pa_way_corners));
+    }
+    if (current_overlay == 0x2D && running_of_the_bulb_hall >= 0) {
+        stage_corners_moved(D_800F2B7C[running_of_the_bulb_hall].unk_6C, running_of_the_bulb_corners,
+                            ARRAY_COUNT(running_of_the_bulb_corners));
     }
 
     for (i = 0; i < stage_copies_count; i++) {
