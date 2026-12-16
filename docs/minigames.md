@@ -65,7 +65,7 @@ issues.
 | Bombsketball (0x2A) | narrower: 1.7 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bombsketball%22) |
 | Cast Aways (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Cast+Aways%22) |
 | Key-pa-Way (0x2C) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Key-pa-Way%22) |
-| Running of the Bulb (0x2D) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Running+of+the+Bulb%22) |
+| Running of the Bulb (0x2D) | fills to 1.98: the right cliff, the dark it drops into past it | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Running+of+the+Bulb%22) |
 | Hot Rope Jump (0x2E) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hot+Rope+Jump%22) |
 | Handcar Havoc (0x2F) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Handcar+Havoc%22) |
 | Deep Sea Divers (0x30) | 4:3: the 2D sea picture ends at 4:3 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Deep+Sea+Divers%22) |
