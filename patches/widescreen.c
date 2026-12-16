@@ -14,6 +14,10 @@ static s32 current_overlay = -1;
 // Key-pa-Way's hall, its walls carried on each frame (key_pa_way_corners, below), -1 for none.
 static s16 key_pa_way_hall = -1;
 
+// Balloon Burst's room, its side walls moved out to the window's sides each frame (balloon_burst_room_widened,
+// below), -1 for none.
+static s16 balloon_burst_room = -1;
+
 // The end credits' starfields' sprite groups, drawn again past 4:3 (widescreen_credits_stars, below), -1 for none.
 #define CREDITS_STARS_GROUPS 3
 static s16 credits_stars[CREDITS_STARS_GROUPS] = { -1, -1, -1 };
@@ -182,6 +186,7 @@ void widescreen_overlay(s32 overlay) {
 
     current_overlay = overlay;
     key_pa_way_hall = -1;
+    balloon_burst_room = -1;
     credits_stars[0] = credits_stars[1] = credits_stars[2] = -1;
 
     for (i = 0; i < sizeof(overlays_4x3); i++) {
@@ -1841,7 +1846,6 @@ static const StageCopy stage_copies[] = {
     { 0x09, 0x1B0000, 0.0f, 1.0f, 0.0f },  // Pipe Maze
     { 0x0F, 0x210000, 3.0f, 1.05f, 4.0f }, // Whack-a-Plant
     { 0x0F, 0x210001, 3.0f, 1.05f, 4.0f },
-    { 0x13, 0x250000, 3.0f, 1.05f, 4.0f }, // Balloon Burst
     { 0x22, 0x350001, 3.0f, 1.0f, 4.0f },  // Bombs Away
     { 0x27, 0x3B0000, 3.0f, 3.0f, 4.0f },  // Desert Dash
     { 0x2D, 0x410001, 6.0f, 1.5f, 4.0f }, // Running of the Bulb
@@ -1938,6 +1942,123 @@ static const StageCorner key_pa_way_corners[] = {
     { 10, { 700, 1250, -1200 }, { 700, 1400, -1200 }, { 0, -248 } },
 };
 
+// Balloon Burst's room (overlay 0x13, file 0x250000) is a box 1948 wide: a floor at y -399 from x -974 to 974 and
+// z -724 to 724, a side wall on each of its sides (x -974 and 974) and a back wall (z -724) up to y 1050, and a step
+// down at its near edge; the window and the sky in it are quads of their own, in the back wall's middle. At 4:3 the
+// side walls' near ends are at the picture's sides. A wider picture showed past them; a copy three times as wide laid
+// behind the room (stage_copies) filled that with a second room's bricks, but left the room's own walls standing at
+// 4:3's sides, boxed inside the copy's, and as the winner's camera closed in the copy's back wall and window, 15 behind
+// the room's, showed through its back wall in a flickering patch of sky. So instead the room is as many times wider as
+// the picture is wider than 4:3, each frame, as the window can be widened while the minigame plays: every corner at x
+// -974 or 974 moves out with its side, the side walls with their corners, the floor, the back wall and the step with
+// theirs, and so the side walls stand at the picture's sides again (the camera looks along z, from x 0). A corner's
+// texture coordinate s goes on at its quad's own rate across x (none for a side wall, whose s runs along z), so the
+// bricks and the flagstones keep their size, the textures repeating: the floor's and the step's tiles wrap, and the
+// back wall's, which clamped in s at its 4:3 ends (0 and 2048, one copy of its texture) and so smeared its last
+// column of texels out across the wider wall, is set to wrap in s too (its t kept). Nothing the players stand on
+// or touch moves; the window, the sky and the middle of the back wall stay where they were. The model's buffers all
+// hold one copy of these corners (the sky's alone scroll), each written whole each frame from the room as it was
+// loaded.
+#define BALLOON_BURST_CORNERS 24
+#define BALLOON_BURST_SIDE 974
+// The back wall's first corner.
+#define BALLOON_BURST_BACK 20
+static s16 balloon_burst_x[BALLOON_BURST_CORNERS];
+static s16 balloon_burst_s[BALLOON_BURST_CORNERS];
+// Each corner's s for a unit of x along its quad's edge across the room, 0 for a side wall's.
+static f32 balloon_burst_rate[BALLOON_BURST_CORNERS];
+
+static void balloon_burst_room_kept(s16 model) {
+    unk2C0C0StructC0* data = D_800F2B7C[model].unk_6C;
+    unk2C0C0StructE0* buffer;
+    u32* list;
+    s32 tile = -1;
+    s32 c;
+    s32 v;
+    s32 w;
+
+    if (data == NULL || data->unk_00 == NULL || skate_lava_vertices(data) < BALLOON_BURST_CORNERS) {
+        return;
+    }
+    buffer = data->unk_04 != NULL ? data->unk_04 : data->unk_08[0];
+    // The room as this file has it: the side walls' corners (12 to 19) at x 974 and -974.
+    if (buffer == NULL || buffer[12].unk_00 != BALLOON_BURST_SIDE || buffer[16].unk_00 != -BALLOON_BURST_SIDE) {
+        return;
+    }
+    for (v = 0; v < BALLOON_BURST_CORNERS; v++) {
+        balloon_burst_x[v] = buffer[v].unk_00;
+        balloon_burst_s[v] = buffer[v].unk_08;
+        balloon_burst_rate[v] = 0.0f;
+        // Its quad's corner across the room from it (the room's quads are its corners in fours), at the same y and z.
+        for (w = v & ~3; w < (v & ~3) + 4; w++) {
+            if (buffer[w].unk_00 == -buffer[v].unk_00 && buffer[w].unk_00 != 0 && buffer[w].unk_02 == buffer[v].unk_02 &&
+                buffer[w].unk_04 == buffer[v].unk_04) {
+                balloon_burst_rate[v] =
+                    (f32)(buffer[v].unk_08 - buffer[w].unk_08) / (f32)(buffer[v].unk_00 - buffer[w].unk_00);
+            }
+        }
+    }
+    // The back wall's tile: the last one set (not the load tile, 7) before the list loads its corners, from 20.
+    list = (u32*)data->unk_00[0];
+    if (((u32)list >> 24) == 0x80) {
+        for (c = 0; c < SKATE_LAVA_LIST_LONGEST && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
+            u32 w0 = list[c * 2];
+            u32 w1 = list[c * 2 + 1];
+
+            if ((w0 >> 24) == CMD_SETTILE_STAGE && ((w1 >> 24) & 7) != 7) {
+                tile = c;
+            }
+            if ((w0 >> 24) == CMD_VTX_SKATE && (w1 & 0xFFFFFF) / sizeof(unk2C0C0StructE0) == BALLOON_BURST_BACK &&
+                tile >= 0) {
+                list[tile * 2 + 1] &= ~(2u << 8);
+                break;
+            }
+        }
+    }
+    balloon_burst_room = model;
+}
+
+static void balloon_burst_room_widened(void) {
+    unk2C0C0StructC0* data = D_800F2B7C[balloon_burst_room].unk_6C;
+    f32 wider = mp_aspect_ratio() * (3.0f / 4.0f);
+    s32 i;
+    s32 j;
+    s32 v;
+
+    if (data == NULL) {
+        return;
+    }
+    if (wider < 1.0f) {
+        wider = 1.0f;
+    }
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+
+        if (buffer == NULL) {
+            continue;
+        }
+        for (j = -1; j < i; j++) {
+            if ((j < 0 ? data->unk_04 : data->unk_08[j]) == buffer) {
+                break;
+            }
+        }
+        if (j < i) {
+            continue;
+        }
+        for (v = 0; v < BALLOON_BURST_CORNERS; v++) {
+            s32 x = balloon_burst_x[v];
+            f32 moved;
+
+            if (x != BALLOON_BURST_SIDE && x != -BALLOON_BURST_SIDE) {
+                continue;
+            }
+            moved = x * (wider - 1.0f);
+            buffer[v].unk_00 = (s16)(x * wider + (x > 0 ? 0.5f : -0.5f));
+            buffer[v].unk_08 = (s16)(balloon_burst_s[v] + moved * balloon_burst_rate[v] + 0.5f);
+        }
+    }
+}
+
 void widescreen_form_loaded(s16 model) {
     u32 i;
 
@@ -1950,6 +2071,9 @@ void widescreen_form_loaded(s16 model) {
     }
     if (current_overlay == 0x2C && form_file == 0x400012) {
         key_pa_way_hall = model;
+    }
+    if (current_overlay == 0x13 && form_file == 0x250000) {
+        balloon_burst_room_kept(model);
     }
     for (i = 0; i < ARRAY_COUNT(stage_copies); i++) {
         const StageCopy* row = &stage_copies[i];
@@ -1985,6 +2109,9 @@ void widescreen_stage_copies_placed(void) {
 
     if (current_overlay == 0x2C && key_pa_way_hall >= 0) {
         stage_corners_moved(D_800F2B7C[key_pa_way_hall].unk_6C, key_pa_way_corners, ARRAY_COUNT(key_pa_way_corners));
+    }
+    if (current_overlay == 0x13 && balloon_burst_room >= 0) {
+        balloon_burst_room_widened();
     }
 
     for (i = 0; i < stage_copies_count; i++) {
