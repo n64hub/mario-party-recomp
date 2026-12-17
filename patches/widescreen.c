@@ -1511,6 +1511,24 @@ void widescreen_board_shown(f32* screen) {
     }
 }
 
+// A sprite the game places on a 3D point: func_80066DF4 (src/65770.c) projects the point through a camera onto its
+// viewport and puts the sprite there, in the console's 320 by 240. A half or a quarter of a split screen is widened
+// (widened, above), its middle moved out from the window's, so the point is drawn further out than the game had it on
+// the 4:3 piece: Desert Dash's stick bubbles stood toward the window's middle from their team, 27 of the console's
+// pixels at 16:9 and 133 at 32:9. us.toml's hook calls this after the sprite's X is written: it is moved to where the
+// piece draws the point (the engine's camera_view_split_x). A camera not split, and a split one at 4:3, leave it.
+void widescreen_sprite_projected(unk_Struct00* camera, s16* place) {
+    Vp* viewport;
+    f32 x;
+
+    if (widened(camera) != CAMERA_VIEW_SPLIT) {
+        return;
+    }
+    viewport = (Vp*)(&camera->unk58 + (D_800F3FA8 * 8));
+    x = camera_view_split_x(viewport->vp.vtrans[0] / 4.0f, place[0]);
+    place[0] = (s16)((x < 0.0f) ? x - 0.5f : x + 0.5f);
+}
+
 // Mushroom Mixup's Bloopers: a player who falls in is dragged off by one (func_800FB238_MushroomMixup, its frame
 // function, one each of two objects), which swims out to the side the player fell on and is hidden with the player
 // once past x 1000 or -1000, just off a 4:3 picture's edge: in a wider one both vanished in the sea short of the
