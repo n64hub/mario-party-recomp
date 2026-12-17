@@ -1,0 +1,3 @@
+**Fixed:**
+
+- **Even frames on a 120 Hz or faster display**: with Input Lag at Reduced (the default), a display faster than the game's own frames now and then never showed one of the pictures made between them, so the board jumped forward a step. Each picture is now shown in turn. On the rules board at 120 Hz on Direct3D 12, over three 80-second plays: pictures never shown 59, 30 and 35 before, 0, 1 and 0 after. The board still slows for a few seconds in some views, as it did before; that is tracked on its own. Thanks to clintosfan for the report ([Trinity #175](https://github.com/n64hub/mario-party-trinity-recomp/issues/175)).
