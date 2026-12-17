@@ -27,6 +27,11 @@
 // all a 4:3 picture showed there is still on screen. A map narrower than the picture keeps its camera in its middle,
 // with black at both sides, and one no wider than 320 is the game's own. Everything else is the game's as it was.
 //
+// The board camera pans the board in quarter pixels here, where the game rounded its pan to whole ones
+// (func_8004B208): the 3D's viewport keeps the quarter pixels and the map is drawn at the same part of a pixel past
+// the game's whole-pixel scroll, which still picks the tiles. Rounded, a pan moved 1 and 2 pixels a frame in turn, and
+// at a high resolution and frame rate the board's speed changed with every frame of the game's.
+//
 // Mini-Game Island's screens before and after a minigame (CLEAR!, MISS!) load a 320x240 picture behind them as a map of
 // 5x5 tiles through the same code, so a wide window kept black at their sides, and Chance Time its space, under a 3D
 // stage that reaches the window's sides by itself, and the results screens their standings' backdrop. With nothing
@@ -327,9 +332,97 @@ RECOMP_PATCH u16 func_8004A1B0(Vec2f* arg0, f32 arg1) {
     return ret;
 }
 
+extern f32 D_800D672C;
+extern f32 D_800D80B4;
+extern f32 D_800D80B8;
+extern Vec2f D_800D80BC;
+extern Vec2f D_800D80C4;
+extern Vec3f D_800D80CC;
+extern Vec3f D_800D80D8;
+extern Vec3f D_800D80E4;
+extern Vec3f D_800D80F0;
+void func_8004A19C(s16 x, s16 y);
+
+// The part of a pixel the board camera's pan is past the whole pixels of the game's scroll (D_800D6732, D_800D6734),
+// in x and y, and the scroll it was set with: the map is drawn that much further, in step with the 3D's viewport.
+static f32 pan_part[2];
+static s16 pan_scroll[2];
+
+// The board camera's process (src/48D90.c's func_8004B208): each frame it moves the camera's place on the screen
+// (D_800D80C4, in quarter pixels) toward where the board's focus should be, at most D_800D672C pixels a frame, and pans
+// the board by moving the 3D's viewport there and scrolling the map by as much. The game rounded both down to whole
+// pixels. A pan at a speed between them, as most are, then moved the board 1 and 2 pixels a frame in turn: at 30 frames
+// a second on a console's 320x240 that is the finest the screen shows, but at a high resolution, with RT64 drawing the
+// frames between at the display's rate, the board's speed changed every frame of the game's, and on a 120 Hz display
+// its pan juddered where Mario Party 2's and 3's (whose viewports keep their quarter pixels) glide. Here the viewport
+// keeps the quarter pixels the console's viewport holds, and the map is drawn at the same part of a pixel past the
+// game's whole-pixel scroll (map_left, map_top), which still picks its tiles.
+RECOMP_PATCH void func_8004B208(void) {
+    Vec3f vec2;
+    Vec2hu halfs;
+    Vec3f vec;
+    f32 temp_f4;
+    f32 var_f2, var_f0;
+
+    while (TRUE) {
+        f32 temp_f0 = func_800A13C0(&D_800D80CC, &D_800D80D8);
+        if (temp_f0 < 5000.0f) {
+            var_f2 = 80.0f;
+            var_f0 = 8000.0f;
+        } else if (temp_f0 < 15000.0f) {
+            var_f2 = 1000.0f;
+            var_f0 = 20000.0f;
+        } else {
+            var_f2 = 3000.0f;
+            var_f0 = 28000.0f;
+        }
+        func_8001D494(0, ((f32*)D_800C4F78)[4], var_f2, var_f0);
+        func_8001D420(0, &D_800D80CC, &D_800D80D8, &D_800D80E4);
+        func_8001D57C(0);
+        vec.x = ((((D_800D80BC.x - 160.0f) * D_800D80B8 * -4.0f) + 640.0f) - D_800D80C4.x) / D_800D80B4;
+        vec.y = ((((D_800D80BC.y - 120.0f) * D_800D80B8 * -4.0f) + 480.0f) - D_800D80C4.y) / D_800D80B4;
+        vec.z = 0;
+        temp_f4 = func_800A1200(&vec) / 4.0f;
+        if (temp_f4 <= 1.0f) {
+            D_800D6730 = (u16)D_800D6730 & 0xFFFD;
+            D_800D80C4.x = ((D_800D80BC.x - 160.0f) * D_800D80B8 * -4.0f) + 640.0f;
+            D_800D80C4.y = ((D_800D80BC.y - 120.0f) * D_800D80B8 * -4.0f) + 480.0f;
+        } else {
+            D_800D6730 = (u16)D_800D6730 | 2;
+            if ((D_800D672C >= 0.0f) && (D_800D672C < temp_f4)) {
+                func_8003D408(&vec);
+                func_800A0F00(&vec, D_800D672C * 4.0f, &vec);
+            }
+            D_800D80C4.x += vec.x;
+            D_800D80C4.y = D_800D80C4.y + vec.y;
+        }
+        halfs.x = (u16)(s32)(D_800D80C4.x / 4.0f);
+        halfs.y = (u16)(s32)(D_800D80C4.y / 4.0f);
+        // @recomp The viewport at the pan's quarter pixels, not its whole pixels ((s32)(x / 4) * 4), and the map's
+        // scroll's part of a pixel past them kept for it.
+        vec2.x = (f32)(s16)(s32)D_800D80C4.x;
+        vec2.y = (f32)(s16)(s32)D_800D80C4.y;
+        vec2.z = 511.5f;
+        pan_part[0] = vec2.x / 4.0f - (f32)(s16)halfs.x;
+        pan_part[1] = vec2.y / 4.0f - (f32)(s16)halfs.y;
+        func_8001D520(0, &D_800D80F0, &vec2);
+        func_8004A19C(-halfs.x + 0xA0, -halfs.y + 0x78);
+        pan_scroll[0] = D_800D6732;
+        pan_scroll[1] = D_800D6734;
+        HuPrcVSleep();
+    }
+}
+
 // Where the picture's left edge is on the map, and the game's first column of tiles there.
 static s32 left_edge(void) {
     return D_800D6736 + D_800D6732 - 160;
+}
+
+// Where the map's left edge is drawn: the game's whole-pixel scroll, less the part of a pixel the board camera's pan is
+// past it (func_8004B208), while the scroll is still the one the pan set (a scene without the board camera's process
+// sets its own).
+static f32 map_left(void) {
+    return (f32)left_edge() - ((D_800D6732 == pan_scroll[0]) ? pan_part[0] : 0.0f);
 }
 
 static s32 first_column(void) {
@@ -343,6 +436,10 @@ static s32 top_edge(void) {
 
 static s32 first_row(void) {
     return top_edge() / TILE_HEIGHT;
+}
+
+static f32 map_top(void) {
+    return (f32)top_edge() - ((D_800D6734 == pan_scroll[1]) ? pan_part[1] : 0.0f);
 }
 
 RECOMP_PATCH void func_8004A950(void) {
@@ -482,7 +579,7 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
         scale = (scale > 1.0f) ? scale * (321.0f / 320.0f) : 1.0f;
     }
     zoom_group_sprites(scale);
-    board_back_view(gfx, left_edge() + 160.0f * (1.0f - 1.0f / scale), top_edge() + 120.0f * (1.0f - 1.0f / scale),
+    board_back_view(gfx, map_left() + 160.0f * (1.0f - 1.0f / scale), map_top() + 120.0f * (1.0f - 1.0f / scale),
                     scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
     column0 = first_column() - LEFT_COLUMNS;
     row0 = first_row() - TOP_ROWS;
