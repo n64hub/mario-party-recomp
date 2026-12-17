@@ -17,7 +17,10 @@
 # (0x71) or 150 s, then 30 s more (on the survey's save it leaves for the rules' board, not the island, so the island's
 # own shaders aren't in it). The survey (patches/survey.c, tools/survey.js) sends the hub's trips to the rules' board to
 # each board, minigame's instructions or Chance Time, and the warp pipe to each place, as tools/shader_plan.json says.
-# Flags follow settings (filtering, HDR, MSAA, upscaling), so a change to one of those defaults means recording again.
+# The lines under a "Missed by plays" comment are added from the page's plays: the last are pictures' strips that
+# lib/mario-party-engine's src/hud.cpp unpairs by a clamp and a mask of 1024 (unpair_tile), which RT64 samples with no
+# native sampler, as tools/play_plan.json reaches them, so a scene it doesn't reach still misses its own. Flags follow settings (filtering, HDR, MSAA, upscaling), so a change to one of those defaults, or to the tiles
+# the engine sets, means recording again.
 00404241 00808cff fcff97ff ff2cfe7f 04cb540b
 005041c9 00800cff fcffffff fffdf6fb 0800000b
 005041c8 00800cff fcffffff fffdf6fb 0800000b
@@ -66,6 +69,18 @@
 00404241 00800cff fcff97ff ff2cfe7f 0ccb540b
 # Missed by plays of chrome main 6bd10d7, firefox main 6bd10d7.
 0c087009 00008cff fcffffff fffcf279 04cb760b
+# Missed by plays of chrome main cdf4b67, firefox main cdf4b67.
+00404241 00000cff fcff97ff ff2dfeff 0003540b
+00404241 00800cff fcff97ff ff2cfe7f 0003540b
+00404241 00808cff fcff97ff ff2cfe7f 0803540b
+00404241 00800cff fcff97ff ff2dfeff 0803540b
+00404241 00808cff fcff97ff ff2cfe7f 0003540b
+00404241 00800cff fcff97ff ff2dfeff 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0003540b
+0c084001 00008cff fcffffff fffcf279 0803540b
+00404241 00000cff fcff97ff ff2dfeff 0803540b
+0c084001 00008cff fcffffff fffcf279 0003540b
+0c087009 00008cff fcffffff fffcf279 0003540b
 section RulesBoard
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
