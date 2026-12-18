@@ -37,3 +37,5 @@ mp1_player_state = 0x8F00007C;
 mp1_stand_in_of = 0x8F000080;
 mp1_library_call = 0x8F000084;
 recomp_window_text_clean = 0x8F000088;
+recomp_hud_scene_pattern = 0x8F00008C;
+recomp_hud_scene_sides = 0x8F000090;

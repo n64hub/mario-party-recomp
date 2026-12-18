@@ -6,8 +6,9 @@
 2. Every tracked .toml parses.
 3. Every tracked Python file compiles (most tools read the ROM at import, so they can't be run).
 4. docs/minigames.md's Widescreen column agrees with patches/widescreen.c: a row says "not yet widened" exactly when
-   its overlay is in overlays_4x3, and "narrower: N" exactly when it is in short_scenes at N, so a change to either list is a
-   change to the doc's row in the same commit. Every cell is one of the forms the doc's head explains, an overlay has
+   its overlay is in overlays_4x3 (none while that list is gone: C has no empty array, so it goes when its last scene is
+   widened, and comes back with the next one held), and "narrower: N" exactly when it is in short_scenes at N, so a change
+   to either list is a change to the doc's row in the same commit. Every cell is one of the forms the doc's head explains, an overlay has
    one row, and one nobody has played (Played "none") isn't said to fill.
 
     py -3 -I tools/ci/check_repo.py
@@ -42,9 +43,9 @@ def minigames_doc_errors() -> list[str]:
     widescreen = (ROOT / "patches/widescreen.c").read_text(encoding="utf-8")
     held = re.search(r"overlays_4x3\[\] = \{([^}]*)\}", widescreen)
     short = re.search(r"short_scenes\[\] = \{(.*?)^\};", widescreen, re.S | re.M)
-    if not held or not short:
-        return ["patches/widescreen.c: overlays_4x3 or short_scenes not found, so docs/minigames.md can't be checked"]
-    held = {int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", held.group(1))}
+    if not short:
+        return ["patches/widescreen.c: short_scenes not found, so docs/minigames.md can't be checked"]
+    held = {int(x, 16) for x in re.findall(r"0x[0-9A-Fa-f]+", held.group(1))} if held else set()
     short = {int(o, 16): float(a) for o, a in re.findall(r"\{\s*(0x[0-9A-Fa-f]+),\s*([0-9.]+)f\s*\}", short.group(1))}
     errors = []
     doc = (ROOT / "docs/minigames.md").read_text(encoding="utf-8")
