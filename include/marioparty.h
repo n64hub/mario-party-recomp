@@ -13,6 +13,9 @@ namespace marioparty {
 
     // The settings (config.cpp): RecompFrontend's tabs.
     void init_config();
+
+    // Online play (netplay.cpp): this game's part of the engine's netplay, filled in before the first frame.
+    void init_netplay();
 }
 
 #endif

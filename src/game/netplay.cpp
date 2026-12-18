@@ -1,0 +1,260 @@
+// Online play: this game's part of the engine's netplay (lib/mario-party-engine/src/netplay/engine_native.h), filled in
+// before the first frame (marioparty::init_netplay). patches/netplay.c is the patch half: func_80013E84, the pad
+// flush, hands the engine this PC's controllers and plays every PC's.
+//
+// - The noise list: the game memory two PCs in step may hold differently without the game differing (the screen
+//   buffers, the sound, the threads' stacks and queues), each range with why. The desync checker leaves it out.
+// - The dynamic noise, worked out each frame from game memory: the drawing lists and the heaps' free blocks.
+// - The settings two PCs must share to stay in step: Board Movement, Map Scrolling and Character Models change what
+//   the game does, not only what it shows (a PC whose differ is refused).
+// - The native patches/netplay.c calls once a frame, and the overlay log for tests.
+//
+// Desktop builds only (online play has no web build); the web build has the natives as stubs that say "off".
+//
+// The ranges and the dynamic noise are emmabyte's findings from her online play for this game (#260: its
+// src/netplay/mario_party.cpp, found by diffing a recording's memory against its replay), with her reasons.
+
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <type_traits>
+#include <utility>
+#include <variant>
+#include <vector>
+
+#include "recomp.h"
+#include "marioparty.h"
+
+namespace mp_display_list {
+float play_aspect();  // the engine's src/aspect_ratio.cpp: the match's shape, out of one the window's
+}
+
+#ifndef __EMSCRIPTEN__
+
+#include "recompui/config.h"
+#include "engine_native.h"
+
+namespace {
+
+using netplay::NoiseRange;
+using netplay::Range;
+
+constexpr uint32_t KSEG0 = 0x80000000u;
+constexpr uint32_t RDRAM_END = 0x80800000u;
+
+// A range by its addresses (end excluded), when (-1 always) and why.
+NoiseRange noise(uint32_t start, uint32_t end, int when, const char* reason) {
+    NoiseRange r;
+    r.range.start = start - KSEG0;
+    r.range.end = end - KSEG0;
+    r.when = when;
+    r.reason = reason;
+    return r;
+}
+
+std::vector<NoiseRange> noise_list() {
+    return {
+        // Threads: an OSThread holds the runtime's own pointers and its links say which thread waits on what
+        // (timing); the system threads' stacks are scratch that real-time code leaves differently.
+        noise(0x800cd650, 0x800cd9b0, -1, "gInitThread and gMainThread: OSThreads, which hold the runtime's pointers"),
+        noise(0x800d1d20, 0x800d5ed0, -1, "swapChainThread and swapChainStack (src/engine/graphics.c)"),
+        noise(0x800d6ba8, 0x800d6d58, -1,
+              "the OSThread of the board picture's thread 0x65 (src/48D90.c): the runtime's pointers, its links"),
+        noise(0x800d7560, 0x800d7710, -1, "the OSThread of the board picture's thread 0x64 (src/48D90.c)"),
+        noise(0x800e23e8, 0x800e3720, -1, "the VI's queue, the scheduler's three threads with their stacks and queues"),
+        noise(0x800e3720, 0x800e40d0, -1, "the SI manager's thread and its stack (src/engine/siman.c)"),
+        noise(0x800f0a64, 0x800f2a70, -1, "a system thread's stack"),
+        // Message queues fill and empty with the screen's refresh, not with the game.
+        noise(0x800d5ed0, 0x800d5fe8, -1, "swapChainTask, gSwapChainMesgQueue, gMesgQueue and their messages"),
+        noise(0x800ed398, 0x800ed3e0, -1, "the swap chain's task data and queues"),
+        noise(0x800ed538, 0x800ed550, -1, "a message queue the refresh fills"),
+        noise(0x800f3370, 0x800f3388, -1, "a message queue the refresh fills"),
+        noise(0x800ece20, 0x800ed0a0, -1,
+              "gMesgRingBuffer and ringBufferIndex, the drawing lists' messages to the swap chain, which only it reads"),
+        // The controller thread fills the ring with this PC's controllers every refresh; online, func_80013E84 takes
+        // them out and puts every PC's in, and the game sees only those (patches/netplay.c).
+        noise(0x800d1170, 0x800d1230, -1, "D_800D1170, the controller ring: 8 readings of 4 ports"),
+        noise(0x800d1230, 0x800d12b0, -1, "D_800D1230, the controller thread's SI requests, one per ring entry"),
+        noise(0x800d12b0, 0x800d12b6, -1,
+              "the ring's count and its read and write places D_800D12B0/B2/B4, which the controller thread moves"),
+        noise(0x800d12d0, 0x800d12ec, -1, "D_800D12D0 and its message, the ring's lock"),
+        // Rumble: the SI manager's thread counts the rumble timers down at each refresh; only the motors read them.
+        noise(0x800e42e0, 0x800e4310, -1, "the Rumble Paks' state (src/6D4E0.c), counted down in real time"),
+        // Sound runs on the sound clock.
+        noise(0x800cd9c0, 0x800ceb00, -1,
+              "the sound driver's data (src/B980.c): its queue from the game, the players and their state"),
+        noise(0x800ceb00, 0x800d10e8, -1, "the sound driver's thread: its stack, OSThread, queues and task ring"),
+        noise(0x800ecb2c, 0x800ecb30, -1, "D_800ECB2C, a flag of the sound driver's"),
+        noise(0x802e0000, 0x80360000, -1, "the audio heap (func_8000B00C's): voices and mix commands"),
+        // Screen swapping: how far the graphics card is, which only the drawing code reads.
+        noise(0x800c42b0, 0x800c42b4, -1, "D_800C42B0, the main loop's count of frames queued to draw"),
+        noise(0x800ecb1c, 0x800ecb20, -1, "currFrameBuffer"),
+        noise(0x800ed0c4, 0x800ed0c8, -1, "D_800ED0C4, frames the swap chain has shown"),
+        noise(0x800f3758, 0x800f375c, -1, "D_800F3758, frames shown (read only by the main loop and an unused game)"),
+        noise(0x800f3838, 0x800f3840, -1,
+              "nextFrameBuffer, and D_800F383C, the VI count (the logic's readers count game frames: "
+              "patches/determinism.c)"),
+        noise(0x800f37dc, 0x800f37e0, -1,
+              "D_800F37DC, where the frame's drawing list has got to: further in a window wider than 4:3, only drawn"),
+        // The performance meter: clock readings nothing reads back.
+        noise(0x800d89d0, 0x800d8cf8, -1, "the performance meter's times (osGetTime), queue and list (src/61B70.c)"),
+    };
+}
+
+// Game memory as the game sees it (RDRAM's words are the host's byte order, so a halfword or byte is the word's).
+struct Mem {
+    const uint8_t* rdram;
+    bool in(uint32_t addr, uint32_t size) const { return addr >= KSEG0 && addr < RDRAM_END && RDRAM_END - addr >= size; }
+    uint32_t w(uint32_t addr) const {
+        uint32_t v;
+        std::memcpy(&v, rdram + (addr - KSEG0), 4);
+        return v;
+    }
+    uint16_t h(uint32_t addr) const {
+        uint16_t v;
+        std::memcpy(&v, rdram + ((addr ^ 2) - KSEG0), 2);
+        return v;
+    }
+    uint8_t b(uint32_t addr) const { return rdram[(addr ^ 3) - KSEG0]; }
+};
+
+void add(std::vector<Range>& dynamic, uint32_t addr, uint32_t size) {
+    uint32_t start = (addr - KSEG0) & ~3u;
+    uint32_t end = ((addr - KSEG0) + size + 3) & ~3u;
+    if (addr < KSEG0 || addr >= RDRAM_END || end > RDRAM_END - KSEG0 || end <= start) {
+        return;
+    }
+    dynamic.push_back(Range{start, end});
+}
+
+// The drawing lists the logic writes each frame (func_8002B4C0's, src/2C0C0.c: D_800F37DA lists of D_800F50BA
+// commands, their addresses at D_800F3720), which the game only draws and never reads back. The widescreen patches
+// fill them by the window's shape, and a wipe (func_80073560) draws the frame before from the screen buffer the swap
+// chain last chose (currFrameBuffer), chosen in real time, and puts its address in the list.
+void drawing_lists(const Mem& m, std::vector<Range>& dynamic) {
+    uint32_t count = m.b(0x800F37DA);
+    uint32_t size = 8u * m.h(0x800F50BA);
+    for (uint32_t i = 0; i < count && i < 8 && size != 0; i++) {
+        uint32_t list = m.w(0x800F3720 + 4 * i);
+        if (m.in(list, size)) {
+            add(dynamic, list, size);
+        }
+    }
+}
+
+// The heaps' free blocks (HuMemDirectMalloc's at D_800D6030, MallocTemp's at D_800D6040: a ring of 0x10-byte headers,
+// the size with the header at 0, 0xA5 at 4, in use at 5, the next at 0xC): leftovers of what was there, some of it
+// written as real time passed (a process's dead stack, below where it slept). A new owner writes a block before use;
+// anything read unwritten would show once the block is in use again, where it is compared.
+void free_blocks(const Mem& m, std::vector<Range>& dynamic) {
+    for (uint32_t heap_at : {0x800D6030u, 0x800D6040u}) {
+        uint32_t first = m.w(heap_at);
+        uint32_t node = first;
+        for (uint32_t steps = 0; steps < 65536 && m.in(node, 0x10); steps++) {
+            uint32_t size = m.w(node);
+            if (m.b(node + 4) != 0xA5 || size < 0x10 || !m.in(node, size)) {
+                break;  // not a block's header: this heap's walk ends
+            }
+            if (m.b(node + 5) == 0 && size > 0x10) {
+                add(dynamic, node + 0x10, size - 0x10);
+            }
+            node = m.w(node + 0xC);
+            if (node == first) {
+                break;
+            }
+        }
+    }
+}
+
+std::string value_text(const recomp::config::ConfigValueVariant& value) {
+    return std::visit(
+        [](const auto& v) -> std::string {
+            using T = std::decay_t<decltype(v)>;
+            if constexpr (std::is_same_v<T, std::string>) {
+                return v;
+            } else if constexpr (std::is_arithmetic_v<T>) {
+                return std::to_string(v);
+            } else {
+                return "?";
+            }
+        },
+        value);
+}
+
+// The overlay log, for tests (np_test.py's runs, whose copies have MPNET_LOG): each change of the overlay playing
+// (D_800F09F4, the one omOvlGotoEx last went to), as "<frame> <overlay>" lines in MPNET_LOG/overlays.txt, so a run's
+// report can say what the match went through.
+void log_overlay(uint32_t overlay) {
+    static FILE* file = nullptr;
+    static bool opened = false;
+    static uint32_t last = ~0u;
+    netplay::Session* s = mp_netplay::session();
+    if (s == nullptr) {
+        return;
+    }
+    if (!opened) {
+        opened = true;
+        const char* dir = std::getenv("MPNET_LOG");
+        if (dir != nullptr && *dir != '\0') {
+            file = std::fopen((std::string(dir) + "/overlays.txt").c_str(), "w");
+        }
+    }
+    if (file == nullptr || overlay == last) {
+        return;
+    }
+    last = overlay;
+    std::fprintf(file, "%u 0x%02x\n", s->frame_number(), overlay);
+    std::fflush(file);
+}
+
+}  // namespace
+
+void marioparty::init_netplay() {
+    mp_netplay::Hooks& h = mp_netplay::hooks();
+    h.noise = noise_list();
+    h.dynamic_noise = [](const uint8_t* rdram, std::vector<Range>& dynamic, uint32_t& noise_mask) {
+        Mem m{rdram};
+        noise_mask = 0;
+        drawing_lists(m, dynamic);
+        free_blocks(m, dynamic);
+    };
+    h.settings = []() {
+        std::vector<std::pair<std::string, std::string>> out;
+        auto& general = recompui::config::get_general_config();
+        for (const char* key : {"board_movement", "map_scrolling", "character_detail"}) {
+            out.emplace_back(key, value_text(general.get_option_value(key)));
+        }
+        return out;
+    };
+}
+
+// void mp1_netplay_frame(u32 overlay): once a frame from patches/netplay.c's func_80013E84, just before the flush,
+// with the overlay playing.
+extern "C" void mp1_netplay_frame(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    log_overlay(uint32_t(ctx->r4));
+}
+
+#else  // __EMSCRIPTEN__: no online play.
+
+void marioparty::init_netplay() {}
+
+extern "C" void mp_netplay_flush(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = 0;
+}
+
+extern "C" void mp1_netplay_frame(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    (void)ctx;
+}
+
+// The engine's native (src/netplay/engine_native.cpp, not in the web build): the window's shape, with no match.
+extern "C" void mp_play_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->f0.fl = mp_display_list::play_aspect();
+}
+
+#endif

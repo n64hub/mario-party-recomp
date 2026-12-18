@@ -57,9 +57,11 @@ u32 game_cpu_count(void) {
 // The picture's shape the game plays by: what the patches that change the game's memory by the window's shape read
 // (a board's camera and the characters it hides, a minigame's widened stage, where its items come and go, where a
 // player runs in from, a HUD's or a credit's place), where those that only draw read the window's own
-// (mp_aspect_ratio). For now the window's. Online play makes it one shape for every player in the match (the engine's
-// play aspect), so that players with windows of different shapes keep the same game, each window still drawn to its
-// own shape.
+// (mp_aspect_ratio). The window's, but in an online match the one shape every player in it agreed (the engine's play
+// aspect, src/game/netplay.cpp), so that players with windows of different shapes keep the same game, each window still
+// drawn to its own shape.
+f32 mp_play_aspect_ratio(void);
+
 f32 play_aspect_ratio(void) {
-    return mp_aspect_ratio();
+    return mp_play_aspect_ratio();
 }

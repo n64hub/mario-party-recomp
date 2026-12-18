@@ -26,3 +26,6 @@ recomp_hud_sprite_trail = 0x8F000050;
 recomp_texture_filter_original = 0x8F000054;
 recomp_hud_scene_zoom = 0x8F000058;
 recomp_hud_scene_centre = 0x8F00005C;
+mp_netplay_flush = 0x8F000060;
+mp_play_aspect_ratio = 0x8F000064;
+mp1_netplay_frame = 0x8F000068;
