@@ -71,6 +71,9 @@ std::vector<NoiseRange> noise_list() {
         noise(0x800ed398, 0x800ed3e0, -1, "the swap chain's task data and queues"),
         noise(0x800ed538, 0x800ed550, -1, "a message queue the refresh fills"),
         noise(0x800f3370, 0x800f3388, -1, "a message queue the refresh fills"),
+        noise(0x800ee960, 0x800ee978, -1,
+              "D_800EE960, the SI manager's queue of SI events: where its ring stands moves with each PC's controller "
+              "reads, in real time"),
         noise(0x800ece20, 0x800ed0a0, -1,
               "gMesgRingBuffer and ringBufferIndex, the drawing lists' messages to the swap chain, which only it reads"),
         // The controller thread fills the ring with this PC's controllers every refresh; online, func_80013E84 takes
