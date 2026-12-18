@@ -34,17 +34,41 @@ static s32 widened(unk_Struct00* camera) {
     return camera_view_widened(camera->unkD8.x, camera->unkD8.z);
 }
 
+// The widest the scene playing is zoomed whole to fill, its width over its height (zoomed_scenes, below), 0 for none.
+static f32 scene_zoomed = 0.0f;
+// The line of the 4:3 screen the scene playing is zoomed about (zoomed_scenes' centre).
+static s32 scene_centre = SCREEN_HEIGHT / 2;
+
+f32 mp_aspect_ratio(void);
+
+// How much the scene playing is zoomed whole: as much as the window is wider than 4:3, up to its widest
+// (zoomed_scenes), 1 for not.
+static f32 scene_zoom(void) {
+    f32 widest = mp_aspect_ratio();
+
+    if (scene_zoomed <= 0.0f) {
+        return 1.0f;
+    }
+    if (widest > scene_zoomed) {
+        widest = scene_zoomed;
+    }
+    return (widest > 4.0f / 3.0f) ? widest / (4.0f / 3.0f) : 1.0f;
+}
+
 RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
     unk_Struct00* camera = &D_800C3110[index];
     Mtx* projection = &camera->unkF8 + (D_800F3FA8 * 2);
     unk_Struct00* frame = (void*)camera + (D_800F3FA8 * 16);
     Vp* viewport = (Vp*)(&camera->unk58 + (D_800F3FA8 * 8));
+    f32 zoom = scene_zoom();
 
-    frame->unk58 = camera->unk24.x;
-    frame->unk5A = camera->unk24.y;
+    // @recomp A scene zoomed whole (zoomed_scenes, below) has its 3D zoomed as its picture is, about the screen's middle
+    // across and its centre line down (the viewport's units are quarter pixels).
+    frame->unk58 = camera->unk24.x * zoom;
+    frame->unk5A = camera->unk24.y * zoom;
     frame->unk5C = camera->unk24.z;
-    frame->unk60 = camera->unk30.x;
-    frame->unk62 = camera->unk30.y;
+    frame->unk60 = SCREEN_WIDTH * 2 + (camera->unk30.x - SCREEN_WIDTH * 2) * zoom;
+    frame->unk62 = scene_centre * 4 + (camera->unk30.y - scene_centre * 4) * zoom;
     frame->unk64 = camera->unk30.z;
 
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
@@ -62,32 +86,66 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
     camera_view_split_scissor(gfx, camera->unkD8.x, camera->unkD8.y, camera->unkD8.z, camera->unkD8.w);
 }
 
-// The scenes the game draws at 4:3 whatever the window's width, by their overlay (OvlLoad, overlays.c, calls
-// widescreen_overlay as each loads): the engine keeps black at the window's sides while one plays (board_back.h's
-// board_back_scene_widest, at 4:3), and the camera's view and the HUD stay inside 4:3.
-// - 0x03, Buried Treasure: its dirt is a 2D picture of the screen's size (sprite 0x150001, drawn by
-//   func_800F9700_BuriedTreasure's rectangles, below) that the digging takes pixels out of where a player is
-//   (func_800F92D4_BuriedTreasure), the players kept inside 4:3 (func_800F8C84_BuriedTreasure). Stretched over a wide
-//   window, each tunnel showed further from the middle than the player digging it, by as much more as the window is
-//   wider than 4:3. Its sides stay black: the dirt's edges are bands and pebbles, not a colour to carry out, and the
-//   tunnels reach them.
+// The scenes not yet widened, by their overlay (OvlLoad, overlays.c, calls widescreen_overlay as each loads): each is
+// drawn at 4:3 with black at the window's sides (board_back.h's board_back_scene_widest, at 4:3), the camera's view and
+// the HUD inside 4:3, and its reason is what widening it must still solve. A scene here is work not done yet.
+// - 0x21, Tipsy Tourney: its clouds are a picture of the screen's size behind the four players' views, zoomed out to
+//   the window's sides (widescreen_tipsy_clouds, below), and the four views go out to them over the clouds (the
+//   engine's camera_view.c): at FINISH, the cameras zoomed in on the boxes, Mario's view alone was cut at 4:3's left
+//   edge. The paste timer's red line across the middle, between the upper and the lower views, still ends at 4:3's
+//   left edge, its tube at 4:3's right: to widen it, its line must reach the window's left side and its tube its right.
+static const u8 overlays_4x3[] = { 0x21 };
+
+// The scenes whose 2D picture keeps the size and place of 4:3 while the window's sides carry its edges' colour out to
+// them (overlays_sides_carried, below), so the window is filled and nothing is stretched, by their overlay:
+// - 0x81, the title: its picture, the logo and the characters on white, is a 2D picture of the screen's size.
+//   Stretched over a wide window, the characters and the logo were drawn as much wider as the window is. Its sides are
+//   white from top to bottom.
+// - 0x67 and 0x66, the logos at boot (Nintendo 64, Nintendo, Hudson), each on black: 0x67 is the scene the game starts
+//   with (gameman.c), and goes on to 0x66. Stretched over a wide window, each logo was drawn as much wider as the
+//   window is. Their sides are black.
+static const u8 overlays_picture_4x3[] = { 0x66, 0x67, 0x81 };
+
+// The scenes zoomed whole while Settings > Graphics > 2D Backgrounds is on Zoom to Fill, as Mario Party 2's are: their
+// 2D picture of the screen's size and their 3D are zoomed together about the screen's middle across (and their centre
+// line down) until they reach the window's sides, their top and bottom cut off by as much, up to their widest (the
+// width over the height past which the window is black, board_back_scene_widest), where what the players need still
+// shows. The engine's src/hud.cpp zooms the picture (recomp_hud_scene_zoom, about recomp_hud_scene_centre's line) and
+// func_8001D658 (above) the camera's viewport. At Original they are drawn at 4:3 with black at the window's sides.
 // - 0x04, Treasure Divers, and 0x30, Deep Sea Divers: the sky, the sea and the reef far off are a 2D picture of the
 //   screen's size, and the sea the players swim in, its surface, the sand and the rocks, is 3D that ends at 4:3's
-//   edges. Stretched over a wide window, the picture's sea went on past them beside the water's tinted box, its
-//   horizon and reef no longer meeting the 3D's. Their sides stay black: the picture's edges are islands and reef, not
-//   a colour to carry out, and zoomed its horizon would leave the 3D's.
-// - 0x21, Tipsy Tourney: its clouds are a picture of the screen's size behind the four players' views, and they and the
-//   paste timer's lines end at 4:3's edges, so past them the window would show the clear's white and the views' 3D.
-//   The lines stay at 4:3, the clouds are zoomed out to the window's sides (widescreen_tipsy_clouds, below), and the
-//   four views go out to them over the clouds (the engine's camera_view.c): at FINISH, the cameras zoomed in on the
-//   boxes, Mario's view alone was cut at 4:3's left edge.
-// - 0x81, the title: its picture, the logo and the characters on white, is a 2D picture of the screen's size.
-//   Stretched over a wide window, the characters and the logo were drawn as much wider as the window is. Its sides
-//   are white from top to bottom, and carried out to the window's (overlays_sides_carried, below).
-// - 0x67 and 0x66, the logos at boot (Nintendo 64, Nintendo, Hudson), each on black: 0x67 is the scene the game
-//   starts with (gameman.c), and goes on to 0x66. Stretched over a wide window, each logo was drawn as much wider as
-//   the window is.
-static const u8 overlays_4x3[] = { 0x03, 0x04, 0x21, 0x30, 0x66, 0x67, 0x81 };
+//   edges. Stretched over a wide window, the picture's sea went on past them beside the water's tinted box, its horizon
+//   and reef no longer meeting the 3D's; the picture's edges are islands and reef, nothing to carry out. Treasure
+//   Divers' swimmers at the surface reach up to line 47 and its lowest chests down to 227, and zoomed 1.335 times
+//   (1.78, a 16:9 window's) about line 190 lines 48 to 227 show. Deep Sea Divers' players stand in their boats from
+//   line 35 and its lowest chests reach down to 210, and zoomed as much about line 130 lines 33 to 212 show. Past 1.78
+//   the window is black: the picture's sides copied on, mirrored (the engine's recomp_hud_scene_pattern and _sides),
+//   showed its sea untinted, a bright green, beside the 3D water's tinted box, and Deep Sea Divers' 3D rocks ended at
+//   the copies' edge, so the 3D sea itself must be carried on first.
+typedef struct {
+    u8 overlay;
+    f32 widest;
+    s16 centre;
+} ZoomedScene;
+
+static const ZoomedScene zoomed_scenes[] = {
+    { 0x04, 1.78f, 190 },
+    { 0x30, 1.78f, 130 },
+};
+
+void recomp_hud_scene_zoom(f32 widest);
+void recomp_hud_scene_centre(s32 line);
+
+// 0x03, Buried Treasure: its dirt is a 2D picture of the screen's size (sprite 0x150001, drawn by
+// func_800F9700_BuriedTreasure's rectangles, below) that the digging takes pixels out of where a player is
+// (func_800F92D4_BuriedTreasure), the players kept inside 4:3 (func_800F8C84_BuriedTreasure), up to 16 lines from the
+// screen's top and bottom: zoomed to a 16:9 window's sides, 30 lines would be cut off each. Its dirt is bands of earth
+// and rock running across it, so while 2D Backgrounds is on Zoom to Fill the dirt goes on past 4:3's sides mirrored,
+// as it was before the digging began (buried_dirt_sides), the bands meeting themselves at each edge, out to 4.0 (one
+// copy each side), black past it. At Original it is drawn at 4:3 with black at the window's sides.
+#define BURIED_TREASURE_WIDEST 4.0f
+// Whether the dirt's sides are saved since the minigame loaded (buried_dirt_save, below).
+static s32 buried_dirt_saved;
 
 // The minigames whose 3D ends short of a wide window's edges, and the widest each is drawn, its width over its height:
 // where its stage, floor or sea ends at its narrowest across the minigame's play, at a 32:9 window. The engine draws one
@@ -145,8 +203,9 @@ static void stage_copies_forgotten(void);
 
 // What the window's sides show beside a 4:3 scene, rather than black, by its overlay. What else the scene draws keeps
 // its 4:3 size and place, and a wipe covers the window.
-// - Carried: 0x81, the title, whose picture is white at both edges from top to bottom: the engine's src/hud.cpp (the
-//   native recomp_hud_picture_sides) carries the picture's edges out to the window's sides.
+// - Carried: 0x81, the title, whose picture is white at both edges from top to bottom, and 0x67 and 0x66, the logos at
+//   boot, black at both (overlays_picture_4x3, above): the engine's src/hud.cpp (the native recomp_hud_picture_sides)
+//   carries the picture's edges out to the window's sides.
 // - Zoomed: 0x21, Tipsy Tourney, whose clouds behind its four views, a pattern with nothing in it to keep whole, are a
 //   picture of the screen's size its own code draws (func_800F8500_TipsyTourney, in strips): us.toml's hooks there have
 //   the engine's src/hud.cpp zoom it about the screen's middle until it reaches the window's sides
@@ -156,7 +215,7 @@ static void stage_copies_forgotten(void);
 #define SIDES_BLACK 0
 #define SIDES_CARRIED 1
 #define SIDES_FILLED 2
-static const u8 overlays_sides_carried[] = { 0x81 };
+static const u8 overlays_sides_carried[] = { 0x66, 0x67, 0x81 };
 
 void recomp_hud_picture_sides(s32 sides);
 s32 recomp_zoom_2d_backgrounds(void);
@@ -198,11 +257,31 @@ void widescreen_overlay(s32 overlay) {
             widest = 4.0f / 3.0f;
         }
     }
+    for (i = 0; i < sizeof(overlays_picture_4x3); i++) {
+        if (overlays_picture_4x3[i] == overlay) {
+            widest = 4.0f / 3.0f;
+        }
+    }
     for (i = 0; i < sizeof(short_scenes) / sizeof(short_scenes[0]); i++) {
         if (short_scenes[i].overlay == overlay) {
             widest = short_scenes[i].widest;
         }
     }
+    scene_zoomed = 0.0f;
+    scene_centre = SCREEN_HEIGHT / 2;
+    for (i = 0; i < sizeof(zoomed_scenes) / sizeof(zoomed_scenes[0]); i++) {
+        if (zoomed_scenes[i].overlay == overlay) {
+            scene_zoomed = recomp_zoom_2d_backgrounds() ? zoomed_scenes[i].widest : 0.0f;
+            scene_centre = zoomed_scenes[i].centre;
+            widest = recomp_zoom_2d_backgrounds() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
+        }
+    }
+    if (overlay == 0x03) {
+        widest = recomp_zoom_2d_backgrounds() ? BURIED_TREASURE_WIDEST : 4.0f / 3.0f;
+    }
+    buried_dirt_saved = FALSE;
+    recomp_hud_scene_zoom(scene_zoomed);
+    recomp_hud_scene_centre(scene_centre);
     board_back_scene_widest(widest);
     face_lift_wire_forgotten();
     stage_copies_forgotten();
@@ -239,14 +318,66 @@ typedef struct {
 extern LoadedSprite* D_800EC700[];
 extern s16 D_800FC198_BuriedTreasure[6];
 
+#define BURIED_DIRT_WIDTH 320
+#define BURIED_DIRT_HEIGHT 244
+#define BURIED_DIRT_ROWS (BURIED_DIRT_HEIGHT / 4)
+
+// Buried Treasure's dirt as it was before the digging began, mirrored across (its first column last), saved from the
+// game's sprite the first time it is drawn after the minigame loads (widescreen_overlay forgets it), and the list that
+// draws it a screen's width to each side of 4:3, from the window's centre (gEXSetRectAlign, as Face Lift's backdrop,
+// below), each row loaded once for both copies: 61 rows of 7 commands to load, and 2 copies of 2 to align and 3 to draw.
+// A mirrored copy against each side of the game's own meets it column for column, its bands and rocks going on through
+// the edge. Built once, as it doesn't change: what the window's width changes is the scissor around it, in the game's
+// list.
+static u16 buried_dirt_sides[BURIED_DIRT_HEIGHT][BURIED_DIRT_WIDTH] __attribute__((aligned(8)));
+static Gfx buried_dirt_list[BURIED_DIRT_ROWS * 17 + 4];
+
+static void buried_dirt_save(u16* texels) {
+    Gfx* list = buried_dirt_list;
+    s32 x;
+    s32 y;
+    s32 i;
+
+    for (y = 0; y < BURIED_DIRT_HEIGHT; y++) {
+        for (x = 0; x < BURIED_DIRT_WIDTH; x++) {
+            buried_dirt_sides[y][x] = texels[y * BURIED_DIRT_WIDTH + (BURIED_DIRT_WIDTH - 1 - x)];
+        }
+    }
+    for (i = 0; i < BURIED_DIRT_ROWS; i++) {
+        gDPLoadTextureTile(list++, buried_dirt_sides, G_IM_FMT_RGBA, G_IM_SIZ_16b, BURIED_DIRT_WIDTH, 0, 0, i * 4,
+                           BURIED_DIRT_WIDTH - 1, i * 4 + 3, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
+                           G_TX_NOMASK, 2, G_TX_NOLOD, G_TX_NOLOD);
+        // The left copy a pixel wider at its right, under the game's own drawn after it: RT64 left a column of the
+        // window's black between a copy and the game's own otherwise (Face Lift's backdrop, below).
+        gEXSetRectAlign(list++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, (-160 - 320) * 4, 0, (-160 - 320 + 1) * 4, 0);
+        gSPTextureRectangle(list++, 0, (i * 4) * 4, 320 * 4, (i * 4 + 4) * 4, G_TX_RENDERTILE, 0, 0, 0x0400, 0x0400);
+        gEXSetRectAlign(list++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, (-160 + 320) * 4, 0, (-160 + 320) * 4, 0);
+        gSPTextureRectangle(list++, 0, (i * 4) * 4, 320 * 4, (i * 4 + 4) * 4, G_TX_RENDERTILE, 0, 0, 0x0400, 0x0400);
+    }
+    gEXSetRectAlign(list++, G_EX_ORIGIN_NONE, G_EX_ORIGIN_NONE, 0, 0, 0, 0);
+    gSPEndDisplayList(list++);
+    buried_dirt_saved = TRUE;
+}
+
 // Buried Treasure's dirt, a sprite of 320x244 the game draws as 61 rectangles 4 lines high, each the screen's width.
 // RT64 stretches a rectangle that covers the screen's whole width over a wide window by itself, and the scene's black
 // sides covered only so much of it: over a window as wide as 32:9 the dirt still showed stretched inside 4:3, its
 // tunnels away from the players digging them. Its rectangles are kept to 4:3 (G_EX_ASPECT_ADJUST), as the console
-// draws them. With their three commands the list is 622 of the 1024 the game allocates for it.
+// draws them, the players' 3D over them where it was. Past 4:3's sides, while the scene is drawn wider than 4:3
+// (BURIED_TREASURE_WIDEST, above), the dirt before the digging goes on mirrored (buried_dirt_list) under a scissor out
+// to the window's sides, or the scene's widest, placed from its centre. With their three commands and the copies' five
+// the list is 627 of the 1024 the game allocates for it.
 RECOMP_PATCH void func_800F9700_BuriedTreasure(Gfx* arg0) {
     u8* timg = D_800EC700[D_800FC198_BuriedTreasure[1]]->frame->texels;
+    f32 wide = mp_aspect_ratio();
+    f32 widest = board_back_widest();
+    f32 past;
+    s32 reach;
     s16 i;
+
+    if (!buried_dirt_saved) {
+        buried_dirt_save((u16*)timg);
+    }
 
     gDPPipeSync(arg0++);
     gDPSetCycleType(arg0++, G_CYC_1CYCLE);
@@ -260,6 +391,23 @@ RECOMP_PATCH void func_800F9700_BuriedTreasure(Gfx* arg0) {
     // @recomp The rectangles kept to 4:3.
     gEXEnable(arg0++);
     gEXSetRectAspect(arg0++, G_EX_ASPECT_ADJUST);
+
+    // @recomp The dirt mirrored past 4:3's sides out to the window's, or to the scene's widest where that is narrower,
+    // the scissor a pixel past it and two more at the window's edges (Face Lift's backdrop, below).
+    if ((widest > 4.0f / 3.0f) && (widest < wide)) {
+        wide = widest;
+        reach = 0;
+    } else {
+        reach = 2;
+    }
+    past = 120.0f * wide - 160.0f;
+    if (buried_dirt_saved && (widest > 4.0f / 3.0f) && (past >= 1.0f)) {
+        reach += 160 + (s32)(past + 0.999f);
+        gEXPushScissor(arg0++);
+        gEXSetScissor(arg0++, G_SC_NON_INTERLACE, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, -reach, 0, reach, 240);
+        gSPDisplayList(arg0++, buried_dirt_list);
+        gEXPopScissor(arg0++);
+    }
 
     for (i = 0; i < 61; i++) {
         gDPLoadTextureTile(arg0++, timg, G_IM_FMT_RGBA, G_IM_SIZ_16b, 320, 0, 0, i * 4, 319, i * 4 + 3, 0,
