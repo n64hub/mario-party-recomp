@@ -2003,9 +2003,12 @@ static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which) {
 // in front of (the picture behind it seen through it), its quads laid in columns from its left edge at x -edge to its
 // right at edge. Its two edge columns are carried on to -to and to (stage_edges_carried), the rest as it was.
 // - 0x04, Treasure Divers' water (0x160005), quads 161 wide from x -807 to 807, which reached 2.46 (the width over the
-//   height) at its zoom: carried to 1500, 4.57.
-// - 0x30, Deep Sea Divers' water (0x440004), quads 708 wide from x -3539 to 3539, which reached 3.1: carried to 5000,
-//   4.38.
+//   height) at its zoom: carried to 2400, 7.3.
+// - 0x30, Deep Sea Divers' water (0x440004), quads 708 wide from x -3539 to 3539, which reached 3.1: carried to 8000,
+//   7.0. To 5000 (4.38 about the middle), a 32:9 window still showed the picture's untinted sea in a strip at its left
+//   side, the camera's view not centred on the water. Its rock ledges in front of the water (0x440002, a model of parts
+//   each placed by its own node) still end in straight cuts at about 2.4, the picture's mirrored reef behind them past
+//   there: work not done yet.
 typedef struct {
     u8 overlay;
     u32 file;
@@ -2014,8 +2017,8 @@ typedef struct {
 } StageEdge;
 
 static const StageEdge stage_edges[] = {
-    { 0x04, 0x160005, 807, 1500 },
-    { 0x30, 0x440004, 3539, 5000 },
+    { 0x04, 0x160005, 807, 2400 },
+    { 0x30, 0x440004, 3539, 8000 },
 };
 
 // The model's vertices at x -edge or edge, in quads of 4 vertices one after another, moved to -to or to, each one's s
@@ -2542,13 +2545,15 @@ static const StageCorner pipe_maze_corners[] = {
 // Tipsy Tourney's paste timer (0x21, the model of 0x340002, under the whole screen's camera looking straight down from
 // 180 units at a field of view of 25 degrees, so 4:3's height is 79.8 units across, 120 of them to 4:3's 160 pixels):
 // a red line across the middle, in four quads of 4 vertices, from x -49 (vertices 24 and 25) to 32 (22 and 23), and its
-// tube, one quad (36 to 39) from x 32 to 49. At 4:3 they reach the screen's sides; past it, while the clouds behind the
-// views are zoomed out to the window's sides (Zoom to Fill), the line's left end is moved out to the window's left side
-// and its right end and the tube, at its size, to the window's right: 39.9 units more on each side for each unit the
-// window's width over its height is past 4:3 (89 at 32:9), and 2 more so no edge shows. Each end's s and t go on at the
-// rate its quad's vertex on the same row has to it, as the Divers' seas' (stage_edges_carried), its tiles set to
-// repeat (stage_tiles_wrapped). Each frame from the place it was loaded at, so a window widened or narrowed while it
-// plays (or put on Original) moves them back as far.
+// tube, one quad (36 to 39) from x 32 to 49: at 4:3, 4 units (13 of 320 pixels) inside the screen's sides. Past it,
+// while the clouds behind the views are zoomed out to the window's sides (Zoom to Fill), the line's left end is moved
+// out towards the window's left side and its right end and the tube, at its size, towards its right: 39.9 units more on
+// each side for each unit the width over the height is past 4:3 (89 at 32:9), and 2 more, so each ends a little nearer
+// the side than at 4:3. Each end's s and t go on at the rate its quad's vertex on the same row has to it, as the Divers'
+// seas' (stage_edges_carried), its tiles set to repeat (stage_tiles_wrapped). Each frame from the place it was loaded
+// at, so a window widened or narrowed while it plays moves them as far. These are the game's memory, so the width is
+// the match's in online play (play_aspect_ratio), and 2D Backgrounds is one of the settings a match checks
+// (src/game/netplay.cpp); on Original the scene and its scissor stay 4:3 and the line where the game put it.
 #define TIPSY_LINE_FILE 0x340002
 #define TIPSY_LINE_HALF 39.9f
 #define TIPSY_LINE_VERTICES 40
@@ -2583,7 +2588,8 @@ static void tipsy_line_kept(s16 model) {
         return;
     }
     for (i = 0; i < TIPSY_LINE_ENDS + 4; i++) {
-        unk2C0C0StructE0* v = &buffer[i < TIPSY_LINE_ENDS ? tipsy_line_ends[i].vertex : TIPSY_TUBE_FIRST + i - TIPSY_LINE_ENDS];
+        s32 at = i < TIPSY_LINE_ENDS ? tipsy_line_ends[i].vertex : TIPSY_TUBE_FIRST + i - TIPSY_LINE_ENDS;
+        unk2C0C0StructE0* v = &buffer[at];
 
         tipsy_line_loaded[i][0] = v->unk_00;
         tipsy_line_loaded[i][1] = v->unk_08;
@@ -2595,7 +2601,7 @@ static void tipsy_line_kept(s16 model) {
 
 static void tipsy_line_carried(void) {
     unk2C0C0StructC0* data = D_800F2B7C[tipsy_line].unk_6C;
-    f32 wide = mp_aspect_ratio();
+    f32 wide = play_aspect_ratio();
     s32 shift = 0;
     s32 i;
     s32 j;

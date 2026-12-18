@@ -106,12 +106,15 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   before and after a minigame, and Chance Time's space behind its 3D stage, which are zoomed until they reach the window's
   sides: `patches/background.c`'s `background_zoomed_to_sides`, and every board overlay's, 0x36 on, while Settings →
   Graphics → 2D Backgrounds is on Zoom to Fill, the default: `recomp_zoom_2d_backgrounds`; the board ending's stage, five opaque sprites over its map, is zoomed with it, `background_zoom_group` from `patches/party_ending.c`, which also flies the player fired from Bowser's cannon out past the window's side), and its 3D and the HUD keep inside 4:3 with it
-  (`board_back.c`), as they do in a scene not yet widened (Tipsy Tourney's red line between its views: `patches/widescreen.c`'s
-  `overlays_4x3`, work not done yet, never a design) and in a picture of the screen's size kept at 4:3 (the boot logos
+  (`board_back.c`), as they do in a scene not yet widened (`patches/widescreen.c`'s `overlays_4x3`, work not done yet,
+  never a design, and gone while no scene is held), in Tipsy Tourney (`overlays_backdrop_4x3`, its HUD at 4:3 and its
+  clouds zoomed out behind its views, its paste line carried out to the window's sides, `tipsy_line_carried`), and in a picture of the screen's size kept at 4:3 (the boot logos
   and the title, `overlays_picture_4x3`, their edges carried out to the window's sides). Treasure Divers and Deep Sea
   Divers are zoomed whole while 2D Backgrounds is on Zoom to Fill, as Mario Party 2's held minigames are
   (`zoomed_scenes`: their picture by the engine's `recomp_hud_scene_zoom` about `recomp_hud_scene_centre`'s line, their
-  3D by the camera's viewport in `func_8001D658`), and Buried Treasure's dirt goes on mirrored past 4:3's sides, as it
+  3D by the camera's viewport in `func_8001D658`); past 16:9 the picture's outer halves go on mirrored past its sides
+  (the engine's `recomp_hud_scene_pattern` and `_sides`) behind the 3D water's tinted box, its edge columns carried out
+  with them (`stage_edges`), up to 4:1, and Buried Treasure's dirt goes on mirrored past 4:3's sides, as it
   was before the digging (`buried_dirt_sides`). The title
   carries its picture's white edges out to them (the engine's `recomp_hud_picture_sides`, through its fades too), and
   Tipsy Tourney's clouds, a 320x240 picture its own code draws in strips, are zoomed out to them behind its views
