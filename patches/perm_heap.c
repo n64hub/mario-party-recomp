@@ -17,10 +17,17 @@
 // A block from here is a HeapNode as the game's are, in a ring of its own: HuMemMemoryFree, which needs no heap,
 // merges it only with its neighbours in that ring, and Realloc (func_8003B6E4) shrinks it in place or moves it to the
 // permanent heap. The heap is set up on its first use, so a game that never fills the permanent heap never touches it.
+//
+// Online (patches/netplay.c sets prc_zero_dead_stack for a match) the bytes of a new block where an earlier scene's
+// drawing lists were are set to 0 before the game has it, on every PC alike (src/game/netplay.cpp's mp1_new_block
+// says why, and why only those).
 
 #define OVERFLOW_BYTES 0x100000
 
 extern HeapNode* D_800D6030;
+// patches/process.c (the engine's): 1 for a match.
+extern u32 prc_zero_dead_stack;
+void mp1_new_block(void* data, u32 size);
 
 static u8 overflow_bytes[OVERFLOW_BYTES] __attribute__((aligned(16)));
 static HeapNode* overflow_heap;
@@ -34,6 +41,11 @@ RECOMP_PATCH void* HuMemDirectMalloc(s32 size) {
             overflow_heap = HuMemHeapInit(overflow_bytes, OVERFLOW_BYTES);
         }
         p = HuMemMemoryAlloc(overflow_heap, size);
+    }
+
+    // @recomp Online, the old drawing lists' bytes in it are 0 (above).
+    if (prc_zero_dead_stack && p != NULL) {
+        mp1_new_block(p, ((HeapNode*)p - 1)->size - sizeof(HeapNode));
     }
 
     return p;

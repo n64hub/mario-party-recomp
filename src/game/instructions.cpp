@@ -61,12 +61,17 @@ extern "C" gpr mp_instructions_form_flags(uint8_t* rdram, gpr flags, gpr form) {
     return (int32_t)form == cloud ? flags : (flags | HIDDEN);
 }
 
-// lib/mario-party-engine's src/aspect_ratio.cpp: how many times wider than 4:3 the picture is, 1 at 4:3.
-extern "C" float mp_picture_widening();
+namespace mp_display_list {
+// lib/mario-party-engine's src/aspect_ratio.cpp: the shape the game plays by, the one every copy in an online match
+// agreed, out of one the window's.
+float play_aspect();
+}
 
-// mp_instructions_cloud_step(step): the step (a float's bits) the cloud grows by in each frame of its turn.
+// mp_instructions_cloud_step(step): the step (a float's bits) the cloud grows by in each frame of its turn. The cloud's
+// scale stays in the game's memory, so it is sized for the shape the game plays by: in an online match every copy's
+// the same, whatever each window's shape.
 extern "C" gpr mp_instructions_cloud_step(uint8_t* rdram, gpr step) {
-    float ratio = mp_picture_widening();
+    float ratio = mp_display_list::play_aspect() / (4.0f / 3.0f);
     if (ratio <= 1.0f) {
         return step;
     }
