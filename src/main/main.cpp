@@ -443,8 +443,12 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
 #endif
     game_options_menu->add_setup_controls_option();
     game_options_menu->add_settings_option();
+    // A page has no Mods and no Exit, as add_default_options() leaves them out there (N64Recomp-browser's
+    // patches/RecompFrontend.patch): a page has no mods, and a program that ends leaves the page dead.
+#ifndef __EMSCRIPTEN__
     game_options_menu->add_mods_option();
     game_options_menu->add_exit_option();
+#endif
     mp_launcher_background::set(menu, std::span<const char>(launcher_background_bytes));
 }
 
