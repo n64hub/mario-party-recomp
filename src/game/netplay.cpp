@@ -113,6 +113,10 @@ std::vector<NoiseRange> noise_list() {
         noise(0x800e4120, 0x800e4124, -1,
               "D_800E4120, a slot in the frame's drawing list the sprites' pass keeps (func_8006677C) and only "
               "writes into the list (func_80066B3C): further in a window wider than 4:3"),
+        noise(0x800ee314, 0x800ee318, -1,
+              "D_800EE314, the rows of a sprite's texture the sprite drawer (func_80068410) loads at a time, worked "
+              "out for each sprite it draws before it is read: a frame leaves the last drawn sprite's, and a window "
+              "wider than 4:3 draws sprites past 4:3's sides that a 4:3 window drops"),
         // The performance meter: clock readings nothing reads back.
         noise(0x800d89d0, 0x800d8cf8, -1, "the performance meter's times (osGetTime), queue and list (src/61B70.c)"),
     };
