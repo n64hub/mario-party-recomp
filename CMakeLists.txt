@@ -273,6 +273,7 @@ target_sources(MarioPartyRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/character_models.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/input_lag.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/texture_filter.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/window_text.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/model_ids.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/launcher_background.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/launcher_rom.cpp

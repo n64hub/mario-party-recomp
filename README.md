@@ -96,6 +96,10 @@ After them comes **Character Models**, High Detail by default: each character is
 in every scene, where most minigames and some screens draw a lighter one (all but Grab Bag, which needs the lighter
 one). Original draws the one each scene picks. A change takes effect from the next minigame or screen.
 
+Then **Message Box Text**, Original by default, which draws a message box's text tilted with the box as it swings open
+and shut, as on the console. Hide During Animation shows the text once the box is fully open and hides it as the box
+starts to close.
+
 Its Graphics tab ends with **Texture Filtering**, Nearest by default: every texture drawn sharp, its pixels square,
 3D models' too. Original draws each as the console does: most sprites and backgrounds sharp, but some of them, and
 most 3D models, smoothed.
