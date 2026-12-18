@@ -1431,15 +1431,17 @@ before_vram = 0x800F87D0
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800F37DC); }"
 
 # Results Screen (0x7C): scale character row slide-out and slide-in amplitude by aspect ratio so rows clear widescreen edges (#381).
+# The rows' places are the game's memory, so by the shape the game plays by (patches/determinism.c's play_aspect_ratio):
+# by each window's own, two PCs in a match placed the rows apart while they slid.
 [[patches.hook]]
 func = "func_800F90A4_UnknownResultsScreen"
 before_vram = 0x800F91DC
-text = "{ void mp_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
+text = "{ void mp_play_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_play_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
 
 [[patches.hook]]
 func = "func_800F90A4_UnknownResultsScreen"
 before_vram = 0x800F980C
-text = "{ void mp_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
+text = "{ void mp_play_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_play_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
 
 [[patches.hook]]
 func = "func_800F90A4_UnknownResultsScreen"
@@ -1459,6 +1461,7 @@ before_vram = 0x800F7E50
 text = "{ void widescreen_shop_label_right(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_shop_label_right(rdram, &c); if (c.f0.fl > 320.0f) { ctx->f20.fl = c.f0.fl; ctx->f22.fl = (c.f0.fl - 180.0f) / 10.0f; } }"
 
 # Face Lift (0x0E): keep the winning camera in CAMERA_VIEW_SPLIT until the 20-frame lerp actually starts, and scale its starting vtrans.x around 640 to match the widened quadrant, capped at the 2.6:1 Face Lift is drawn at (#375).
+# The camera is the game's memory, so it widens by the shape the game plays by (play_aspect_ratio), not the window's.
 [[patches.hook]]
 func = "func_800F6DBC_FaceLift"
 before_vram = 0x800F720C
@@ -1467,7 +1470,7 @@ text = "{ if ((MEM_BU(0x4E, ctx->r19) < 0x14) && ((MEM_W(0x10, ctx->r19) & 1) ==
 [[patches.hook]]
 func = "func_800F6DBC_FaceLift"
 before_vram = 0x800F72E0
-text = "{ extern float mp_picture_widening(); float end_x; uint32_t u = MEM_W(0, (gpr)(int32_t)0x800FC444); __builtin_memcpy(&end_x, &u, 4); float w = mp_picture_widening(); if (w > 2.6f / (4.0f / 3.0f)) w = 2.6f / (4.0f / 3.0f); ctx->f2.fl = end_x + (ctx->f2.fl - end_x) * w; }"
+text = "{ void mp_play_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_play_aspect_ratio(rdram, &c); float end_x; uint32_t u = MEM_W(0, (gpr)(int32_t)0x800FC444); __builtin_memcpy(&end_x, &u, 4); float w = c.f0.fl / (4.0f / 3.0f); if (w < 1.0f) w = 1.0f; if (w > 2.6f / (4.0f / 3.0f)) w = 2.6f / (4.0f / 3.0f); ctx->f2.fl = end_x + (ctx->f2.fl - end_x) * w; }"
 
 # The board ending's stage, five opaque sprites over the board's map, zoomed as the map is (patches/party_ending.c):
 # the game shows them with the address of the group's index (an s32, its s16 at +2) in a0, and frees them with it.
