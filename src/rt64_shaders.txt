@@ -81,6 +81,8 @@
 00404241 00000cff fcff97ff ff2dfeff 0803540b
 0c084001 00008cff fcffffff fffcf279 0003540b
 0c087009 00008cff fcffffff fffcf279 0003540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c087009 00808cff fcffffff fffcf279 0803540b
 section RulesBoard
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -110,6 +112,9 @@ section RulesBoard
 005049d9 00880c3f fc121624 ff2fffff 0ccb540e
 0f0a4000 00800cff fcffffff fffdf6fb 08000008
 005041c9 00880cbf fcffffff fffe773b 0800000c
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+0c084001 00008cff fcffffff fffcf279 04cb540b
 section DKsJungleAdventure
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -143,6 +148,58 @@ section DKsJungleAdventure
 0c087009 00000cff fcffffff fffcf279 04cb540b
 00443049 00008cff fcffffff fffcf279 04cb540b
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00504241 00800cff fcffb3ff ff65feff 0ccb540b
+00504241 00800cff fcffffff fffdf6fb 0800000b
+0c087009 00800cff fcffffff fffcf279 0ccb540b
+0c087009 00800cff fcffffff fffcf279 04cb540b
+0c087009 00800cff fcffffff fffcf279 0003540b
+0c087009 00800cff fcffffff fffcf279 0803540b
+00553078 00888cbf fc127e24 fffff3f9 0ccb540c
+0c087009 00008cff fcffffff fffcf279 0ccb5400
+005041c9 00880cbf fcffffff fffe773b 0800000c
+00443049 00008cff fcffffff fffcf279 0003540b
+00443049 00008cff fcffffff fffcf279 0803540b
+00443049 00008cff fcffffff fffcf279 0ccb540b
+00404241 00000cff fcffffff fffdf2f9 0003540b
+00504a51 00880cbf fc119623 ff2fffff 0ccb5408
+00504a51 00880cbf fc119623 ff2fffff 0ccb540c
+005041c9 00800cbf fcffffff fffdf6fb 0800000b
+00504a51 00880c3f fc121624 ff2fffff 099b100c
+00553078 00888cbf fc127e24 fffff3f9 0803540c
+00552078 00880c3f fcffffff fffcf279 0ccb540c
+00504a51 00880c3f fc121624 ff2fffff 0ccb540c
+0c084001 00808cff fcffffff fffcf279 0ccb540b
+00404241 00800cff fcffffff fffdf2f9 0ccb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 04cb540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+00404241 00800cff fcffffff fffdf2f9 04cb540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+0c087009 00808cff fcffffff fffcf279 04cb540b
+00442009 00808c3f fcffffff fffcf279 019b100b
+c8113038 00988cbf fc127fff fffff238 0ccb540c
+c8113038 00988cbf fc127fff fffff238 0bba440c
+c8113078 00988cbf fc127fff fffff238 0ccb540c
+c8112078 00988cbf fcffffff fffe7c38 0800000c
+c8113078 00988cbf fc127fff fffff238 0803540c
+c8113038 00988cbf fc127fff fffff238 099b100c
+c8113038 00988c3f fc127fff fffff238 0803540c
+c8113038 00988c3f fc127fff fffff238 0ccb540c
+c8112230 00988c3f fcffffff fffe7c38 0800000c
+c8104a51 00980cbf fc1197ff fffffe38 0ccb540c
+c8104dd9 00980c3f fc1197ff fffffe38 0ccb5408
+00504a51 00888cff fcff99ff ff30fe7f 0ccb540a
+00443079 00888cff fcffffff fffcf279 0b33320a
+005049d9 00880cff fcff97ff ff2dfeff 0ccb540a
+00404241 00008cff fcff97ff ff2cfe7f 0ccb5400
+c81049d9 00980c3f fc1197ff fffffe38 0ccb540c
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
+00404241 00800cff fcff97ff ff2dfeff 0803dc0b
+0c087009 00808cff fcffffff fffcf279 0803dc0b
+0c087009 00808cff fcffffff fffcf279 04cbfe0b
+0c087009 00800cff fcffffff fffcf279 04cbfe0b
+00404241 00808cff fcff97ff ff2cfe7f 04cbfe0b
 section PeachsBirthdayCake
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -174,6 +231,35 @@ section PeachsBirthdayCake
 0c087009 00000cff fcffffff fffcf279 04cb540b
 00443049 00008cff fcffffff fffcf279 04cb540b
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00504241 00800cff fcffb3ff ff65feff 0ccb540b
+00504241 00800cff fcffffff fffdf6fb 0800000b
+0c087009 00800cff fcffffff fffcf279 04cb540b
+0c087009 00800cff fcffffff fffcf279 0003540b
+00404241 00000cff fcff97ff ff2dfeff 0ccb5400
+0c087009 00008cff fcffffff fffcf279 0ccb5400
+00443049 00008cff fcffffff fffcf279 0003540b
+00443049 00008cff fcffffff fffcf279 0803540b
+00443049 00008cff fcffffff fffcf279 0ccb540b
+00404241 00000cff fcffffff fffdf2f9 0003540b
+00504a51 00880cbf fc119623 ff2fffff 0ccb5408
+00504a51 00880cbf fc119623 ff2fffff 0ccb540c
+005041c9 00800cbf fcffffff fffdf6fb 0800000b
+00552230 00880cbf fcffffff fffe793c 0800000c
+00553038 00888cbf fc127e24 fffff3f9 0ccb540c
+00504a51 00880c3f fc121624 ff2fffff 099b100c
+00553078 00888cbf fc127e24 fffff3f9 0ccb540c
+00553078 00888cbf fc127e24 fffff3f9 0803540c
+00552078 00880c3f fcffffff fffcf279 0ccb540c
+00504a51 00880c3f fc121624 ff2fffff 0ccb540c
+0c084001 00808cff fcffffff fffcf279 0ccb540b
+00404241 00800cff fcffffff fffdf2f9 0ccb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 04cb540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+00404241 00800cff fcffffff fffdf2f9 04cb540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+0c087009 00808cff fcffffff fffcf279 04cb540b
 section YoshisTropicalIsland
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -209,6 +295,14 @@ section YoshisTropicalIsland
 005049d9 00888cff fc127624 ffef93c9 08035408
 005553f0 00880cbf fcffffff ffffffff 0800000e
 005049d9 00880c3f fc121624 ff2fffff 0ccb540e
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+00504241 00800cff fcffb3ff ff65feff 0ccb540b
+00504241 00800cff fcffffff fffdf6fb 0800000b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c087009 00808cff fcffffff fffcf279 04cb540b
+0c087009 00008cff fcffffff fffcf279 0ccb5400
+005041c9 00880cbf fcffffff fffe773b 0800000c
 section WariosBattleCanyon
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -242,6 +336,18 @@ section WariosBattleCanyon
 0c087009 00000cff fcffffff fffcf279 04cb540b
 00443049 00008cff fcffffff fffcf279 04cb540b
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00504241 00800cff fcffb3ff ff65feff 0ccb540b
+00504241 00800cff fcffffff fffdf6fb 0800000b
+0c087009 00808cff fcffffff fffcf279 04cb540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+005049d9 00880cff fcff97ff ff2dfeff 0ccb5408
+00404241 00000cff fcff97ff ff2dfeff 0ccb5400
+0c087009 00008cff fcffffff fffcf279 0ccb5400
+005049d9 00880cbf fc119623 ff2fffff 0ccb540e
+00443049 00008cff fcffffff fffcf279 0003540b
+00443049 00008cff fcffffff fffcf279 0803540b
+00443049 00008cff fcffffff fffcf279 0ccb540b
 section LuigisEngineRoom
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -273,6 +379,32 @@ section LuigisEngineRoom
 0c087009 00000cff fcffffff fffcf279 04cb540b
 00443049 00008cff fcffffff fffcf279 04cb540b
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00504241 00800cff fcffb3ff ff65feff 0ccb540b
+00504241 00800cff fcffffff fffdf6fb 0800000b
+0c087009 00808cff fcffffff fffcf279 04cb540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+00404241 00000cff fcff97ff ff2dfeff 0ccb5400
+0c087009 00008cff fcffffff fffcf279 0ccb5400
+00443049 00008cff fcffffff fffcf279 0003540b
+00443049 00008cff fcffffff fffcf279 0803540b
+00443049 00008cff fcffffff fffcf279 0ccb540b
+00404241 00000cff fcffffff fffdf2f9 0003540b
+00504a51 00880cbf fc119623 ff2fffff 0ccb5408
+00504a51 00880cbf fc119623 ff2fffff 0ccb540c
+005041c9 00800cbf fcffffff fffdf6fb 0800000b
+00553038 00888cbf fc127e24 fffff3f9 0ccb540c
+00504a51 00880c3f fc121624 ff2fffff 099b100c
+00553078 00888cbf fc127e24 fffff3f9 0ccb540c
+00553078 00888cbf fc127e24 fffff3f9 0803540c
+00552078 00880c3f fcffffff fffcf279 0ccb540c
+00504a51 00880c3f fc121624 ff2fffff 0ccb540c
+0c084001 00808cff fcffffff fffcf279 0ccb540b
+00404241 00800cff fcffffff fffdf2f9 0ccb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 04cb540b
+00404241 00800cff fcffffff fffdf2f9 04cb540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section MariosRainbowCastle
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -304,6 +436,31 @@ section MariosRainbowCastle
 0c087009 00000cff fcffffff fffcf279 04cb540b
 00443049 00008cff fcffffff fffcf279 04cb540b
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00504241 00800cff fcffb3ff ff65feff 0ccb540b
+00504241 00800cff fcffffff fffdf6fb 0800000b
+0c087009 00808cff fcffffff fffcf279 04cb540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+00404241 00000cff fcff97ff ff2dfeff 0ccb5400
+0c087009 00008cff fcffffff fffcf279 0ccb5400
+00443049 00008cff fcffffff fffcf279 0003540b
+00443049 00008cff fcffffff fffcf279 0803540b
+00443049 00008cff fcffffff fffcf279 0ccb540b
+00404241 00000cff fcffffff fffdf2f9 0003540b
+00504a51 00880cbf fc119623 ff2fffff 0ccb5408
+00504a51 00880cbf fc119623 ff2fffff 0ccb540c
+005041c9 00800cbf fcffffff fffdf6fb 0800000b
+00504a51 00880c3f fc121624 ff2fffff 099b100c
+00553078 00888cbf fc127e24 fffff3f9 0ccb540c
+00553078 00888cbf fc127e24 fffff3f9 0803540c
+00552078 00880c3f fcffffff fffcf279 0ccb540c
+00504a51 00880c3f fc121624 ff2fffff 0ccb540c
+0c084001 00808cff fcffffff fffcf279 0ccb540b
+00404241 00800cff fcffffff fffdf2f9 0ccb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 04cb540b
+00404241 00800cff fcffffff fffdf2f9 04cb540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section BowsersMagmaMountain
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -335,6 +492,35 @@ section BowsersMagmaMountain
 0c087009 00000cff fcffffff fffcf279 04cb540b
 00443049 00008cff fcffffff fffcf279 04cb540b
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00504241 00800cff fcffb3ff ff65feff 0ccb540b
+00504241 00800cff fcffffff fffdf6fb 0800000b
+0c087009 00800cff fcffffff fffcf279 0ccb540b
+0c087009 00800cff fcffffff fffcf279 04cb540b
+0c087009 00800cff fcffffff fffcf279 0003540b
+0c087009 00008cff fcffffff fffcf279 0ccb5400
+00443049 00008cff fcffffff fffcf279 0003540b
+00443049 00008cff fcffffff fffcf279 0803540b
+00443049 00008cff fcffffff fffcf279 0ccb540b
+00404241 00000cff fcffffff fffdf2f9 0003540b
+00504a51 00880cbf fc119623 ff2fffff 0ccb5408
+00504a51 00880cbf fc119623 ff2fffff 0ccb540c
+005041c9 00800cbf fcffffff fffdf6fb 0800000b
+00552230 00880cbf fcffffff fffe793c 0800000c
+00553038 00888cbf fc127e24 fffff3f9 0ccb540c
+00504a51 00880c3f fc121624 ff2fffff 099b100c
+00553078 00888cbf fc127e24 fffff3f9 0ccb540c
+00553078 00888cbf fc127e24 fffff3f9 0803540c
+00552078 00880c3f fcffffff fffcf279 0ccb540c
+00504a51 00880c3f fc121624 ff2fffff 0ccb540c
+0c084001 00808cff fcffffff fffcf279 0ccb540b
+00404241 00800cff fcffffff fffdf2f9 0ccb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 04cb540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+00404241 00800cff fcffffff fffdf2f9 04cb540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+0c087009 00808cff fcffffff fffcf279 04cb540b
 section EternalStar
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -374,6 +560,33 @@ section EternalStar
 0c087009 00000cff fcffffff fffcf279 04cb540b
 00443049 00008cff fcffffff fffcf279 04cb540b
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00504241 00800cff fcffb3ff ff65feff 0ccb540b
+00504241 00800cff fcffffff fffdf6fb 0800000b
+0c087009 00808cff fcffffff fffcf279 04cb540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+005049d9 00880c3f fc119623 ff2fffff 0ccb5408
+0050307b 00888cbf fc127624 ffef93c9 0ccb540e
+0050307b 00888cbf fc127624 ffef93c9 0803540e
+0c087009 00008cff fcffffff fffcf279 0ccb5400
+00443049 00008cff fcffffff fffcf279 0003540b
+00443049 00008cff fcffffff fffcf279 0803540b
+00443049 00008cff fcffffff fffcf279 0ccb540b
+00404241 00000cff fcffffff fffdf2f9 0003540b
+00504a51 00880cbf fc119623 ff2fffff 0ccb5408
+00504a51 00880cbf fc119623 ff2fffff 0ccb540c
+005041c9 00800cbf fcffffff fffdf6fb 0800000b
+00504a51 00880c3f fc121624 ff2fffff 099b100c
+00553078 00888cbf fc127e24 fffff3f9 0ccb540c
+00553078 00888cbf fc127e24 fffff3f9 0803540c
+00552078 00880c3f fcffffff fffcf279 0ccb540c
+00504a51 00880c3f fc121624 ff2fffff 0ccb540c
+0c084001 00808cff fcffffff fffcf279 0ccb540b
+00404241 00800cff fcffffff fffdf2f9 0ccb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 04cb540b
+00404241 00800cff fcffffff fffdf2f9 04cb540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section MemoryMatch
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -415,6 +628,12 @@ section MemoryMatch
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00443049 00008cff fcffffff fffcf279 0003540b
+00443049 00008cff fcffffff fffcf279 0803540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section ChanceTime
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -479,6 +698,21 @@ section SlotMachine
 004041c9 00000c7f fcff97ff ff2dfeff 0ccb540b
 004041c9 00000c7f fcff97ff ff2dfeff 04cb540b
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+004041c9 00000cff fcff97ff ff2dfeff 0003540b
+004041c9 00000cff fcff97ff ff2dfeff 0003760b
+004041c9 00000c7f fcff97ff ff2dfeff 0803540b
+004041c9 00000c7f fcff97ff ff2dfeff 0003540b
+0c087009 00008cff fcffffff fffcf279 04cb540b
+00553078 00888cff fcffffff fffcf279 0ccb5408
+005049d9 00880c3f fc119623 ff2fffff 0ccb5408
+00404241 00000cff fcffffff fffdf2f9 0ccb540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
+00552048 00800cff fcffffff fffcf279 0ccb5408
+0c087009 00808cff fcffffff fffcf279 04cb540b
+0c087009 00800cff fcffffff fffcf279 04cb540b
 section BuriedTreasure
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -520,6 +754,11 @@ section BuriedTreasure
 004041c9 00000cff fcffffff fffdf2f9 0ccb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section TreasureDivers
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -550,6 +789,11 @@ section TreasureDivers
 00404241 00808cff fcff97ff ff2cfe7f 0ccb5408
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section ShellGame
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -603,6 +847,10 @@ c8112230 00988cbf fcffffff fffe7c38 0800000c
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section HotBobOmb
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -643,6 +891,11 @@ section HotBobOmb
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section PipeMaze
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -675,6 +928,13 @@ section PipeMaze
 00553078 00888cff fcffffff fffcf279 0ccb5408
 005049d9 00880cff fcff97ff ff2dfeff 0ccb5408
 005049d9 00888cff fc127624 ffef93c9 0ccb5408
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00552048 00800cff fcffffff fffcf279 0ccb5408
+0c087009 00800cff fcffffff fffcf279 04cb540b
 section GhostGuess
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -718,6 +978,9 @@ section GhostGuess
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section MusicalMushroom
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -760,6 +1023,10 @@ section MusicalMushroom
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section PedalPower
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -793,6 +1060,12 @@ section PedalPower
 005041c9 00888cbf fc127624 ffef93c9 0ccb540e
 00404241 00008cff fcff97ff ff2cfe7f 0ccb5400
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00552048 00800cff fcffffff fffcf279 0ccb5408
+0c087009 00800cff fcffffff fffcf279 04cb540b
 section CrazyCutter
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -833,6 +1106,12 @@ section CrazyCutter
 00504a51 00888c3f fc127624 ffef93c9 0ccb540a
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
+00504a51 00888cbf fc127624 ffef93c9 0ccb540e
 section FaceLift
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -869,6 +1148,11 @@ section FaceLift
 00552049 00800cff fcffffff fffcf279 0003540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section WhackAPlant
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -914,6 +1198,10 @@ section WhackAPlant
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section BashNCash
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -953,6 +1241,10 @@ section BashNCash
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section BowlOver
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -993,6 +1285,12 @@ section BowlOver
 00553038 00888cbf fc127e24 fffff3f9 0803540e
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00553078 00888cff fcffffff fffcf279 0ccb5408
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section GroundPound
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1030,6 +1328,10 @@ section GroundPound
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section BalloonBurst
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1074,6 +1376,11 @@ section BalloonBurst
 00552230 00888cbf fcffffff fffe793c 0800000a
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section CoinBlockBlitz
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1116,6 +1423,10 @@ section CoinBlockBlitz
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section CoinBlockBash
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1158,6 +1469,11 @@ section CoinBlockBash
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+0c087009 00008cff fcffffff fffcf279 0ccb540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section SkateBoardSkamper
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1202,6 +1518,11 @@ section SkateBoardSkamper
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section BoxMountainMayhem
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1242,6 +1563,10 @@ section BoxMountainMayhem
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section PlatformPeril
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1277,6 +1602,12 @@ section PlatformPeril
 00553078 00888cff fcffffff fffcf279 0ccb540a
 00404241 00008cff fcff97ff ff2cfe7f 0ccb5400
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
+00552048 00800cff fcffffff fffcf279 0ccb5408
+0c087009 00808cff fcffffff fffcf279 04cb540b
+0c087009 00800cff fcffffff fffcf279 04cb540b
 section TeeteringTowers
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1316,6 +1647,9 @@ section TeeteringTowers
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section MushroomMixup
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1356,6 +1690,11 @@ section MushroomMixup
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section HammerDrop
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1400,6 +1739,10 @@ section HammerDrop
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section GrabBag
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1430,6 +1773,13 @@ section GrabBag
 005049d9 00880c3f fc119623 ff2fffff 0ccb5408
 00404241 00808cff fcff97ff ff2cfe7f 0ccb5408
 005049d9 00880c3f fc119623 ff2fffff 0ccb540c
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00552048 00800cff fcffffff fffcf279 0ccb5408
+0c087009 00800cff fcffffff fffcf279 04cb540b
 section BobsledRun
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1478,6 +1828,11 @@ c8113038 00988cbf fc127fff fffff238 0ccb540e
 c8113038 00988cbf fc127fff fffff238 0803540e
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section BumperBalls
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1519,6 +1874,11 @@ section BumperBalls
 00553038 00888cbf fc127e24 fffff3f9 0803540e
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section TightropeTreachery
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1553,6 +1913,10 @@ section TightropeTreachery
 005049d9 00880cff fcff97ff ff2dfeff 0ccb540a
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section KnockBlockTower
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1593,6 +1957,12 @@ c8104dd9 00980c3f fc1197ff fffffe38 0ccb540a
 c8112230 00980c3f fcffffff fffe7c38 0800000e
 c8112230 00980c3f fcffffff fffe7c38 0800000a
 00552048 00800cff fcffffff fffcf279 0ccb5408
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
+0c087009 00808cff fcffffff fffcf279 04cb540b
+0c087009 00800cff fcffffff fffcf279 04cb540b
 section TipsyTourney
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1634,6 +2004,11 @@ section TipsyTourney
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00552049 00808cff fc147628 33ed92c9 0ccb540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section BombsAway
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1676,6 +2051,10 @@ section BombsAway
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+0c087009 00808c3f fcffffff fffcf279 0803540b
 section CraneGame
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1713,6 +2092,13 @@ section CraneGame
 00404241 00800ccf fcff97ff ff2dfeff 04cb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00800ccf fcff97ff ff2dfeff 0003540b
+00404241 00808ccf fcff97ff ff2cfe7f 0003540b
 section FlowerShower
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1754,6 +2140,9 @@ section FlowerShower
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section SlotCarDerby
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1792,6 +2181,12 @@ section SlotCarDerby
 005041c9 00880cff fcff97ff ff2dfeff 0ccb5408
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
+0c087009 00800cff fcffffff fffcf279 04cb540b
 section SlotCarDerby2
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1831,6 +2226,11 @@ section SlotCarDerby2
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section SlotCarDerby3
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1870,6 +2270,11 @@ section SlotCarDerby3
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section MarioBandstand
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1915,6 +2320,11 @@ section MarioBandstand
 00504a51 00880c3f fc119623 ff2fffff 0ccb5408
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section DesertDash
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -1969,6 +2379,12 @@ c8104a51 00980c3f fc1197ff fffffe38 0ccb540c
 00000000 00080cff fcffffff fffe793c 08000000
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+0c084001 00808c3f fcffffff fffcf279 0803540b
 section ShyGuySays
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2013,6 +2429,11 @@ section ShyGuySays
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section LimboDance
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2057,6 +2478,10 @@ c8104dd9 00980c3f fc1197ff fffffe38 0ccb5408
 c81049d9 00980c3f fc1197ff fffffe38 0ccb540c
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section Minigame2A
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2100,6 +2525,11 @@ section Minigame2A
 005049d9 00888cff fc127624 ffef93c9 0ccb5408
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section CastAways
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2142,6 +2572,11 @@ section CastAways
 005049d9 00880cff fcff97ff ff2dfeff 0ccb540a
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section KeyPaWay
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2182,6 +2617,13 @@ section KeyPaWay
 00504a51 00880c3f fc119623 ff2fffff 0ccb540a
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00552230 00888c3f fc127e24 fffff3f9 0ccb540c
+00504241 00880c3f fc119623 ff2fffff 099b1008
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section RunningOfTheBulb
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2224,6 +2666,9 @@ section RunningOfTheBulb
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section HotRopeJump
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2265,6 +2710,12 @@ section HotRopeJump
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00808cff fcffffff fffcf279 04cb540b
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00800ccf fcff97ff ff2dfeff 0003540b
+00404241 00808ccf fcff97ff ff2cfe7f 0003540b
 section HandcarHavoc
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2312,6 +2763,11 @@ c8104a51 00980c3f fc1197ff fffffe38 0ccb540a
 00000000 00080cff fcffffff fffe793c 08000000
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section DeepSeaDivers
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2347,6 +2803,10 @@ section DeepSeaDivers
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00404241 00008cff fcff97ff ff2cfe7f 0ccb5400
 0c087009 00008cff fcffffff fffcf279 0ccb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section PiranhasPursuit
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2393,6 +2853,11 @@ section PiranhasPursuit
 0c087009 00008cff fcffffff fffcf279 0ccb540b
 00404241 00000cff fcffffff fffdf2f9 0ccb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+0c087009 00800cff fcffffff fffcf279 04cb540b
 section TugOWar
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2434,6 +2899,11 @@ section TugOWar
 00553078 00888cff fcffffff fffcf279 0ccb5408
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section PaddleBattle
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2477,6 +2947,11 @@ c81049d9 00988c3f fc1277ff ffff9238 0bba440c
 c8104a51 00980c3f fc1197ff fffffe38 0ccb540e
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00404241 00008cff fcff97ff ff2cfe7f 04cb540b
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
 section BumperBallMaze
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2516,6 +2991,11 @@ section BumperBallMaze
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section BumperBallMaze2
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2555,6 +3035,11 @@ section BumperBallMaze2
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section BumperBallMaze3
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553038 00888cbf fc127e24 fffff3f9 088a000c
@@ -2593,6 +3078,11 @@ section BumperBallMaze3
 00404241 00008cff fcff97ff ff2cfe7f 04cb540b
 00552048 00800cff fcffffff fffcf279 0ccb5408
 0c087009 00800cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c084001 00808cff fcffffff fffcf279 0803540b
+0c087009 00808cff fcffffff fffcf279 0003540b
+0c084001 00808cff fcffffff fffcf279 0003540b
+00404241 00008cff fcff97ff ff2cfe7f 0803540b
 section MinigameHouse
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00552078 00888c3f fc127e24 fffff3f9 0ccb540c
@@ -2617,6 +3107,8 @@ section MushroomShop
 005049d9 00880c3f fc119623 ff2fffff 0ccb540c
 005049d9 00888c3f fc127624 ffef93c9 0ccb540c
 0c087009 00808cff fcffffff fffcf279 04cb540b
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+0c087009 00808cff fcffffff fffcf279 0003540b
 section MushroomBank
 0c087009 00808cff fcffffff fffcf279 0ccb540b
 00553078 00888c3f fc127e24 fffff3f9 0803540c
@@ -2677,3 +3169,8 @@ section MinigameIsland
 005049d9 00880c3f fc121624 ff2fffff 0ccb540e
 0f0a4000 00800cff fcffffff fffdf6fb 08000008
 005041c9 00880cbf fcffffff fffe773b 0800000c
+# Recorded by tools/record_shaders.sh --add at main 1118b42, after lib/mario-party-engine's unpair_tile (strips clamped with a mask of 1024, sampled with no native sampler).
+00443049 00008cff fcffffff fffcf279 0003540b
+004041c9 00008cff fcff97ff ff2cfe7f 0003540b
+0c087009 00008cff fcffffff fffcf279 0803540b
+0c084001 00008cff fcffffff fffcf279 04cb540b
