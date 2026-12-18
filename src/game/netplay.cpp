@@ -239,11 +239,13 @@ void marioparty::init_netplay() {
     };
 }
 
+extern "C" void mp1_note_lists(uint8_t* rdram);
+
 // void mp1_netplay_frame(u32 overlay): once a frame from patches/netplay.c's func_80013E84, just before the flush,
-// with the overlay playing.
+// with the overlay playing: the overlay to the log, and the drawing lists' places (below).
 extern "C" void mp1_netplay_frame(uint8_t* rdram, recomp_context* ctx) {
-    (void)rdram;
     log_overlay(uint32_t(ctx->r4));
+    mp1_note_lists(rdram);
 }
 
 #else  // __EMSCRIPTEN__: no online play.
@@ -268,31 +270,34 @@ extern "C" void mp_play_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
 
 #endif
 
-// The drawing lists' places as their scene closes, and a new block's bytes there set to 0 online.
+// The drawing lists' places, and a new block's bytes there set to 0 online.
 //
 // A scene's drawing lists (func_8002B4C0's, D_800F3720: D_800F37DA lists of D_800F50BA commands) hold the sprites'
-// rectangles as each PC's own window shape puts them, and outlive the scene: the graphics system frees its blocks as
-// it closes (func_80023974), and the next scene's blocks are allocated over them. While free they are noise (above,
-// free_blocks); a new owner that leaves some of it unwritten keeps it in use, where the desync checker compares it, and
-// two PCs with windows of different shapes parted there on a test of three until a repair copied it over (3.5 KB, then
-// 256 bytes). So the lists' places are noted as the scene closes (us.toml's hook at func_80023974's start), and online
-// patches/perm_heap.c's HuMemDirectMalloc has those bytes of a new block set to 0, on every PC alike. Only those: set
-// to 0 whole, a new block hung the Adventure Mode setup (overlay 0x6A) before Toad's first words, the game reading
-// what an earlier owner left in a block it then had.
+// rectangles as each PC's own window shape puts them, and outlive the scene: their blocks are freed as it ends, by the
+// graphics system's close (func_80023974), its freeing a few frames on (func_800237BC), or the heap started over
+// (MakePermHeap), and the next scene's blocks are allocated over them. While free they are noise (above, free_blocks);
+// a new owner that leaves some of it unwritten keeps it in use, where the desync checker compares it, and two PCs with
+// windows of different shapes parted there on a test of three as a board began, until a repair copied it over. So the
+// lists' places are noted each frame (mp1_netplay_frame), and online patches/perm_heap.c's HuMemDirectMalloc has those
+// bytes of a new block set to 0, on every PC alike. Only those: set to 0 whole, a new block hung the Adventure Mode
+// setup (overlay 0x6A) before Toad's first words, the game reading what an earlier owner left in a block it then had.
 namespace {
     // The places, as [start, end) addresses: what no block has had since. The game's thread alone uses them.
     std::vector<std::pair<uint32_t, uint32_t>> stale_lists;
     constexpr size_t STALE_MAX = 256;
 }
 
-// From us.toml's hook at func_80023974's start, before the graphics system frees its blocks: the lists' places.
-extern "C" void mp1_lists_closing(uint8_t* rdram) {
+// Once a frame (mp1_netplay_frame): the lists' places, each noted once. A list still in use is inside its block, where
+// no new block goes; once the block is freed, a new one over it has those bytes set to 0.
+extern "C" void mp1_note_lists(uint8_t* rdram) {
     uint32_t count = MEM_B(0, (int32_t)0x800F37DA);
     uint32_t size = 8u * (uint16_t)MEM_H(0, (int32_t)0x800F50BA);
     for (uint32_t i = 0; i < count && i < 8 && size != 0; i++) {
         uint32_t list = (uint32_t)MEM_W(4 * i, (int32_t)0x800F3720);
-        if (list >= 0x80000000u && list + size > list) {
-            stale_lists.emplace_back(list, list + size);
+        std::pair<uint32_t, uint32_t> place{list, list + size};
+        if (list >= 0x80000000u && list + size > list &&
+            std::find(stale_lists.begin(), stale_lists.end(), place) == stale_lists.end()) {
+            stale_lists.push_back(place);
         }
     }
     if (stale_lists.size() > STALE_MAX) {
@@ -301,7 +306,7 @@ extern "C" void mp1_lists_closing(uint8_t* rdram) {
 }
 
 // void mp1_new_block(void* data, u32 size): from patches/perm_heap.c's HuMemDirectMalloc online, for a new block's
-// data: the bytes of it where a closed scene's drawing lists were, set to 0; those places are the block's now.
+// data: the bytes of it where an earlier scene's drawing lists were, set to 0; those places are the block's now.
 extern "C" void mp1_new_block(uint8_t* rdram, recomp_context* ctx) {
     uint32_t start = (uint32_t)ctx->r4;
     uint32_t end = start + (uint32_t)ctx->r5;

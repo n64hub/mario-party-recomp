@@ -18,7 +18,7 @@
 // merges it only with its neighbours in that ring, and Realloc (func_8003B6E4) shrinks it in place or moves it to the
 // permanent heap. The heap is set up on its first use, so a game that never fills the permanent heap never touches it.
 //
-// Online (patches/netplay.c sets prc_zero_dead_stack for a match) the bytes of a new block where a closed scene's
+// Online (patches/netplay.c sets prc_zero_dead_stack for a match) the bytes of a new block where an earlier scene's
 // drawing lists were are set to 0 before the game has it, on every PC alike (src/game/netplay.cpp's mp1_new_block
 // says why, and why only those).
 
