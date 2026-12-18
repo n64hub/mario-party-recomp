@@ -29,3 +29,6 @@ recomp_hud_scene_centre = 0x8F00005C;
 mp_netplay_flush = 0x8F000060;
 mp_play_aspect_ratio = 0x8F000064;
 mp1_netplay_frame = 0x8F000068;
+mp1_facts_here = 0x8F00006C;
+mp1_facts_agreed = 0x8F000070;
+mp1_song_state = 0x8F000074;

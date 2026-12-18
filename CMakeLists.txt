@@ -286,6 +286,7 @@ target_sources(MarioPartyRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/tug_o_war_sun.cpp
     ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
     ${CMAKE_SOURCE_DIR}/src/game/netplay.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/frame_facts.cpp
 )
 # Online play (lib/mario-party-engine/docs/netplay.md): the engine's netplay, on the desktop (the web build has
 # src/game/netplay.cpp's stubs).

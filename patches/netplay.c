@@ -18,12 +18,17 @@
 //
 // After MP3's (patches/netplay.c, from drwienerful's online play for that game, GPL-3.0). emmabyte's online play for
 // this game (#260) found the pad flush as the place to hook, and the ring and its counts.
+//
+// The frame's facts (src/game/frame_facts.cpp) go to the engine with the readings, and every PC's come back with them.
 
 #include "patches.h"
 
 // The engine's native (engine_native.h) and this game's (src/game/netplay.cpp), syms.ld.
 u32 mp_netplay_flush(u32* io);
 void mp1_netplay_frame(u32 overlay);
+// src/game/frame_facts.cpp's: this PC's facts (what the game reads from the sound thread), and the frame's to read.
+u32 mp1_facts_here(void);
+void mp1_facts_agreed(u32 facts);
 // patches/process.c (the engine's): a process about to sleep zeroes its stack below its stack pointer.
 extern u32 prc_zero_dead_stack;
 
@@ -166,7 +171,7 @@ RECOMP_PATCH s16 func_80013E84(void) {
     s32 p;
 
     taken = look_at_local_readings(io);
-    io[IO_FACTS] = 0;
+    io[IO_FACTS] = mp1_facts_here();
     mp1_netplay_frame((u32)D_800F09F4);
     if (mp_netplay_flush(io) != 0) {
         prc_zero_dead_stack = 1;
@@ -174,6 +179,8 @@ RECOMP_PATCH s16 func_80013E84(void) {
         D_800F3778 = match_controllers(io);
         most = READS;
     }
+    // Online every PC's facts, joined; offline this PC's.
+    mp1_facts_agreed(io[IO_FACTS]);
 
     // The game's from here, but online it stops after READS readings (newer ones wait in the ring for the next frame,
     // where they are this PC's).
