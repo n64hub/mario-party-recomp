@@ -33,3 +33,4 @@ mp1_facts_here = 0x8F00006C;
 mp1_facts_agreed = 0x8F000070;
 mp1_song_state = 0x8F000074;
 mp1_new_block = 0x8F000078;
+mp1_player_state = 0x8F00007C;

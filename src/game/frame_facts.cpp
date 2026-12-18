@@ -28,6 +28,15 @@
 // func_8000C64C still asks the flag itself whether to start the song now or leave that to the sound thread once it has
 // loaded: what it writes is the sound's own (noise, src/game/netplay.cpp), and either way the song plays.
 //
+// The sound effects' players are read the same way. func_800115C8 asks whether player i plays (a word the sound
+// thread clears as the sound ends): the sound fade module (func_800607E8's, from 0x800608EC) ends a fade on the frame
+// it reads 0 there, and Minigame House, Mushroom Bank and Options House wait for a jingle to end with it. So in a test
+// of four PCs the fade's volume parted on the minigame instructions screen, one PC ending it two frames after the
+// others. Each player that plays is a fact (player_plays), and patches/frame_facts.c's func_800115C8 answers "plays"
+// while any PC's does. A player the facts say nothing of reads as here: only the game's thread starts one (it sets the
+// player's 0x1000, "start", which the sound thread clears as the sound plays), so one that plays here and in no PC's
+// facts was started since, on every PC. Left: a sound that starts and ends within the input delay.
+//
 // Everything a player hears stays as it was: the game hears of a song's end a frame or an input delay later at most.
 
 #include <cstdint>
@@ -39,6 +48,9 @@ namespace {
 constexpr uint32_t SONG_STATE = 0x800CDAEC;  // D_800CDAEC
 constexpr uint32_t SONG_FLAGS = 0x800CDAF0;  // D_800CDAF0: 1 loading (the sound thread clears it)
 constexpr uint32_t SOUNDS_PLAYING = 0x800CEAA0;  // D_800CEAA0
+constexpr uint32_t PLAYERS = 0x800CEA94;  // D_800CEA94: the sound effects' players, 0x2C bytes each
+constexpr uint32_t SOUND_FLAGS = 0x800CEAA4;  // D_800CEAA4
+constexpr uint32_t PLAYER_COUNT = 13;  // the fade module's, and the facts' bits left
 
 // The facts' bits: for each of the 4 song commands (count & 3), "not after it yet", "playing", "stopping" and
 // "loading"; then "sound effects play".
@@ -47,6 +59,7 @@ constexpr uint32_t playing(uint32_t k) { return 2u << (k * 4); }
 constexpr uint32_t stopping(uint32_t k) { return 4u << (k * 4); }
 constexpr uint32_t loading(uint32_t k) { return 8u << (k * 4); }
 constexpr uint32_t SOUNDS = 1u << 16;
+constexpr uint32_t player_plays(uint32_t i) { return 1u << (17 + i); }
 
 // The game's song commands so far, the state and the loading flag the latest one set, and the frame's facts. All
 // game-thread state, the same on every PC that plays the same frames.
@@ -63,6 +76,24 @@ bool song_loading() {
         return commanded_loading;
     }
     return (facts & loading(k)) != 0;
+}
+
+// What func_800115C8 reads for player i here: 0x100 while the sound is paused, 0x200 while it is to start, else the
+// player's state (0 once it ends).
+int32_t player_here(uint8_t* rdram, uint32_t i) {
+    uint32_t players = uint32_t(MEM_W(0, (int32_t)PLAYERS));
+    if (players == 0) {
+        return 0;
+    }
+    int32_t entry = int32_t(players + i * 0x2C);
+    int32_t state = MEM_W(0x0C, entry);
+    if ((MEM_W(0, (int32_t)SOUND_FLAGS) & 1) && state != 0) {
+        return 0x100;
+    }
+    if (MEM_W(0x08, entry) & 0x1000) {
+        return 0x200;
+    }
+    return state;
 }
 
 }  // namespace
@@ -108,6 +139,17 @@ extern "C" uint32_t mp1_sounds_view() {
     return (facts & SOUNDS) != 0 ? 1 : 0;
 }
 
+// s32 mp1_player_state(s16 player): for patches/frame_facts.c's func_800115C8, whether a sound effects' player plays:
+// as here, and at least 1 while any PC's facts say it plays.
+extern "C" void mp1_player_state(uint8_t* rdram, recomp_context* ctx) {
+    uint32_t i = uint32_t(int16_t(ctx->r4));
+    int32_t here = player_here(rdram, i);
+    if (i < PLAYER_COUNT && (facts & player_plays(i)) && here == 0) {
+        here = 1;
+    }
+    ctx->r2 = (gpr)here;
+}
+
 // u32 mp1_facts_here(void): this PC's facts now, from patches/netplay.c's func_80013E84 at the frame's start.
 extern "C" void mp1_facts_here(uint8_t* rdram, recomp_context* ctx) {
     uint32_t k = commands & 3;
@@ -128,6 +170,11 @@ extern "C" void mp1_facts_here(uint8_t* rdram, recomp_context* ctx) {
     }
     if (MEM_W(0, (int32_t)SOUNDS_PLAYING) != 0) {
         out |= SOUNDS;
+    }
+    for (uint32_t i = 0; i < PLAYER_COUNT; i++) {
+        if (player_here(rdram, i) != 0) {
+            out |= player_plays(i);
+        }
     }
     ctx->r2 = (gpr)(int32_t)out;
 }
