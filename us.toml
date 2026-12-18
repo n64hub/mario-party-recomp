@@ -1621,6 +1621,13 @@ func = "func_800FD1D8_StaffScene"
 before_vram = 0x800FD200
 text = "{ void game_cpu_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_cpu_count(rdram, &c); ctx->r2 = c.r2; }"
 
+# The drawing lists' places as the graphics system closes a scene, before it frees its blocks (src/game/netplay.cpp's
+# mp1_lists_closing: online, a new block's bytes there are set to 0).
+[[patches.hook]]
+func = "func_80023974"
+before_vram = 0x80023974
+text = "{ void mp1_lists_closing(uint8_t*); mp1_lists_closing(rdram); }"
+
 # The song's state as the game sets it (func_8000BEEC asks for a song: 1, loading; func_8000C64C starts a paused one
 # again: 1; func_8000C1B8 stops it: 2, or only clears the flags if it wasn't playing), and as the game reads it, just
 # after it loads it: one game frame's, every PC's joined online, in place of what the sound thread has made it by then

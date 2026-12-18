@@ -14,6 +14,7 @@
 // The ranges and the dynamic noise are emmabyte's findings from her online play for this game (#260: its
 // src/netplay/mario_party.cpp, found by diffing a recording's memory against its replay), with her reasons.
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -266,3 +267,65 @@ extern "C" void mp_play_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
 }
 
 #endif
+
+// The drawing lists' places as their scene closes, and a new block's bytes there set to 0 online.
+//
+// A scene's drawing lists (func_8002B4C0's, D_800F3720: D_800F37DA lists of D_800F50BA commands) hold the sprites'
+// rectangles as each PC's own window shape puts them, and outlive the scene: the graphics system frees its blocks as
+// it closes (func_80023974), and the next scene's blocks are allocated over them. While free they are noise (above,
+// free_blocks); a new owner that leaves some of it unwritten keeps it in use, where the desync checker compares it, and
+// two PCs with windows of different shapes parted there on a test of three until a repair copied it over (3.5 KB, then
+// 256 bytes). So the lists' places are noted as the scene closes (us.toml's hook at func_80023974's start), and online
+// patches/perm_heap.c's HuMemDirectMalloc has those bytes of a new block set to 0, on every PC alike. Only those: set
+// to 0 whole, a new block hung the Adventure Mode setup (overlay 0x6A) before Toad's first words, the game reading
+// what an earlier owner left in a block it then had.
+namespace {
+    // The places, as [start, end) addresses: what no block has had since. The game's thread alone uses them.
+    std::vector<std::pair<uint32_t, uint32_t>> stale_lists;
+    constexpr size_t STALE_MAX = 256;
+}
+
+// From us.toml's hook at func_80023974's start, before the graphics system frees its blocks: the lists' places.
+extern "C" void mp1_lists_closing(uint8_t* rdram) {
+    uint32_t count = MEM_B(0, (int32_t)0x800F37DA);
+    uint32_t size = 8u * (uint16_t)MEM_H(0, (int32_t)0x800F50BA);
+    for (uint32_t i = 0; i < count && i < 8 && size != 0; i++) {
+        uint32_t list = (uint32_t)MEM_W(4 * i, (int32_t)0x800F3720);
+        if (list >= 0x80000000u && list + size > list) {
+            stale_lists.emplace_back(list, list + size);
+        }
+    }
+    if (stale_lists.size() > STALE_MAX) {
+        stale_lists.erase(stale_lists.begin(), stale_lists.end() - STALE_MAX);
+    }
+}
+
+// void mp1_new_block(void* data, u32 size): from patches/perm_heap.c's HuMemDirectMalloc online, for a new block's
+// data: the bytes of it where a closed scene's drawing lists were, set to 0; those places are the block's now.
+extern "C" void mp1_new_block(uint8_t* rdram, recomp_context* ctx) {
+    uint32_t start = (uint32_t)ctx->r4;
+    uint32_t end = start + (uint32_t)ctx->r5;
+    if (end <= start) {
+        return;
+    }
+    std::vector<std::pair<uint32_t, uint32_t>> left;
+    for (auto [s, e] : stale_lists) {
+        uint32_t a = std::max(s, start), b = std::min(e, end);
+        if (a >= b) {
+            left.emplace_back(s, e);
+            continue;
+        }
+        // Whole words (the lists' commands are 8 bytes, a block's data 16-byte aligned): RDRAM is kept word-swapped.
+        uint32_t wa = (a + 3) & ~3u, wb = b & ~3u;
+        if (wb > wa) {
+            std::memset(rdram + (wa - 0x80000000u), 0, wb - wa);
+        }
+        if (s < a) {
+            left.emplace_back(s, a);
+        }
+        if (b < e) {
+            left.emplace_back(b, e);
+        }
+    }
+    stale_lists.swap(left);
+}
