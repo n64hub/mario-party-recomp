@@ -71,6 +71,11 @@ std::vector<NoiseRange> noise_list() {
         noise(0x800ed398, 0x800ed3e0, -1, "the swap chain's task data and queues"),
         noise(0x800ed538, 0x800ed550, -1, "a message queue the refresh fills"),
         noise(0x800f3370, 0x800f3388, -1, "a message queue the refresh fills"),
+        noise(0x800d6af0, 0x800d6af4, -1,
+              "D_800D6AF0's waiting thread: whether the board picture's read thread (0x65) is blocked on it yet, its "
+              "own timing (patches/background.c has the game wait for every tile, so what it reads is the same)"),
+        noise(0x800d7f20, 0x800d7f24, -1,
+              "D_800D7F20's waiting thread: whether the board picture's decompress thread (0x64) is blocked on it yet"),
         noise(0x800ee960, 0x800ee978, -1,
               "D_800EE960, the SI manager's queue of SI events: where its ring stands moves with each PC's controller "
               "reads, in real time"),
