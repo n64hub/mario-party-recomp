@@ -289,13 +289,17 @@ namespace {
 
 // Once a frame (mp1_netplay_frame): the lists' places, each noted once. A list still in use is inside its block, where
 // no new block goes; once the block is freed, a new one over it has those bytes set to 0.
+// (Read as drawing_lists reads: MEM_W(4 * i, (int32_t)addr) adds as unsigned, and so reads 4 GB past RDRAM.)
 extern "C" void mp1_note_lists(uint8_t* rdram) {
-    uint32_t count = MEM_B(0, (int32_t)0x800F37DA);
-    uint32_t size = 8u * (uint16_t)MEM_H(0, (int32_t)0x800F50BA);
+    uint32_t count = rdram[(0x800F37DAu ^ 3) - 0x80000000u];
+    uint16_t commands;
+    std::memcpy(&commands, rdram + ((0x800F50BAu ^ 2) - 0x80000000u), 2);
+    uint32_t size = 8u * commands;
     for (uint32_t i = 0; i < count && i < 8 && size != 0; i++) {
-        uint32_t list = (uint32_t)MEM_W(4 * i, (int32_t)0x800F3720);
+        uint32_t list;
+        std::memcpy(&list, rdram + (0x800F3720u + 4 * i - 0x80000000u), 4);
         std::pair<uint32_t, uint32_t> place{list, list + size};
-        if (list >= 0x80000000u && list + size > list &&
+        if (list >= 0x80000000u && list < 0x80800000u && 0x80800000u - list >= size &&
             std::find(stale_lists.begin(), stale_lists.end(), place) == stale_lists.end()) {
             stale_lists.push_back(place);
         }
