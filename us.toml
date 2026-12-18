@@ -1431,15 +1431,17 @@ before_vram = 0x800F87D0
 text = "{ void mp_hud_zoomed_picture_end(uint8_t*, gpr); mp_hud_zoomed_picture_end(rdram, (gpr)(int32_t)0x800F37DC); }"
 
 # Results Screen (0x7C): scale character row slide-out and slide-in amplitude by aspect ratio so rows clear widescreen edges (#381).
+# The rows' places are the game's memory, so by the shape the game plays by (patches/determinism.c's play_aspect_ratio):
+# by each window's own, two PCs in a match placed the rows apart while they slid.
 [[patches.hook]]
 func = "func_800F90A4_UnknownResultsScreen"
 before_vram = 0x800F91DC
-text = "{ void mp_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
+text = "{ void mp_play_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_play_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
 
 [[patches.hook]]
 func = "func_800F90A4_UnknownResultsScreen"
 before_vram = 0x800F980C
-text = "{ void mp_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
+text = "{ void mp_play_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_play_aspect_ratio(rdram, &c); ctx->f0.fl *= c.f0.fl * 0.75f; }"
 
 [[patches.hook]]
 func = "func_800F90A4_UnknownResultsScreen"
@@ -1459,6 +1461,7 @@ before_vram = 0x800F7E50
 text = "{ void widescreen_shop_label_right(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_shop_label_right(rdram, &c); if (c.f0.fl > 320.0f) { ctx->f20.fl = c.f0.fl; ctx->f22.fl = (c.f0.fl - 180.0f) / 10.0f; } }"
 
 # Face Lift (0x0E): keep the winning camera in CAMERA_VIEW_SPLIT until the 20-frame lerp actually starts, and scale its starting vtrans.x around 640 to match the widened quadrant, capped at the 2.6:1 Face Lift is drawn at (#375).
+# The camera is the game's memory, so it widens by the shape the game plays by (play_aspect_ratio), not the window's.
 [[patches.hook]]
 func = "func_800F6DBC_FaceLift"
 before_vram = 0x800F720C
@@ -1467,7 +1470,7 @@ text = "{ if ((MEM_BU(0x4E, ctx->r19) < 0x14) && ((MEM_W(0x10, ctx->r19) & 1) ==
 [[patches.hook]]
 func = "func_800F6DBC_FaceLift"
 before_vram = 0x800F72E0
-text = "{ extern float mp_picture_widening(); float end_x; uint32_t u = MEM_W(0, (gpr)(int32_t)0x800FC444); __builtin_memcpy(&end_x, &u, 4); float w = mp_picture_widening(); if (w > 2.6f / (4.0f / 3.0f)) w = 2.6f / (4.0f / 3.0f); ctx->f2.fl = end_x + (ctx->f2.fl - end_x) * w; }"
+text = "{ void mp_play_aspect_ratio(uint8_t*, recomp_context*); recomp_context c = *ctx; mp_play_aspect_ratio(rdram, &c); float end_x; uint32_t u = MEM_W(0, (gpr)(int32_t)0x800FC444); __builtin_memcpy(&end_x, &u, 4); float w = c.f0.fl / (4.0f / 3.0f); if (w < 1.0f) w = 1.0f; if (w > 2.6f / (4.0f / 3.0f)) w = 2.6f / (4.0f / 3.0f); ctx->f2.fl = end_x + (ctx->f2.fl - end_x) * w; }"
 
 # The board ending's stage, five opaque sprites over the board's map, zoomed as the map is (patches/party_ending.c):
 # the game shows them with the address of the group's index (an s32, its s16 at +2) in a0, and frees them with it.
@@ -1620,3 +1623,135 @@ text = "{ void game_cpu_count(uint8_t*, recomp_context*); recomp_context c = *ct
 func = "func_800FD1D8_StaffScene"
 before_vram = 0x800FD200
 text = "{ void game_cpu_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_cpu_count(rdram, &c); ctx->r2 = c.r2; }"
+
+# The song's state as the game sets it (func_8000BEEC asks for a song: 1, loading; func_8000C64C starts a paused one
+# again: 1; func_8000C1B8 stops it: 2, or only clears the flags if it wasn't playing), and as the game reads it, just
+# after it loads it: one game frame's, every PC's joined online, in place of what the sound thread has made it by then
+# (src/game/frame_facts.cpp; func_8000C144's is patches/frame_facts.c).
+[[patches.hook]]
+func = "func_8000BEEC"
+before_vram = 0x8000C100
+text = "{ void mp1_song_set(uint32_t, uint32_t); mp1_song_set((uint32_t)ctx->r2, 1); }"
+
+[[patches.hook]]
+func = "func_8000C64C"
+before_vram = 0x8000C67C
+text = "{ void mp1_song_set(uint32_t, uint32_t); mp1_song_set(1, 0); }"
+
+[[patches.hook]]
+func = "func_8000C1B8"
+before_vram = 0x8000C1E8
+text = "{ void mp1_song_flags_cleared(void); if ((int32_t)ctx->r2 != 1) mp1_song_flags_cleared(); }"
+
+[[patches.hook]]
+func = "func_8000C1B8"
+before_vram = 0x8000C230
+text = "{ void mp1_song_set(uint32_t, uint32_t); mp1_song_set((uint32_t)ctx->r2, 0); }"
+
+# omMain's wait for the sound before a scene change: the song's state, then whether sound effects play.
+[[patches.hook]]
+func = "func_8000B198"
+before_vram = 0x8000B1A8
+text = "{ uint32_t mp1_song_view(void); ctx->r2 = (gpr)(int32_t)mp1_song_view(); }"
+
+[[patches.hook]]
+func = "func_8000B198"
+before_vram = 0x8000B1B8
+text = "{ uint32_t mp1_sounds_view(void); ctx->r2 = (gpr)(int32_t)mp1_sounds_view(); }"
+
+# A fade, its step and the song's channels, each only while the song plays.
+[[patches.hook]]
+func = "func_8000C250"
+before_vram = 0x8000C258
+text = "{ uint32_t mp1_song_view(void); ctx->r3 = (gpr)(int32_t)mp1_song_view(); }"
+
+[[patches.hook]]
+func = "func_8000C2D4"
+before_vram = 0x8000C2DC
+text = "{ uint32_t mp1_song_view(void); ctx->r3 = (gpr)(int32_t)mp1_song_view(); }"
+
+[[patches.hook]]
+func = "func_8000C748"
+before_vram = 0x8000C780
+text = "{ uint32_t mp1_song_view(void); ctx->r3 = (gpr)(int32_t)mp1_song_view(); }"
+
+# Sound effects' players (src/game/frame_facts.cpp): the game is given a stand-in for the player a sound got, at the ends
+# of the two starts (func_80010ED4's sound in r18, func_80010C78's in r17), and its calls that take a player give the
+# real one to the stop and the setters at their starts (a stand-in whose sound has ended: the call does nothing).
+[[patches.hook]]
+func = "func_80010ED4"
+before_vram = 0x8001114C
+text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r18); }"
+
+[[patches.hook]]
+func = "func_80010C78"
+before_vram = 0x80010EBC
+text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r17); }"
+
+[[patches.hook]]
+func = "func_800117AC"
+before_vram = 0x800117AC
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 1)) return; }"
+
+[[patches.hook]]
+func = "func_800123DC"
+before_vram = 0x800123DC
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 0)) return; }"
+
+[[patches.hook]]
+func = "func_8001249C"
+before_vram = 0x8001249C
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 0)) return; }"
+
+[[patches.hook]]
+func = "func_80012574"
+before_vram = 0x80012574
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 0)) return; }"
+
+# The sound library's own starts and calls, with real players, go through as they are: the sound thread's sounds
+# (func_8000F844's chained start, func_8000F4E0's start, pan and volume) and a sound's chained players (the setters'
+# own func_800108C8, func_80010998 and func_80010A68, and func_80011D48's volume).
+[[patches.hook]]
+func = "func_8000F844"
+before_vram = 0x8000F9F0
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_8000F4E0"
+before_vram = 0x8000F698
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_8000F4E0"
+before_vram = 0x8000F6C4
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_8000F4E0"
+before_vram = 0x8000F6E4
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_8000F4E0"
+before_vram = 0x8000F6F0
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_800108C8"
+before_vram = 0x80010968
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_80010998"
+before_vram = 0x80010A38
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_80010A68"
+before_vram = 0x80010B08
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_80011D48"
+before_vram = 0x80011FF8
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"

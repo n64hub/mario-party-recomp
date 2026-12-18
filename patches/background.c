@@ -105,6 +105,7 @@ void func_8004A394(void);
 void func_8004A510(void);
 void func_8004A530(void);
 void func_8004A56C(void);
+void func_8007FAC0(void);
 u16 func_8004A814(s32 arg0, s32 arg1);
 u32 func_8004A844(u16 arg0);
 u8* func_8004A868(u16 arg0);
@@ -129,6 +130,11 @@ static unk20* slot(s32 i) {
 }
 
 RECOMP_PATCH void func_8004A41C(void) {
+    // @recomp The decompress thread fills the HVQ2 decoder's tables (src/7CD60.c's D_800E6F30 and D_800E7730) as it
+    // starts, before it waits for its first tile, so when they fill is when that thread first runs, which online was
+    // a frame or two later on one PC than on another. They are constants: filled here first, on the game's thread,
+    // they are the same on every PC at every frame, and the thread's own fill writes the same values over them.
+    func_8007FAC0();
     // @recomp Queues as long as there are slots.
     osCreateMesgQueue(&D_800D6AF0, read_messages, SLOTS);
     osCreateMesgQueue(&D_800D7F20, decompress_messages, SLOTS);

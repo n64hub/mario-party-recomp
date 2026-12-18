@@ -1586,18 +1586,19 @@ void widescreen_tower(omObjData* room, s32 slot) {
 }
 
 // The seas and fields of short_scenes that are widened in x as they are made, so that they reach a wide window's edges
-// (board_back_stage_widened, which moves the scene's widest out with them): a sea or a field with nothing standing at
-// its edges, which reads the same wider. A room's walls, a stage built for 4:3 and a painted backdrop keep their cap, and
+// (board_back_stage_widened_at, which moves the scene's widest out with them, for the shape the game plays by,
+// play_aspect_ratio, as the scale stays in the game's memory): a sea or a field with nothing standing at its edges,
+// which reads the same wider. A room's walls, a stage built for 4:3 and a painted backdrop keep their cap, and
 // so does Ground Pound's forest floor, whose texture showed smeared stretched that far, bare of the trees past the
 // middle, Flower Shower's field, whose rocky rim around the pond showed stretched with it, and Tightrope Treachery's sea,
 // which keeps its width whatever its object's or its model's scale. us.toml's hooks call these in each one's setup, once
 // the stage is made; the game never writes these scales again.
 static void widen_object(omObjData* object, f32 widest) {
-    object->scale.x *= board_back_stage_widened(widest);
+    object->scale.x *= board_back_stage_widened_at(widest, play_aspect_ratio());
 }
 
 static void widen_model(s16 model, f32 widest) {
-    D_800F2B7C[model].unk_3C *= board_back_stage_widened(widest);
+    D_800F2B7C[model].unk_3C *= board_back_stage_widened_at(widest, play_aspect_ratio());
 }
 
 // Hammer Drop's sea, a grid of 6x6 squares the game builds in code (func_800FA2E0_HammerDrop) from x -2400 to 2400.
