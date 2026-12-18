@@ -107,6 +107,9 @@ std::vector<NoiseRange> noise_list() {
               "patches/determinism.c)"),
         noise(0x800f37dc, 0x800f37e0, -1,
               "D_800F37DC, where the frame's drawing list has got to: further in a window wider than 4:3, only drawn"),
+        noise(0x800e4120, 0x800e4124, -1,
+              "D_800E4120, a slot in the frame's drawing list the sprites' pass keeps (func_8006677C) and only "
+              "writes into the list (func_80066B3C): further in a window wider than 4:3"),
         // The performance meter: clock readings nothing reads back.
         noise(0x800d89d0, 0x800d8cf8, -1, "the performance meter's times (osGetTime), queue and list (src/61B70.c)"),
     };
@@ -153,11 +156,11 @@ void drawing_lists(const Mem& m, std::vector<Range>& dynamic) {
     }
 }
 
-// The heaps' free blocks (HuMemDirectMalloc's at D_800D6030, MallocTemp's at D_800D6040: a ring of 0x10-byte headers,
-// the size with the header at 0, 0xA5 at 4, in use at 5, the next at 0xC): leftovers of what was there, some of it
-// written as real time passed (a process's dead stack, below where it slept). A new owner writes a block before use;
-// anything read unwritten would show once the block is in use again, where it is compared.
-void free_blocks(const Mem& m, std::vector<Range>& dynamic) {
+// The heaps' blocks (HuMemDirectMalloc's at D_800D6030, MallocTemp's at D_800D6040: a ring of 0x10-byte headers, the
+// size with the header at 0, 0xA5 at 4, in use at 5, two bytes nothing writes at 6, the next at 0xC), each header's
+// address to f, in each ring's order, until a ring closes or what is there is not a header.
+template <typename F>
+void heap_nodes(const Mem& m, F f) {
     for (uint32_t heap_at : {0x800D6030u, 0x800D6040u}) {
         uint32_t first = m.w(heap_at);
         uint32_t node = first;
@@ -166,15 +169,24 @@ void free_blocks(const Mem& m, std::vector<Range>& dynamic) {
             if (m.b(node + 4) != 0xA5 || size < 0x10 || !m.in(node, size)) {
                 break;  // not a block's header: this heap's walk ends
             }
-            if (m.b(node + 5) == 0 && size > 0x10) {
-                add(dynamic, node + 0x10, size - 0x10);
-            }
+            f(node, size);
             node = m.w(node + 0xC);
             if (node == first) {
                 break;
             }
         }
     }
+}
+
+// The heaps' free blocks: leftovers of what was there, some of it written as real time passed (a process's dead stack,
+// below where it slept). A new owner writes a block before use; anything read unwritten would show once the block is
+// in use again, where it is compared.
+void free_blocks(const Mem& m, std::vector<Range>& dynamic) {
+    heap_nodes(m, [&](uint32_t node, uint32_t size) {
+        if (m.b(node + 5) == 0 && size > 0x10) {
+            add(dynamic, node + 0x10, size - 0x10);
+        }
+    });
 }
 
 std::string value_text(const recomp::config::ConfigValueVariant& value) {
@@ -241,11 +253,28 @@ void marioparty::init_netplay() {
 
 extern "C" void mp1_note_lists(uint8_t* rdram);
 
+// The two bytes at 6 in each heap block's header, set to 0. The game writes a header's size, 0xA5, in use and links
+// (HuMemMemoryAlloc and Realloc, src/59E80.c, where they split a block) and never these, nor reads them: a header put
+// where an earlier scene's drawing lists were keeps two bytes of them, drawn for each PC's own window shape. In use,
+// that header is compared, and a test of four with a 4:3 window among wider ones parted there as a board began
+// (0x801A7344 and 0x801A8A74), until the repairs gave up. Set to 0 before every flush, they are the same on every PC.
+static void heap_header_gaps(uint8_t* rdram) {
+    Mem m{rdram};
+    heap_nodes(m, [&](uint32_t node, uint32_t) {
+        // The word at 4 is kept in the host's order, so the game's bytes 6 and 7 are its low half, first here.
+        std::memset(rdram + ((node + 4) - KSEG0), 0, 2);
+    });
+}
+
 // void mp1_netplay_frame(u32 overlay): once a frame from patches/netplay.c's func_80013E84, just before the flush,
-// with the overlay playing: the overlay to the log, and the drawing lists' places (below).
+// with the overlay playing: the overlay to the log, the drawing lists' places (below), and in a match the heap
+// headers' unwritten bytes set to 0 (above).
 extern "C" void mp1_netplay_frame(uint8_t* rdram, recomp_context* ctx) {
     log_overlay(uint32_t(ctx->r4));
     mp1_note_lists(rdram);
+    if (mp_netplay::session() != nullptr) {
+        heap_header_gaps(rdram);
+    }
 }
 
 #else  // __EMSCRIPTEN__: no online play.
