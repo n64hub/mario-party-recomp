@@ -1674,3 +1674,84 @@ text = "{ uint32_t mp1_song_view(void); ctx->r3 = (gpr)(int32_t)mp1_song_view();
 func = "func_8000C748"
 before_vram = 0x8000C780
 text = "{ uint32_t mp1_song_view(void); ctx->r3 = (gpr)(int32_t)mp1_song_view(); }"
+
+# Sound effects' players (src/game/frame_facts.cpp): the game is given a stand-in for the player a sound got, at the ends
+# of the two starts (func_80010ED4's sound in r18, func_80010C78's in r17), and its calls that take a player give the
+# real one to the stop and the setters at their starts (a stand-in whose sound has ended: the call does nothing).
+[[patches.hook]]
+func = "func_80010ED4"
+before_vram = 0x8001114C
+text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r18); }"
+
+[[patches.hook]]
+func = "func_80010C78"
+before_vram = 0x80010EBC
+text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r17); }"
+
+[[patches.hook]]
+func = "func_800117AC"
+before_vram = 0x800117AC
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 1)) return; }"
+
+[[patches.hook]]
+func = "func_800123DC"
+before_vram = 0x800123DC
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 0)) return; }"
+
+[[patches.hook]]
+func = "func_8001249C"
+before_vram = 0x8001249C
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 0)) return; }"
+
+[[patches.hook]]
+func = "func_80012574"
+before_vram = 0x80012574
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 0)) return; }"
+
+# The sound library's own starts and calls, with real players, go through as they are: the sound thread's sounds
+# (func_8000F844's chained start, func_8000F4E0's start, pan and volume) and a sound's chained players (the setters'
+# own func_800108C8, func_80010998 and func_80010A68, and func_80011D48's volume).
+[[patches.hook]]
+func = "func_8000F844"
+before_vram = 0x8000F9F0
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_8000F4E0"
+before_vram = 0x8000F698
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_8000F4E0"
+before_vram = 0x8000F6C4
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_8000F4E0"
+before_vram = 0x8000F6E4
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_8000F4E0"
+before_vram = 0x8000F6F0
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_800108C8"
+before_vram = 0x80010968
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_80010998"
+before_vram = 0x80010A38
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_80010A68"
+before_vram = 0x80010B08
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+[[patches.hook]]
+func = "func_80011D48"
+before_vram = 0x80011FF8
+text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"

@@ -280,7 +280,17 @@ extern "C" void mp1_netplay_frame(uint8_t* rdram, recomp_context* ctx) {
     }
 }
 
+// How many frames back the facts mp_netplay_flush just gave were taken (the engine's mp_netplay::facts_age, the same on
+// every PC; 0 out of a match), for src/game/frame_facts.cpp: what the game started since then the facts don't know of.
+extern "C" uint32_t mp1_facts_age() {
+    return mp_netplay::facts_age();
+}
+
 #else  // __EMSCRIPTEN__: no online play.
+
+extern "C" uint32_t mp1_facts_age() {
+    return 0;
+}
 
 void marioparty::init_netplay() {}
 
