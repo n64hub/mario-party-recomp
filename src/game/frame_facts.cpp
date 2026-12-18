@@ -14,11 +14,19 @@
 // own). The game's reads then answer from those (mp1_facts_agreed): the same on every PC. Offline the facts are this
 // PC's, from the frame's start.
 //
-// A song the game starts or stops sets the state itself, on the game's thread (func_8000C64C's 1, func_8000C1B8's 2),
-// and facts from before that are about the song before it. So each PC's facts tell the song's state along with which
-// of the game's song commands it is the state after (their count, by 4: a command the facts don't have yet shows as
-// one they say nothing about). Until every PC's facts are after the latest command, the game reads what that command
-// set; then the earliest of the states the PCs report (playing, then stopping, then stopped).
+// A song the game asks for, starts or stops sets the state itself, on the game's thread, and facts from before that
+// are about the song before it: func_8000BEEC asks for a song (the state 1, and the song's flag 1, "loading", which the
+// sound thread clears once the song's bank and sequence are in), func_8000C64C starts a paused one again and
+// func_8000C1B8 stops it (2) and clears the flags. So each PC's facts tell the song's state and whether it loads along
+// with which of the game's song commands they are after (their count, by 4: a command the facts don't have yet shows
+// as one they say nothing about). Until every PC's facts are after the latest command, the game reads what that
+// command set; then the earliest the PCs report (loading, playing, then stopping, then stopped). The loading flag was
+// the second way PCs parted on the title: a song that had loaded on one PC and not yet on another read "stopped" on
+// the first (func_8000C144 falls through to the state, which the facts still had from before it played) and "loading"
+// on the second, and only the first marked the music stopped.
+//
+// func_8000C64C still asks the flag itself whether to start the song now or leave that to the sound thread once it has
+// loaded: what it writes is the sound's own (noise, src/game/netplay.cpp), and either way the song plays.
 //
 // Everything a player hears stays as it was: the game hears of a song's end a frame or an input delay later at most.
 
@@ -29,28 +37,35 @@
 namespace {
 
 constexpr uint32_t SONG_STATE = 0x800CDAEC;  // D_800CDAEC
+constexpr uint32_t SONG_FLAGS = 0x800CDAF0;  // D_800CDAF0: 1 loading (the sound thread clears it)
 constexpr uint32_t SOUNDS_PLAYING = 0x800CEAA0;  // D_800CEAA0
 
-// The facts' bits: for each of the 4 song commands (count & 3), "not after it yet", "playing" and "stopping"; then
-// "sound effects play".
-constexpr uint32_t not_yet(uint32_t k) { return 1u << (k * 3); }
-constexpr uint32_t playing(uint32_t k) { return 2u << (k * 3); }
-constexpr uint32_t stopping(uint32_t k) { return 4u << (k * 3); }
-constexpr uint32_t SOUNDS = 1u << 12;
+// The facts' bits: for each of the 4 song commands (count & 3), "not after it yet", "playing", "stopping" and
+// "loading"; then "sound effects play".
+constexpr uint32_t not_yet(uint32_t k) { return 1u << (k * 4); }
+constexpr uint32_t playing(uint32_t k) { return 2u << (k * 4); }
+constexpr uint32_t stopping(uint32_t k) { return 4u << (k * 4); }
+constexpr uint32_t loading(uint32_t k) { return 8u << (k * 4); }
+constexpr uint32_t SOUNDS = 1u << 16;
 
-// The game's song commands so far, the state the latest one set, and the frame's facts. All game-thread state, the
-// same on every PC that plays the same frames.
+// The game's song commands so far, the state and the loading flag the latest one set, and the frame's facts. All
+// game-thread state, the same on every PC that plays the same frames.
 uint32_t commands = 0;
 uint32_t commanded = 0;
+bool commanded_loading = false;
 uint32_t facts = 0;
 
-}  // namespace
-
-// From us.toml's hooks on func_8000C64C and func_8000C1B8, as they set the song's state (to `state`).
-extern "C" void mp1_song_set(uint32_t state) {
-    commands++;
-    commanded = state;
+// Whether the song loads, as the game reads it: what the latest command set until every PC's facts are after it, then
+// whether any PC's song loads.
+bool song_loading() {
+    uint32_t k = commands & 3;
+    if (facts & not_yet(k)) {
+        return commanded_loading;
+    }
+    return (facts & loading(k)) != 0;
 }
+
+}  // namespace
 
 // The song's state as the game reads it: what the latest command set until every PC's facts are after it, then the
 // earliest the PCs report.
@@ -68,10 +83,24 @@ extern "C" uint32_t mp1_song_view() {
     return 0;
 }
 
-// u32 mp1_song_state(void): the same, for patches/frame_facts.c's func_8000C144.
+// From us.toml's hooks, as the game's song commands set the song's state (to `state`) and its loading flag.
+extern "C" void mp1_song_set(uint32_t state, uint32_t load) {
+    commands++;
+    commanded = state;
+    commanded_loading = load != 0;
+}
+
+// From us.toml's hook on func_8000C1B8 as it clears the flags without stopping the song (it wasn't playing): the
+// state stays what the game read.
+extern "C" void mp1_song_flags_cleared() {
+    mp1_song_set(mp1_song_view(), 0);
+}
+
+// u32 mp1_song_state(void): for patches/frame_facts.c's func_8000C144, past the game's own flag 2: 0x200 while the
+// song loads, as the game's, else its state.
 extern "C" void mp1_song_state(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    ctx->r2 = (gpr)(int32_t)mp1_song_view();
+    ctx->r2 = (gpr)(int32_t)(song_loading() ? 0x200 : mp1_song_view());
 }
 
 // Whether sound effects play, as the game reads it (func_8000B198 asks only whether any do).
@@ -93,6 +122,9 @@ extern "C" void mp1_facts_here(uint8_t* rdram, recomp_context* ctx) {
         out |= playing(k);
     } else if (song == 2) {
         out |= stopping(k);
+    }
+    if (MEM_W(0, (int32_t)SONG_FLAGS) & 1) {
+        out |= loading(k);
     }
     if (MEM_W(0, (int32_t)SOUNDS_PLAYING) != 0) {
         out |= SOUNDS;

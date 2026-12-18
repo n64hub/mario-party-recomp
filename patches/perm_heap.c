@@ -17,10 +17,19 @@
 // A block from here is a HeapNode as the game's are, in a ring of its own: HuMemMemoryFree, which needs no heap,
 // merges it only with its neighbours in that ring, and Realloc (func_8003B6E4) shrinks it in place or moves it to the
 // permanent heap. The heap is set up on its first use, so a game that never fills the permanent heap never touches it.
+//
+// Online (patches/netplay.c sets prc_zero_dead_stack for a match) a new block is set to 0 before the game has it, on
+// every PC alike. A block holds what its last owner left until the new one writes it, and some of that differs by PC
+// without changing play: a scene's drawing lists (func_8002B4C0's, D_800F3720), where the sprites' rectangles follow
+// each PC's own window, outlive the scene in the blocks the next one allocates over them. While free they are noise
+// (src/game/netplay.cpp's free_blocks); in use, the desync checker compares them, and two PCs with windows of
+// different shapes parted at the next scene on a test of three, until a repair copied them over (3.5 KB).
 
 #define OVERFLOW_BYTES 0x100000
 
 extern HeapNode* D_800D6030;
+// patches/process.c (the engine's): 1 for a match.
+extern u32 prc_zero_dead_stack;
 
 static u8 overflow_bytes[OVERFLOW_BYTES] __attribute__((aligned(16)));
 static HeapNode* overflow_heap;
@@ -34,6 +43,11 @@ RECOMP_PATCH void* HuMemDirectMalloc(s32 size) {
             overflow_heap = HuMemHeapInit(overflow_bytes, OVERFLOW_BYTES);
         }
         p = HuMemMemoryAlloc(overflow_heap, size);
+    }
+
+    // @recomp Online, the new block starts at 0 (above).
+    if (prc_zero_dead_stack && p != NULL) {
+        bzero(p, ((HeapNode*)p - 1)->size - sizeof(HeapNode));
     }
 
     return p;

@@ -1621,18 +1621,29 @@ func = "func_800FD1D8_StaffScene"
 before_vram = 0x800FD200
 text = "{ void game_cpu_count(uint8_t*, recomp_context*); recomp_context c = *ctx; game_cpu_count(rdram, &c); ctx->r2 = c.r2; }"
 
-# The song's state as the game sets it (func_8000C64C starts a song: 1; func_8000C1B8 stops it: 2), just before it
-# stores it, and as the game reads it, just after it loads it: one game frame's, every PC's joined online, in place of
-# what the sound thread has made it by then (src/game/frame_facts.cpp; func_8000C144's is patches/frame_facts.c).
+# The song's state as the game sets it (func_8000BEEC asks for a song: 1, loading; func_8000C64C starts a paused one
+# again: 1; func_8000C1B8 stops it: 2, or only clears the flags if it wasn't playing), and as the game reads it, just
+# after it loads it: one game frame's, every PC's joined online, in place of what the sound thread has made it by then
+# (src/game/frame_facts.cpp; func_8000C144's is patches/frame_facts.c).
+[[patches.hook]]
+func = "func_8000BEEC"
+before_vram = 0x8000C100
+text = "{ void mp1_song_set(uint32_t, uint32_t); mp1_song_set((uint32_t)ctx->r2, 1); }"
+
 [[patches.hook]]
 func = "func_8000C64C"
-before_vram = 0x8000C724
-text = "{ void mp1_song_set(uint32_t); mp1_song_set((uint32_t)ctx->r3); }"
+before_vram = 0x8000C67C
+text = "{ void mp1_song_set(uint32_t, uint32_t); mp1_song_set(1, 0); }"
+
+[[patches.hook]]
+func = "func_8000C1B8"
+before_vram = 0x8000C1E8
+text = "{ void mp1_song_flags_cleared(void); if ((int32_t)ctx->r2 != 1) mp1_song_flags_cleared(); }"
 
 [[patches.hook]]
 func = "func_8000C1B8"
 before_vram = 0x8000C230
-text = "{ void mp1_song_set(uint32_t); mp1_song_set((uint32_t)ctx->r2); }"
+text = "{ void mp1_song_set(uint32_t, uint32_t); mp1_song_set((uint32_t)ctx->r2, 0); }"
 
 # omMain's wait for the sound before a scene change: the song's state, then whether sound effects play.
 [[patches.hook]]
