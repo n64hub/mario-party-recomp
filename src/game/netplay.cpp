@@ -96,6 +96,9 @@ std::vector<NoiseRange> noise_list() {
               "the sound driver's data (src/B980.c): its queue from the game, the players and their state"),
         noise(0x800ceb00, 0x800d10e8, -1, "the sound driver's thread: its stack, OSThread, queues and task ring"),
         noise(0x800ecb2c, 0x800ecb30, -1, "D_800ECB2C, a flag of the sound driver's"),
+        noise(0x800c18f4, 0x800c18f8, -1,
+              "D_800C18F4, the stamp func_8000E448 gives each voice it takes: the sound thread's player "
+              "(func_800130E8) takes voices too, and only the voices, in the audio heap, read the stamp"),
         noise(0x802e0000, 0x80360000, -1, "the audio heap (func_8000B00C's): voices and mix commands"),
         // Screen swapping: how far the graphics card is, which only the drawing code reads.
         noise(0x800c42b0, 0x800c42b4, -1, "D_800C42B0, the main loop's count of frames queued to draw"),
