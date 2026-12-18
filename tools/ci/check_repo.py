@@ -5,8 +5,8 @@
    any file big enough to be a RAM or ROM dump.
 2. Every tracked .toml parses.
 3. Every tracked Python file compiles (most tools read the ROM at import, so they can't be run).
-4. docs/minigames.md's Widescreen column agrees with patches/widescreen.c: a row says "4:3" exactly when its overlay
-   is in overlays_4x3, and "narrower: N" exactly when it is in short_scenes at N, so a change to either list is a
+4. docs/minigames.md's Widescreen column agrees with patches/widescreen.c: a row says "not yet widened" exactly when
+   its overlay is in overlays_4x3, and "narrower: N" exactly when it is in short_scenes at N, so a change to either list is a
    change to the doc's row in the same commit. Every cell is one of the forms the doc's head explains, an overlay has
    one row, and one nobody has played (Played "none") isn't said to fill.
 
@@ -30,7 +30,7 @@ ROM_MAGICS = (b"\x80\x37\x12\x40", b"\x37\x80\x40\x12", b"\x40\x12\x37\x80")
 MAX_FILE_SIZE = 4 * 1024 * 1024
 FONT_EXTENSIONS = {".otf", ".ttf"}
 # docs/minigames.md's Widescreen cells, as its head explains them.
-WIDESCREEN_CELL = re.compile(r"fills|fills to \d\.\d+: \S.*|narrower: \d\.\d+|4:3: \S.*|not seen: \S.*")
+WIDESCREEN_CELL = re.compile(r"fills|fills to \d\.\d+: \S.*|narrower: \d\.\d+|not yet widened: \S.*|not seen: \S.*")
 
 
 def tracked_files() -> list[str]:
@@ -63,7 +63,7 @@ def minigames_doc_errors() -> list[str]:
         if cell.startswith("fills") and played == "none":
             errors.append(f"{where} says {cell!r}, but nobody has played it: say \"not seen: why\"")
         cap = re.match(r"narrower: ([0-9.]+)", cell)
-        if cell.startswith("4:3") != (overlay in held):
+        if cell.startswith("not yet widened") != (overlay in held):
             errors.append(f"{where} says {cell!r}, but it is {'' if overlay in held else 'not '}in overlays_4x3")
         if overlay in short and (not cap or float(cap.group(1)) != short[overlay]):
             errors.append(f"{where} says {cell!r}, but short_scenes draws it to {short[overlay]}")

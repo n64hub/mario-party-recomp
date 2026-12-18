@@ -24,3 +24,5 @@ recomp_hud_sprite_lower = 0x8F000048;
 recomp_hud_sprite_zoom = 0x8F00004C;
 recomp_hud_sprite_trail = 0x8F000050;
 recomp_texture_filter_original = 0x8F000054;
+recomp_hud_scene_zoom = 0x8F000058;
+recomp_hud_scene_centre = 0x8F00005C;
