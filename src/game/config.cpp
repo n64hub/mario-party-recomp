@@ -3,7 +3,8 @@
 // (interpolation to the display's rate) and Aspect Ratio and HUD Placement (widescreen). The General tab ends with the
 // board's options, Board Movement and Map Scrolling, which lib/mario-party-engine's src/board_options.cpp words and
 // us.toml hooks, then Character Models (src/character_models.cpp in the engine; src/game/character_models.cpp swaps the
-// models). The Graphics tab ends with Input Lag (src/input_lag.cpp in the engine).
+// models) and Message Box Text (src/window_text.cpp in the engine; patches/window_text.c hides the text). The Graphics
+// tab ends with Input Lag (src/input_lag.cpp in the engine).
 
 #include <atomic>
 #include <filesystem>
