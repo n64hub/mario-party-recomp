@@ -86,15 +86,16 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
     camera_view_split_scissor(gfx, camera->unkD8.x, camera->unkD8.y, camera->unkD8.z, camera->unkD8.w);
 }
 
-// The scenes not yet widened, by their overlay (OvlLoad, overlays.c, calls widescreen_overlay as each loads): each is
-// drawn at 4:3 with black at the window's sides (board_back.h's board_back_scene_widest, at 4:3), the camera's view and
-// the HUD inside 4:3, and its reason is what widening it must still solve. A scene here is work not done yet.
+// The scenes drawn at 4:3 (board_back.h's board_back_scene_widest, at 4:3), the HUD inside 4:3, whose sides a backdrop
+// zoomed out to the window's sides fills while Settings > Graphics > 2D Backgrounds is on Zoom to Fill (black on
+// Original), by their overlay (OvlLoad, overlays.c, calls widescreen_overlay as each loads):
 // - 0x21, Tipsy Tourney: its clouds are a picture of the screen's size behind the four players' views, zoomed out to
 //   the window's sides (widescreen_tipsy_clouds, below), and the four views go out to them over the clouds (the
 //   engine's camera_view.c): at FINISH, the cameras zoomed in on the boxes, Mario's view alone was cut at 4:3's left
-//   edge. The paste timer's red line across the middle, between the upper and the lower views, still ends at 4:3's
-//   left edge, its tube at 4:3's right: to widen it, its line must reach the window's left side and its tube its right.
-static const u8 overlays_4x3[] = { 0x21 };
+//   edge. The paste timer's red line across the middle, between the upper and the lower views, ended at 4:3's left
+//   edge and its tube at 4:3's right; the line is carried on to the window's left side and the tube moved, at its
+//   size, to its right (tipsy_line_carried, below).
+static const u8 overlays_backdrop_4x3[] = { 0x21 };
 
 // The scenes whose 2D picture keeps the size and place of 4:3 while the window's sides carry its edges' colour out to
 // them (overlays_sides_carried, below), so the window is filled and nothing is stretched, by their overlay:
@@ -119,9 +120,11 @@ static const u8 overlays_picture_4x3[] = { 0x66, 0x67, 0x81 };
 //   Divers' swimmers at the surface reach up to line 47 and its lowest chests down to 227, and zoomed 1.335 times
 //   (1.78, a 16:9 window's) about line 190 lines 48 to 227 show. Deep Sea Divers' players stand in their boats from
 //   line 35 and its lowest chests reach down to 210, and zoomed as much about line 130 lines 33 to 212 show. Past 1.78
-//   the window is black: the picture's sides copied on, mirrored (the engine's recomp_hud_scene_pattern and _sides),
-//   showed its sea untinted, a bright green, beside the 3D water's tinted box, and Deep Sea Divers' 3D rocks ended at
-//   the copies' edge, so the 3D sea itself must be carried on first.
+//   the zoom stays at 1.78, and the picture's outer halves (ZOOMED_SCENE_PATTERN, 160 of its 320 columns) are copied on
+//   past its sides mirrored (the engine's recomp_hud_scene_pattern and _sides), its islands, sea and reef going on
+//   through its edges, with the 3D water's tinted box carried on in front of them (stage_edges, below), so the sea
+//   behind it is tinted out to the window's sides as in the middle, up to ZOOMED_SCENE_WIDEST, black past it. Copied
+//   on before the water was carried, the picture's sea showed untinted, a bright green, beside the water's box.
 typedef struct {
     u8 overlay;
     f32 widest;
@@ -133,8 +136,13 @@ static const ZoomedScene zoomed_scenes[] = {
     { 0x30, 1.78f, 130 },
 };
 
+#define ZOOMED_SCENE_WIDEST 4.0f
+#define ZOOMED_SCENE_PATTERN 160
+
 void recomp_hud_scene_zoom(f32 widest);
 void recomp_hud_scene_centre(s32 line);
+void recomp_hud_scene_pattern(s32 width);
+void recomp_hud_scene_sides(s32 mirror, s32 floor_top, s32 floor_rows, s32 floor_lists);
 
 // 0x03, Buried Treasure: its dirt is a 2D picture of the screen's size (sprite 0x150001, drawn by
 // func_800F9700_BuriedTreasure's rectangles, below) that the digging takes pixels out of where a player is
@@ -200,6 +208,7 @@ static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x40, 0x64, 0x71, 0x72, 0x7
 
 static void face_lift_wire_forgotten(void);
 static void stage_copies_forgotten(void);
+static void tipsy_line_forgotten(void);
 
 // What the window's sides show beside a 4:3 scene, rather than black, by its overlay. What else the scene draws keeps
 // its 4:3 size and place, and a wipe covers the window.
@@ -244,6 +253,7 @@ void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
     s32 border_bottom;
     s32 zoomed;
+    s32 pattern;
     u32 i;
 
     current_overlay = overlay;
@@ -252,8 +262,8 @@ void widescreen_overlay(s32 overlay) {
     running_of_the_bulb_hall = -1;
     credits_stars[0] = credits_stars[1] = credits_stars[2] = -1;
 
-    for (i = 0; i < sizeof(overlays_4x3); i++) {
-        if (overlays_4x3[i] == overlay) {
+    for (i = 0; i < sizeof(overlays_backdrop_4x3); i++) {
+        if (overlays_backdrop_4x3[i] == overlay) {
             widest = 4.0f / 3.0f;
         }
     }
@@ -269,11 +279,13 @@ void widescreen_overlay(s32 overlay) {
     }
     scene_zoomed = 0.0f;
     scene_centre = SCREEN_HEIGHT / 2;
+    pattern = 0;
     for (i = 0; i < sizeof(zoomed_scenes) / sizeof(zoomed_scenes[0]); i++) {
         if (zoomed_scenes[i].overlay == overlay) {
             scene_zoomed = recomp_zoom_2d_backgrounds() ? zoomed_scenes[i].widest : 0.0f;
             scene_centre = zoomed_scenes[i].centre;
-            widest = recomp_zoom_2d_backgrounds() ? zoomed_scenes[i].widest : 4.0f / 3.0f;
+            widest = recomp_zoom_2d_backgrounds() ? ZOOMED_SCENE_WIDEST : 4.0f / 3.0f;
+            pattern = ZOOMED_SCENE_PATTERN;
         }
     }
     if (overlay == 0x03) {
@@ -282,9 +294,12 @@ void widescreen_overlay(s32 overlay) {
     buried_dirt_saved = FALSE;
     recomp_hud_scene_zoom(scene_zoomed);
     recomp_hud_scene_centre(scene_centre);
+    recomp_hud_scene_pattern(pattern);
+    recomp_hud_scene_sides(pattern != 0, 0, 0, 0);
     board_back_scene_widest(widest);
     face_lift_wire_forgotten();
     stage_copies_forgotten();
+    tipsy_line_forgotten();
     zoomed = FALSE;
     for (i = 0; i < sizeof(overlays_zoomed_to_sides); i++) {
         if (overlays_zoomed_to_sides[i] == overlay) {
@@ -1983,6 +1998,82 @@ static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which) {
     }
 }
 
+// The Divers' seas, by their overlay and the file of the model: the water's tinted box, the wall at z 0 the players swim
+// in front of (the picture behind it seen through it), its quads laid in columns from its left edge at x -edge to its
+// right at edge. Its two edge columns are carried on to -to and to (stage_edges_carried), the rest as it was.
+// - 0x04, Treasure Divers' water (0x160005), quads 161 wide from x -807 to 807, which reached 2.46 (the width over the
+//   height) at its zoom: carried to 1500, 4.57.
+// - 0x30, Deep Sea Divers' water (0x440004), quads 708 wide from x -3539 to 3539, which reached 3.1: carried to 5000,
+//   4.38.
+typedef struct {
+    u8 overlay;
+    u32 file;
+    s16 edge;
+    s16 to;
+} StageEdge;
+
+static const StageEdge stage_edges[] = {
+    { 0x04, 0x160005, 807, 1500 },
+    { 0x30, 0x440004, 3539, 5000 },
+};
+
+// The model's vertices at x -edge or edge, in quads of 4 vertices one after another, moved to -to or to, each one's s
+// carried on at the rate its quad's other vertex on the same row has to it, so the texture keeps its size and goes on
+// across the wider column (its tiles set to repeat, stage_tiles_wrapped); y, z and t stay. A vertex is moved only where
+// it holds its edge's x, so a second call changes nothing, and each buffer once.
+static void stage_edges_carried(unk2C0C0StructC0* data, s16 edge, s16 to) {
+    s32 count;
+    s32 i;
+    s32 j;
+    s32 q;
+    s32 k;
+    s32 n;
+
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    count = model_vertices(data, SKATE_LAVA_LIST_LONGEST) & ~3;
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+
+        if (buffer == NULL) {
+            continue;
+        }
+        for (j = -1; j < i; j++) {
+            if ((j < 0 ? data->unk_04 : data->unk_08[j]) == buffer) {
+                break;
+            }
+        }
+        if (j < i) {
+            continue;
+        }
+        for (q = 0; q < count; q += 4) {
+            for (k = 0; k < 4; k++) {
+                unk2C0C0StructE0* v = &buffer[q + k];
+                s32 x = v->unk_00 == edge ? to : (v->unk_00 == -edge ? -to : 0);
+
+                if (x == 0) {
+                    continue;
+                }
+                for (n = 0; n < 4; n++) {
+                    unk2C0C0StructE0* u = &buffer[q + n];
+
+                    if (u->unk_02 == v->unk_02 && u->unk_04 == v->unk_04 && u->unk_00 != v->unk_00 &&
+                        u->unk_00 != edge && u->unk_00 != -edge && u->unk_00 != to && u->unk_00 != -to) {
+                        s32 s = u->unk_08 + (v->unk_08 - u->unk_08) * (x - u->unk_00) / (v->unk_00 - u->unk_00);
+
+                        if (s >= -0x8000 && s <= 0x7FFF) {
+                            v->unk_00 = x;
+                            v->unk_08 = s;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
 void widescreen_coin_block_stage(omObjData* stage) {
     stage_corners_moved(D_800F2B7C[stage->model[0]].unk_6C, coin_block_corners, ARRAY_COUNT(coin_block_corners));
 }
@@ -2447,11 +2538,128 @@ static const StageCorner pipe_maze_corners[] = {
     { 182, { -1572, 4753, -954 }, { -1598, 4753, -954 }, { 1017, 1024 } },
 };
 
+// Tipsy Tourney's paste timer (0x21, the model of 0x340002, under the whole screen's camera looking straight down from
+// 180 units at a field of view of 25 degrees, so 4:3's height is 79.8 units across, 120 of them to 4:3's 160 pixels):
+// a red line across the middle, in four quads of 4 vertices, from x -49 (vertices 24 and 25) to 32 (22 and 23), and its
+// tube, one quad (36 to 39) from x 32 to 49. At 4:3 they reach the screen's sides; past it, while the clouds behind the
+// views are zoomed out to the window's sides (Zoom to Fill), the line's left end is moved out to the window's left side
+// and its right end and the tube, at its size, to the window's right: 39.9 units more on each side for each unit the
+// window's width over its height is past 4:3 (89 at 32:9), and 2 more so no edge shows. Each end's s and t go on at the
+// rate its quad's vertex on the same row has to it, as the Divers' seas' (stage_edges_carried), its tiles set to
+// repeat (stage_tiles_wrapped). Each frame from the place it was loaded at, so a window widened or narrowed while it
+// plays (or put on Original) moves them back as far.
+#define TIPSY_LINE_FILE 0x340002
+#define TIPSY_LINE_HALF 39.9f
+#define TIPSY_LINE_VERTICES 40
+#define TIPSY_LINE_ENDS 4
+
+// Each end vertex, the vertex on its row in its quad, and which way it goes (-1 left, 1 right).
+static const struct {
+    u8 vertex;
+    u8 row;
+    s8 way;
+} tipsy_line_ends[TIPSY_LINE_ENDS] = { { 24, 27, -1 }, { 25, 26, -1 }, { 22, 21, 1 }, { 23, 20, 1 } };
+#define TIPSY_TUBE_FIRST 36
+
+// The model, -1 for none, and its ends' and tube's x, s and t as loaded.
+static s16 tipsy_line = -1;
+static s16 tipsy_line_loaded[TIPSY_LINE_ENDS + 4][3];
+
+static void tipsy_line_forgotten(void) {
+    tipsy_line = -1;
+}
+
+static void tipsy_line_kept(s16 model) {
+    unk2C0C0StructC0* data = D_800F2B7C[model].unk_6C;
+    unk2C0C0StructE0* buffer;
+    s32 i;
+
+    if (data == NULL || data->unk_00 == NULL || model_vertices(data, SKATE_LAVA_LIST_LONGEST) < TIPSY_LINE_VERTICES) {
+        return;
+    }
+    buffer = data->unk_04 != NULL ? data->unk_04 : data->unk_08[0];
+    if (buffer == NULL || buffer[24].unk_00 != -49 || buffer[22].unk_00 != 32 || buffer[TIPSY_TUBE_FIRST].unk_00 != 32) {
+        return;
+    }
+    for (i = 0; i < TIPSY_LINE_ENDS + 4; i++) {
+        unk2C0C0StructE0* v = &buffer[i < TIPSY_LINE_ENDS ? tipsy_line_ends[i].vertex : TIPSY_TUBE_FIRST + i - TIPSY_LINE_ENDS];
+
+        tipsy_line_loaded[i][0] = v->unk_00;
+        tipsy_line_loaded[i][1] = v->unk_08;
+        tipsy_line_loaded[i][2] = v->unk_0A;
+    }
+    tipsy_line = model;
+    stage_tiles_wrapped(data, 0);
+}
+
+static void tipsy_line_carried(void) {
+    unk2C0C0StructC0* data = D_800F2B7C[tipsy_line].unk_6C;
+    f32 wide = mp_aspect_ratio();
+    s32 shift = 0;
+    s32 i;
+    s32 j;
+    s32 k;
+
+    if (data == NULL) {
+        return;
+    }
+    if (recomp_zoom_2d_backgrounds() && wide > 4.0f / 3.0f) {
+        shift = (s32)(TIPSY_LINE_HALF * (wide - 4.0f / 3.0f)) + 2;
+    }
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+
+        if (buffer == NULL) {
+            continue;
+        }
+        for (j = -1; j < i; j++) {
+            if ((j < 0 ? data->unk_04 : data->unk_08[j]) == buffer) {
+                break;
+            }
+        }
+        if (j < i) {
+            continue;
+        }
+        for (k = 0; k < TIPSY_LINE_ENDS; k++) {
+            unk2C0C0StructE0* v = &buffer[tipsy_line_ends[k].vertex];
+            unk2C0C0StructE0* row = &buffer[tipsy_line_ends[k].row];
+            s32 x = tipsy_line_loaded[k][0];
+            s32 to = x + tipsy_line_ends[k].way * shift;
+            s32 s;
+            s32 t;
+
+            if (x == row->unk_00) {
+                continue;
+            }
+            s = row->unk_08 + (tipsy_line_loaded[k][1] - row->unk_08) * (to - row->unk_00) / (x - row->unk_00);
+            t = row->unk_0A + (tipsy_line_loaded[k][2] - row->unk_0A) * (to - row->unk_00) / (x - row->unk_00);
+            if (s < -0x8000 || s > 0x7FFF || t < -0x8000 || t > 0x7FFF) {
+                continue;
+            }
+            v->unk_00 = to;
+            v->unk_08 = s;
+            v->unk_0A = t;
+        }
+        for (k = 0; k < 4; k++) {
+            buffer[TIPSY_TUBE_FIRST + k].unk_00 = tipsy_line_loaded[TIPSY_LINE_ENDS + k][0] + shift;
+        }
+    }
+}
+
 void widescreen_form_loaded(s16 model) {
     u32 i;
 
     if (model < 0) {
         return;
+    }
+    if (current_overlay == 0x21 && form_file == TIPSY_LINE_FILE) {
+        tipsy_line_kept(model);
+    }
+    for (i = 0; i < ARRAY_COUNT(stage_edges); i++) {
+        if (stage_edges[i].overlay == current_overlay && stage_edges[i].file == form_file) {
+            stage_edges_carried(D_800F2B7C[model].unk_6C, stage_edges[i].edge, stage_edges[i].to);
+            stage_tiles_wrapped(D_800F2B7C[model].unk_6C, 0);
+        }
     }
     if (current_overlay == 0x09 && form_file == 0x1B0000) {
         stage_corners_moved(D_800F2B7C[model].unk_6C, pipe_maze_corners, ARRAY_COUNT(pipe_maze_corners));
@@ -2503,6 +2711,9 @@ void widescreen_form_loaded(s16 model) {
 void widescreen_stage_copies_placed(void) {
     s32 i;
 
+    if (current_overlay == 0x21 && tipsy_line >= 0) {
+        tipsy_line_carried();
+    }
     if (current_overlay == 0x2C && key_pa_way_hall >= 0) {
         stage_corners_moved(D_800F2B7C[key_pa_way_hall].unk_6C, key_pa_way_corners, ARRAY_COUNT(key_pa_way_corners));
     }
