@@ -36,3 +36,4 @@ mp1_new_block = 0x8F000078;
 mp1_player_state = 0x8F00007C;
 mp1_stand_in_of = 0x8F000080;
 mp1_library_call = 0x8F000084;
+recomp_window_text_clean = 0x8F000088;

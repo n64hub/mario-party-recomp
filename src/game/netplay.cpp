@@ -6,7 +6,8 @@
 //   buffers, the sound, the threads' stacks and queues), each range with why. The desync checker leaves it out.
 // - The dynamic noise, worked out each frame from game memory: the drawing lists and the heaps' free blocks.
 // - The settings two PCs must share to stay in step: Board Movement, Map Scrolling and Character Models change what
-//   the game does, not only what it shows (a PC whose differ is refused).
+//   the game does, not only what it shows, and Message Box Text writes the boxes' sprite attributes in game memory
+//   (a PC whose differ is refused).
 // - The native patches/netplay.c calls once a frame, and the overlay log for tests.
 //
 // Desktop builds only (online play has no web build); the web build has the natives as stubs that say "off".
@@ -251,7 +252,7 @@ void marioparty::init_netplay() {
     h.settings = []() {
         std::vector<std::pair<std::string, std::string>> out;
         auto& general = recompui::config::get_general_config();
-        for (const char* key : {"board_movement", "map_scrolling", "character_detail"}) {
+        for (const char* key : {"board_movement", "map_scrolling", "character_detail", "window_text"}) {
             out.emplace_back(key, value_text(general.get_option_value(key)));
         }
         return out;
