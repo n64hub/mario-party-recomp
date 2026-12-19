@@ -2078,6 +2078,203 @@ static void stage_edges_carried(unk2C0C0StructC0* data, s16 edge, s16 to) {
     }
 }
 
+// Deep Sea Divers' rock ledges (overlay 0x30, file 0x440002): a model of parts, each placed by a node of its own, the
+// four ledges its parts 0 and 1 (the left ones) and 6 and 8 (the right ones, their nodes turned half round). Each
+// ledge runs out toward the side it is on from a pointed end in the middle to a straight cut at its outer end, which
+// in the part's own x is its lowest, at -cut: the left ones' nodes keep the part's x, the right ones' turn it round.
+// In a window wider than about 2.4 those cuts stood short of the sides, the picture's reef behind past them. So the
+// vertices of a ledge's cut (those within LEDGE_CUT_DEPTH of -cut, a few standing a little proud of the rest) are
+// carried LEDGE_REACH further out, its sides drawn on as they run there; each one's texture coordinates are carried on
+// at the rate its sides' faces give them along x (the faces of its triangles reaching in past the cut, their rates
+// averaged), and the part's tiles set to repeat (stage_tiles_wrapped), so the rock keeps its texture's size as it
+// goes on. A part is changed only while its lowest x is still -cut, so a second call changes nothing.
+typedef struct {
+    u8 part;
+    s16 cut;
+} LedgeCut;
+
+static const LedgeCut divers_ledges[] = {
+    { 0, 569 },
+    { 1, 473 },
+    { 6, 615 },
+    { 8, 503 },
+};
+
+#define LEDGE_CUT_DEPTH 60
+#define LEDGE_REACH 5000
+#define LEDGE_TRIANGLES 64
+#define CMD_TRI1_STAGE 0x05u
+#define CMD_TRI2_STAGE 0x06u
+
+static void ledge_carried(unk2C0C0StructC0* data, s32 part, s16 cut) {
+    static s16 tris[LEDGE_TRIANGLES][3];
+    s16 slot[64];
+    u32* list;
+    s32 count = 0;
+    s32 c;
+    s32 i;
+    s32 j;
+    s32 k;
+
+    if (data == NULL || data->unk_00 == NULL || data->unk_04 == NULL) {
+        return;
+    }
+    list = (u32*)data->unk_00[part];
+    if (((u32)list >> 24) != 0x80) {
+        return;
+    }
+    for (i = 0; i < 64; i++) {
+        slot[i] = -1;
+    }
+    for (c = 0; c < SKATE_LAVA_LIST_LONGEST && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
+        u32 w0 = list[c * 2];
+        u32 w1 = list[c * 2 + 1];
+        u32 op = w0 >> 24;
+
+        if (op == CMD_VTX_SKATE) {
+            s32 n = (w0 >> 12) & 0xFF;
+            s32 end = (w0 >> 1) & 0x7F;
+            s32 first = (s32)((w1 & 0xFFFFFF) / sizeof(unk2C0C0StructE0));
+
+            for (k = 0; k < n; k++) {
+                if (end - n + k >= 0 && end - n + k < 64) {
+                    slot[end - n + k] = first + k;
+                }
+            }
+        } else if (op == CMD_TRI1_STAGE || op == CMD_TRI2_STAGE) {
+            for (j = 0; j < (op == CMD_TRI2_STAGE ? 2 : 1); j++) {
+                u32 w = j == 0 ? w0 : w1;
+
+                if (count >= LEDGE_TRIANGLES) {
+                    return;
+                }
+                for (k = 0; k < 3; k++) {
+                    s32 at = ((w >> (16 - k * 8)) & 0xFF) / 2;
+
+                    if (at >= 64 || slot[at] < 0) {
+                        return;
+                    }
+                    tris[count][k] = slot[at];
+                }
+                count++;
+            }
+        }
+    }
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+        s32 lowest = 0x7FFF;
+
+        if (buffer == NULL) {
+            continue;
+        }
+        for (j = -1; j < i; j++) {
+            if ((j < 0 ? data->unk_04 : data->unk_08[j]) == buffer) {
+                break;
+            }
+        }
+        if (j < i) {
+            continue;
+        }
+        for (j = 0; j < count; j++) {
+            for (k = 0; k < 3; k++) {
+                if (buffer[tris[j][k]].unk_00 < lowest) {
+                    lowest = buffer[tris[j][k]].unk_00;
+                }
+            }
+        }
+        if (lowest != -cut) {
+            continue;
+        }
+        // Each cut vertex's rates first, from the buffer as it was, then each one moved: a vertex can be in more than
+        // one triangle, and a triangle hold more than one of them.
+        {
+            static s16 moved[LEDGE_TRIANGLES * 3];
+            static f32 rate_s[LEDGE_TRIANGLES * 3];
+            static f32 rate_t[LEDGE_TRIANGLES * 3];
+            s32 moving = 0;
+            s32 m;
+
+            for (j = 0; j < count; j++) {
+                for (k = 0; k < 3; k++) {
+                    s16 v = tris[j][k];
+
+                    if (buffer[v].unk_00 > -cut + LEDGE_CUT_DEPTH) {
+                        continue;
+                    }
+                    for (m = 0; m < moving && moved[m] != v; m++) {
+                    }
+                    if (m < moving) {
+                        continue;
+                    }
+                    moved[moving] = v;
+                    {
+                        f32 ds = 0.0f;
+                        f32 dt = 0.0f;
+                        s32 faces = 0;
+                        s32 t;
+
+                        for (t = 0; t < count; t++) {
+                            unk2C0C0StructE0* a = &buffer[tris[t][0]];
+                            unk2C0C0StructE0* b = &buffer[tris[t][1]];
+                            unk2C0C0StructE0* e = &buffer[tris[t][2]];
+                            f32 e1[3];
+                            f32 e2[3];
+                            f32 g11;
+                            f32 g12;
+                            f32 g22;
+                            f32 det;
+                            f32 p;
+                            f32 q;
+
+                            if (tris[t][0] != v && tris[t][1] != v && tris[t][2] != v) {
+                                continue;
+                            }
+                            if (a->unk_00 <= -cut + LEDGE_CUT_DEPTH && b->unk_00 <= -cut + LEDGE_CUT_DEPTH &&
+                                e->unk_00 <= -cut + LEDGE_CUT_DEPTH) {
+                                continue;
+                            }
+                            e1[0] = b->unk_00 - a->unk_00;
+                            e1[1] = b->unk_02 - a->unk_02;
+                            e1[2] = b->unk_04 - a->unk_04;
+                            e2[0] = e->unk_00 - a->unk_00;
+                            e2[1] = e->unk_02 - a->unk_02;
+                            e2[2] = e->unk_04 - a->unk_04;
+                            g11 = e1[0] * e1[0] + e1[1] * e1[1] + e1[2] * e1[2];
+                            g12 = e1[0] * e2[0] + e1[1] * e2[1] + e1[2] * e2[2];
+                            g22 = e2[0] * e2[0] + e2[1] * e2[1] + e2[2] * e2[2];
+                            det = g11 * g22 - g12 * g12;
+                            if (det <= 0.000001f * g11 * g22) {
+                                continue;
+                            }
+                            // x's direction laid in the face's plane, as p e1 + q e2: the texture coordinates' change
+                            // along it.
+                            p = (g22 * e1[0] - g12 * e2[0]) / det;
+                            q = (g11 * e2[0] - g12 * e1[0]) / det;
+                            ds += p * (b->unk_08 - a->unk_08) + q * (e->unk_08 - a->unk_08);
+                            dt += p * (b->unk_0A - a->unk_0A) + q * (e->unk_0A - a->unk_0A);
+                            faces++;
+                        }
+                        rate_s[moving] = faces > 0 ? ds / faces : 0.0f;
+                        rate_t[moving] = faces > 0 ? dt / faces : 0.0f;
+                    }
+                    moving++;
+                }
+            }
+            for (m = 0; m < moving; m++) {
+                unk2C0C0StructE0* v = &buffer[moved[m]];
+                s32 s = v->unk_08 - (s32)(rate_s[m] * LEDGE_REACH);
+                s32 t = v->unk_0A - (s32)(rate_t[m] * LEDGE_REACH);
+
+                v->unk_00 -= LEDGE_REACH;
+                if (s >= -0x8000 && s <= 0x7FFF && t >= -0x8000 && t <= 0x7FFF) {
+                    v->unk_08 = s;
+                    v->unk_0A = t;
+                }
+            }
+        }
+    }
+}
+
 void widescreen_coin_block_stage(omObjData* stage) {
     stage_corners_moved(D_800F2B7C[stage->model[0]].unk_6C, coin_block_corners, ARRAY_COUNT(coin_block_corners));
 }
@@ -2666,6 +2863,12 @@ void widescreen_form_loaded(s16 model) {
         if (stage_edges[i].overlay == current_overlay && stage_edges[i].file == form_file) {
             stage_edges_carried(D_800F2B7C[model].unk_6C, stage_edges[i].edge, stage_edges[i].to);
             stage_tiles_wrapped(D_800F2B7C[model].unk_6C, 0);
+        }
+    }
+    if (current_overlay == 0x30 && form_file == 0x440002) {
+        for (i = 0; i < ARRAY_COUNT(divers_ledges); i++) {
+            ledge_carried(D_800F2B7C[model].unk_6C, divers_ledges[i].part, divers_ledges[i].cut);
+            stage_tiles_wrapped(D_800F2B7C[model].unk_6C, divers_ledges[i].part);
         }
     }
     if (current_overlay == 0x09 && form_file == 0x1B0000) {
