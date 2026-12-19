@@ -124,7 +124,8 @@ static const u8 overlays_picture_4x3[] = { 0x66, 0x67, 0x81 };
 //   past its sides mirrored (the engine's recomp_hud_scene_pattern and _sides), its islands, sea and reef going on
 //   through its edges, with the 3D water's tinted box carried on in front of them (stage_edges, below), so the sea
 //   behind it is tinted out to the window's sides as in the middle, up to ZOOMED_SCENE_WIDEST, black past it. Copied
-//   on before the water was carried, the picture's sea showed untinted, a bright green, beside the water's box.
+//   on before the water was carried, the picture's sea showed untinted, a bright green, beside the water's box. Deep
+//   Sea Divers' 3D rock, its ledges and the wall behind them, is carried on to the sides as well (stage_edges' note).
 typedef struct {
     u8 overlay;
     f32 widest;
@@ -2006,9 +2007,9 @@ static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which) {
 //   height) at its zoom: carried to 2400, 7.3.
 // - 0x30, Deep Sea Divers' water (0x440004), quads 708 wide from x -3539 to 3539, which reached 3.1: carried to 8000,
 //   7.0. To 5000 (4.38 about the middle), a 32:9 window still showed the picture's untinted sea in a strip at its left
-//   side, the camera's view not centred on the water. Its rock ledges in front of the water (0x440002, a model of parts
-//   each placed by its own node) still end in straight cuts at about 2.4, the picture's mirrored reef behind them past
-//   there: work not done yet.
+//   side, the camera's view not centred on the water. Its 3D rock, which ended in straight cuts, goes on to the sides
+//   too: the ledges (0x440002, cut at about 2.4; divers_ledges, below) and the wall behind them (cut at about 2.1;
+//   divers_back_copies_made, below).
 typedef struct {
     u8 overlay;
     u32 file;
@@ -2079,15 +2080,16 @@ static void stage_edges_carried(unk2C0C0StructC0* data, s16 edge, s16 to) {
 }
 
 // Deep Sea Divers' rock ledges (overlay 0x30, file 0x440002): a model of parts, each placed by a node of its own, the
-// four ledges its parts 0 and 1 (the left ones) and 6 and 8 (the right ones, their nodes turned half round). Each
-// ledge runs out toward the side it is on from a pointed end in the middle to a straight cut at its outer end, which
-// in the part's own x is its lowest, at -cut: the left ones' nodes keep the part's x, the right ones' turn it round.
-// In a window wider than about 2.4 those cuts stood short of the sides, the picture's reef behind past them. So the
-// vertices of a ledge's cut (those within LEDGE_CUT_DEPTH of -cut, a few standing a little proud of the rest) are
-// carried LEDGE_REACH further out, its sides drawn on as they run there; each one's texture coordinates are carried on
-// at the rate its sides' faces give them along x (the faces of its triangles reaching in past the cut, their rates
-// averaged), and the part's tiles set to repeat (stage_tiles_wrapped), so the rock keeps its texture's size as it
-// goes on. A part is changed only while its lowest x is still -cut, so a second call changes nothing.
+// four ledges its parts 0 and 1 (the left ones) and 6 and 8 (the right ones, their nodes turned half round). Each ledge
+// runs out toward the side it is on from a pointed end in the middle to a straight cut at its outer end, which in the
+// part's own x is its lowest, at -cut: the left ones' nodes keep the part's x, the right ones' turn it round. In a
+// window wider than about 2.4 those cuts stood short of the sides, the back wall's cut behind them (carried on by
+// divers_back_copies_made) and the picture's reef past that. So the vertices of a ledge's cut (those within
+// LEDGE_CUT_DEPTH of -cut, a few standing a little proud of the rest) are carried LEDGE_REACH further out, its sides
+// drawn on as they run there; each one's texture coordinates are carried on at the rate its sides' faces give them
+// along x (the faces of its triangles reaching in past the cut, their rates averaged), and the part's tiles set to
+// repeat (stage_tiles_wrapped), so the rock keeps its texture's size as it goes on. A part is changed only while its
+// lowest x is still -cut, so a second call changes nothing.
 typedef struct {
     u8 part;
     s16 cut;
@@ -2475,6 +2477,8 @@ static struct {
     s16 copy;
     // A tile's way from its model, the model's width before its scale left (negative) or right, and 0 for a wider copy.
     f32 step;
+    // Whether it is the model's mirror image, its scale across below 0.
+    s32 mirrored;
     const StageCopy* row;
 } stage_copies_made[STAGE_COPIES_MOST];
 static s32 stage_copies_count = 0;
@@ -2482,8 +2486,100 @@ static s32 stage_copies_count = 0;
 // The file the model being loaded comes from, as the loader starts.
 static u32 form_file = 0;
 
+// Deep Sea Divers' back wall (overlay 0x30), the purple rock behind the ledges: a picture 160 columns wide laid on
+// quads, not a model from a file (so not in stage_copies, which widescreen_form_loaded fills), 20 rows of 4 from x
+// -1900 to 1900 at z -2000, the form scaled 2. In a window wider than about 2.1 it stood short of the sides in straight
+// cuts. Once the minigame has made it, a mirrored copy is laid against either side, the picture's width away: the wall
+// goes on to the sides in its own rock at its own size, meeting each copy at its own edge, so the shading is alike on
+// both sides of the join (the picture is lighter at its left end than at its right, and a copy not mirrored met it in a
+// step of light and dark). A mirrored copy (its scale across below 0) shows the camera its faces' backs, which the
+// wall's list leaves out (G_CULL_BACK), so that is taken off the list (divers_back_cull_lifted): the camera sees the
+// wall only from the front, so the wall itself draws as before.
+#define DIVERS_BACK_HALF 1900
+#define DIVERS_BACK_Z -2000
+#define DIVERS_BACK_LIST_LONGEST 512
+#define CMD_GEOMETRYMODE_DIVERS 0xD9u
+#define GEOMETRY_CULL_BACK 0x400u
+
+static const StageCopy divers_back_row = { 0x30, 0, 0.0f, 1.0f, 0.0f };
+static s32 divers_back_copied = FALSE;
+
 static void stage_copies_forgotten(void) {
     stage_copies_count = 0;
+    divers_back_copied = FALSE;
+}
+
+// Whether the form is the Divers' back wall: its first list's first vertices a row of 5 from x -1900 to 1900 at
+// z -2000.
+static s32 divers_back_is(unk_ovl_2D_struct* form) {
+    unk2C0C0StructC0* data = form->unk_6C;
+    u32* list;
+    s32 c;
+
+    if (((u32)data >> 24) != 0x80 || ((u32)data->unk_00 >> 24) != 0x80) {
+        return FALSE;
+    }
+    list = (u32*)data->unk_00[0];
+    if (((u32)list >> 24) != 0x80) {
+        return FALSE;
+    }
+    for (c = 0; c < SKATE_LAVA_LIST_LONGEST && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
+        if ((list[c * 2] >> 24) == CMD_VTX_SKATE) {
+            u32 at = list[c * 2 + 1];
+            unk2C0C0StructE0* v = (unk2C0C0StructE0*)at;
+
+            if ((at >> 24) != 0x80 || ((list[c * 2] >> 12) & 0xFF) != 5) {
+                return FALSE;
+            }
+            return v[0].unk_00 == -DIVERS_BACK_HALF && v[4].unk_00 == DIVERS_BACK_HALF &&
+                   v[0].unk_04 == DIVERS_BACK_Z && v[4].unk_04 == DIVERS_BACK_Z;
+        }
+    }
+    return FALSE;
+}
+
+// The wall's list drawing its faces from behind as well as in front.
+static void divers_back_cull_lifted(unk_ovl_2D_struct* form) {
+    u32* list = (u32*)form->unk_6C->unk_00[0];
+    s32 c;
+
+    for (c = 0; c < DIVERS_BACK_LIST_LONGEST && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
+        if ((list[c * 2] >> 24) == CMD_GEOMETRYMODE_DIVERS) {
+            list[c * 2 + 1] &= ~GEOMETRY_CULL_BACK;
+        }
+    }
+}
+
+// Each frame until it is found: the back wall's two copies, kept with it from then on as stage_copies' are.
+static void divers_back_copies_made(void) {
+    s16 m;
+    s32 side;
+
+    for (m = 0; m < 128; m++) {
+        if (!divers_back_is(&D_800F2B7C[m])) {
+            continue;
+        }
+        divers_back_copied = TRUE;
+        divers_back_cull_lifted(&D_800F2B7C[m]);
+        for (side = -1; side <= 1; side += 2) {
+            s16 copy;
+
+            if (stage_copies_count >= STAGE_COPIES_MOST) {
+                return;
+            }
+            copy = func_80023FC8(m);
+            if (copy < 0) {
+                return;
+            }
+            stage_copies_made[stage_copies_count].model = m;
+            stage_copies_made[stage_copies_count].copy = copy;
+            stage_copies_made[stage_copies_count].step = side * 2.0f * DIVERS_BACK_HALF;
+            stage_copies_made[stage_copies_count].mirrored = TRUE;
+            stage_copies_made[stage_copies_count].row = &divers_back_row;
+            stage_copies_count++;
+        }
+        return;
+    }
 }
 
 void widescreen_form_file(u32 file) {
@@ -2908,6 +3004,7 @@ void widescreen_form_loaded(s16 model) {
             stage_copies_made[stage_copies_count].model = model;
             stage_copies_made[stage_copies_count].copy = copy;
             stage_copies_made[stage_copies_count].step = side * stage_width(D_800F2B7C[model].unk_6C);
+            stage_copies_made[stage_copies_count].mirrored = FALSE;
             stage_copies_made[stage_copies_count].row = row;
             stage_copies_count++;
             if (side == 0) {
@@ -2929,6 +3026,9 @@ void widescreen_stage_copies_placed(void) {
     }
     if (current_overlay == 0x13 && balloon_burst_room >= 0) {
         balloon_burst_room_widened();
+    }
+    if (current_overlay == 0x30 && !divers_back_copied) {
+        divers_back_copies_made();
     }
     if (current_overlay == 0x2D && running_of_the_bulb_hall >= 0) {
         stage_corners_moved(D_800F2B7C[running_of_the_bulb_hall].unk_6C, running_of_the_bulb_corners,
@@ -2954,7 +3054,7 @@ void widescreen_stage_copies_placed(void) {
         copy->unk_30 = model->unk_30;
         copy->unk_34 = model->unk_34;
         copy->unk_38 = model->unk_38;
-        copy->unk_3C = model->unk_3C * (row->x == 0.0f ? 1.0f : row->x);
+        copy->unk_3C = model->unk_3C * (row->x == 0.0f ? 1.0f : row->x) * (stage_copies_made[i].mirrored ? -1.0f : 1.0f);
         copy->unk_40 = model->unk_40;
         copy->unk_44 = model->unk_44 * row->z;
     }
