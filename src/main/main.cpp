@@ -435,7 +435,9 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
     const recomp::GameEntry& game = supported_games[0];
     auto game_options_menu = menu->init_game_options_menu(game.game_id, game.mod_game_id, game.display_name, game.thumbnail_bytes);
     // Online under Start Game, for a game registered for online play (src/game/netplay.cpp, the engine's
-    // docs/netplay.md): the desktop build only.
+    // docs/netplay.md): the desktop build only. A page has no Mods and no Exit, as add_default_options() leaves them
+    // out there (N64Recomp-browser's patches/RecompFrontend.patch): a page has no mods, and a program that ends leaves
+    // the page dead. With them on the page, Load ROM moved up and the play plan's click on it opened Settings.
     game_options_menu->add_start_game_or_load_rom_option();
 #ifndef __EMSCRIPTEN__
     mp_netplay::register_game();
@@ -443,8 +445,10 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
 #endif
     game_options_menu->add_setup_controls_option();
     game_options_menu->add_settings_option();
+#ifndef __EMSCRIPTEN__
     game_options_menu->add_mods_option();
     game_options_menu->add_exit_option();
+#endif
     mp_launcher_background::set(menu, std::span<const char>(launcher_background_bytes));
 }
 
