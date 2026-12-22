@@ -1995,7 +1995,7 @@ static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which, s32 longest) 
     if (((u32)list >> 24) != 0x80) {
         return;
     }
-    for (c = 0; c < SKATE_LAVA_LIST_LONGEST && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
+    for (c = 0; c < longest && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
         u32 w1 = list[c * 2 + 1];
 
         // w1: cmt (bits 18-19), maskt (14-17), cms (8-9), masks (4-7).
