@@ -162,8 +162,6 @@ static s32 buried_dirt_saved;
 // so a window no wider shows it as before, and a wider one shows black bars rather than the frame's clear around the
 // stage's edges. A floor seen in perspective is narrowest at its far edge, and the widest is that edge's. Three seas
 // are widened past theirs once each is made (widen_object and widen_model, below).
-// - 0x02, Slot Machine: the curtains either side of its stage, 1.45 (narrower in the opening zoom). The stage is lit on
-//   black and past the curtains is more of that black, with nothing to carry on.
 // - 0x0C, Pedal Power: the back wall, off the middle, ends at 1.8 on its right.
 // - 0x0E, Face Lift: its barbed wire's copies' own frames and uprights, a wire's width out from the middle, 2.6
 //   (widescreen_face_lift_wire, below).
@@ -182,8 +180,8 @@ typedef struct {
 } ShortScene;
 
 static const ShortScene short_scenes[] = {
-    { 0x02, 1.45f }, { 0x0C, 1.8f },  { 0x0E, 2.6f },  { 0x11, 3.1f },  { 0x12, 2.05f },
-    { 0x17, 1.85f }, { 0x1C, 2.65f }, { 0x1F, 1.8f },  { 0x23, 1.6f },  { 0x24, 2.15f }, { 0x26, 1.55f },
+    { 0x0C, 1.8f },  { 0x0E, 2.6f },  { 0x11, 3.1f },  { 0x12, 2.05f }, { 0x17, 1.85f },
+    { 0x1C, 2.65f }, { 0x1F, 1.8f },  { 0x23, 1.6f },  { 0x24, 2.15f }, { 0x26, 1.55f },
     { 0x2A, 1.7f },
 };
 
@@ -2507,6 +2505,7 @@ static s32 divers_back_copied = FALSE;
 static void stage_copies_forgotten(void) {
     stage_copies_count = 0;
     divers_back_copied = FALSE;
+    slot_curtains_forgotten();
 }
 
 // Whether the form is the Divers' back wall: its first list's first vertices a row of 5 from x -1900 to 1900 at
@@ -2579,6 +2578,237 @@ static void divers_back_copies_made(void) {
             stage_copies_count++;
         }
         return;
+    }
+}
+
+// Slot Machine's curtains (overlay 0x02): a drape either side of the stage, a form at x 500 and one at -500 turned about
+// y by 180 (the left), both at z 300, 160 vertices each, which the game animates in three buffers of their own, one
+// written each frame in turn. Closed, a drape's vertices run from x -546 to -44 about its form: from past the stage's
+// middle out to 456 either side. The game parts them over about 1.3 seconds to x -176 to 2, each gathered at the
+// stage's side, its outer edge at 502, as wide as the picture was held (1.45: black bars beside the curtains at 16:9).
+// Now each drape goes on outward in copies of itself (its form copied, its vertices shared, so each copy opens and
+// closes with it), laid end to end a drape's width apart, overlapping by SLOT_CURTAIN_OVERLAP and each a little further
+// behind (so where two overlap the nearer is in front, with no line of black between them as they part); and the
+// drapes and their copies move outward as they part, by as much of the way as they have parted, until open their outer
+// edge is at the window's side (the window's shape over 1.45, times 502) rather than 1.45's. Closed, the curtains fill
+// the window; open, they stand at its sides. The game never moves the drapes; one it puts elsewhere is moved from there.
+#define SLOT_CURTAIN_X 500.0f
+#define SLOT_CURTAIN_Z 300.0f
+#define SLOT_CURTAIN_VERTICES 160
+#define SLOT_CURTAIN_CLOSED_IN -546.0f
+#define SLOT_CURTAIN_OPEN_IN -176.0f
+#define SLOT_CURTAIN_OPEN_OUT 502.0f
+#define SLOT_CURTAIN_WIDEST 1.45f
+#define SLOT_CURTAIN_COPIES 3
+#define SLOT_CURTAIN_OVERLAP 8.0f
+#define SLOT_CURTAIN_BEHIND 4.0f
+
+// The drapes' forms, left and right, -1 until found; each one's x where the game put it, and where it was last moved.
+static s16 slot_curtains[2] = { -1, -1 };
+static f32 slot_curtain_home[2];
+static f32 slot_curtain_moved[2];
+static s16 slot_curtain_copies[2][SLOT_CURTAIN_COPIES];
+
+static void slot_curtains_forgotten(void) {
+    slot_curtains[0] = -1;
+    slot_curtains[1] = -1;
+}
+
+// The drape's vertices' lowest and highest x, as the average of its three buffers': the one drawn is one of them, at
+// most a frame of the parting from that.
+static s32 slot_curtain_pose(unk2C0C0StructC0* data, f32* in, f32* out) {
+    f32 lo = 0.0f;
+    f32 hi = 0.0f;
+    s32 buffers = 0;
+    s32 b;
+    s32 v;
+
+    for (b = 0; b < 3; b++) {
+        unk2C0C0StructE0* buffer = data->unk_08[b];
+        s32 low = 0x7FFF;
+        s32 high = -0x8000;
+
+        if (((u32)buffer >> 24) != 0x80) {
+            continue;
+        }
+        for (v = 0; v < SLOT_CURTAIN_VERTICES; v++) {
+            low = buffer[v].unk_00 < low ? buffer[v].unk_00 : low;
+            high = buffer[v].unk_00 > high ? buffer[v].unk_00 : high;
+        }
+        lo += (f32)low;
+        hi += (f32)high;
+        buffers++;
+    }
+    if (buffers == 0 || hi <= lo) {
+        return FALSE;
+    }
+    *in = lo / buffers;
+    *out = hi / buffers;
+    return TRUE;
+}
+
+// Each frame until both are found: the drapes, and their copies.
+static void slot_curtains_found(void) {
+    s16 m;
+    s32 side;
+    s32 j;
+
+    for (m = 0; m < 128; m++) {
+        unk_ovl_2D_struct* form = &D_800F2B7C[m];
+        unk2C0C0StructC0* data = form->unk_6C;
+
+        if (((u32)data >> 24) != 0x80 || ((u32)data->unk_00 >> 24) != 0x80 || form->unk_2C != SLOT_CURTAIN_Z ||
+            (form->unk_24 != SLOT_CURTAIN_X && form->unk_24 != -SLOT_CURTAIN_X) ||
+            skate_lava_vertices(data) != SLOT_CURTAIN_VERTICES) {
+            continue;
+        }
+        side = form->unk_24 < 0.0f ? 0 : 1;
+        if (slot_curtains[side] >= 0) {
+            continue;
+        }
+        slot_curtains[side] = m;
+        slot_curtain_home[side] = form->unk_24;
+        slot_curtain_moved[side] = form->unk_24;
+        for (j = 0; j < SLOT_CURTAIN_COPIES; j++) {
+            slot_curtain_copies[side][j] = func_80023FC8(m);
+        }
+    }
+}
+
+static void slot_curtains_placed(void) {
+    f32 wider = play_aspect_ratio() / SLOT_CURTAIN_WIDEST;
+    s32 side;
+    s32 j;
+
+    if (slot_curtains[0] < 0 || slot_curtains[1] < 0) {
+        slot_curtains_found();
+    }
+    if (wider < 1.0f) {
+        wider = 1.0f;
+    }
+    for (side = 0; side < 2; side++) {
+        unk_ovl_2D_struct* model;
+        f32 out = side == 0 ? -1.0f : 1.0f;
+        f32 in;
+        f32 edge;
+        f32 parted;
+        f32 step;
+
+        if (slot_curtains[side] < 0) {
+            continue;
+        }
+        model = &D_800F2B7C[slot_curtains[side]];
+        if (((u32)model->unk_6C >> 24) != 0x80 || !slot_curtain_pose(model->unk_6C, &in, &edge)) {
+            for (j = 0; j < SLOT_CURTAIN_COPIES; j++) {
+                if (slot_curtain_copies[side][j] >= 0) {
+                    D_800F2B7C[slot_curtain_copies[side][j]].unk_20 |= FORM_HIDDEN;
+                }
+            }
+            continue;
+        }
+        if (model->unk_24 != slot_curtain_moved[side]) {
+            slot_curtain_home[side] = model->unk_24;
+        }
+        parted = (SLOT_CURTAIN_CLOSED_IN - in) / (SLOT_CURTAIN_CLOSED_IN - SLOT_CURTAIN_OPEN_IN);
+        parted = parted < 0.0f ? 0.0f : (parted > 1.0f ? 1.0f : parted);
+        model->unk_24 = slot_curtain_home[side] + out * parted * SLOT_CURTAIN_OPEN_OUT * (wider - 1.0f);
+        slot_curtain_moved[side] = model->unk_24;
+        step = (edge - in) * model->unk_3C - SLOT_CURTAIN_OVERLAP;
+        for (j = 0; j < SLOT_CURTAIN_COPIES; j++) {
+            unk_ovl_2D_struct* copy;
+
+            if (slot_curtain_copies[side][j] < 0) {
+                continue;
+            }
+            copy = &D_800F2B7C[slot_curtain_copies[side][j]];
+            if (copy->unk_6C == NULL) {
+                continue;
+            }
+            copy->unk_20 = (copy->unk_20 & ~FORM_HIDDEN) | (model->unk_20 & FORM_HIDDEN);
+            copy->unk_24 = model->unk_24 + out * (j + 1) * step;
+            copy->unk_28 = model->unk_28;
+            copy->unk_2C = model->unk_2C - (j + 1) * SLOT_CURTAIN_BEHIND;
+            copy->unk_30 = model->unk_30;
+            copy->unk_34 = model->unk_34;
+            copy->unk_38 = model->unk_38;
+            copy->unk_3C = model->unk_3C;
+            copy->unk_40 = model->unk_40;
+            copy->unk_44 = model->unk_44;
+        }
+    }
+}
+
+// Slot Machine's spotlight: while it is on, the game dims the stage either side of its beam with two sprites of its
+// group at D_800FFA2E_SlotMachine, a column of 2 by 240 texels drawn 122 times as wide (244), the right one from the
+// beam's edge to past 4:3's right side (x 203, out to 325), the left one from the beam's other edge to past its left
+// (x -41, from -163), which it moves with the beam. Drawn as they are, in a wider window the right one stopped short
+// of the window's right side and the left one of a window's left side wider than about 1.9: as the spotlight came on,
+// a band of the stage beside it, undimmed, as bright as it was. So while one is drawn (us.toml's hooks at
+// func_80068410's start, after the engine's own, and its end, which puts it back), the edge past 4:3's side goes on
+// past the window's (as far again as the window reaches past 4:3, to an even pixel), the beam's edge where it was. Its
+// width isn't the engine's to see: one as wide as the screen would be drawn as a picture behind the scene, stretched,
+// its edge at the beam stretched off it (as the game's last dimming, the whole screen, still is). One reaching past
+// neither side, or both, is drawn as before.
+extern s16 D_800FFA2E_SlotMachine;
+
+static u8* slot_dark_sprite = NULL;
+static s16 slot_dark_x;
+static f32 slot_dark_scale;
+
+void widescreen_slot_dark_start(u8* sprite) {
+    u8* group;
+    u8* data;
+    u8* frame;
+    f32 width;
+    f32 left;
+    f32 right;
+    s32 beyond;
+    s16 x;
+    s32 m;
+
+    slot_dark_sprite = NULL;
+    if (current_overlay != 0x02 || D_800FFA2E_SlotMachine < 0 || D_800FFA2E_SlotMachine >= 256) {
+        return;
+    }
+    group = D_800EE330[D_800FFA2E_SlotMachine];
+    if (group == NULL) {
+        return;
+    }
+    for (m = 0; m < 2 && *(u8**)(group + 0xC + m * 4) != sprite; m++) {
+    }
+    data = *(u8**)(sprite + 0x4C);
+    if (m == 2 || data == NULL) {
+        return;
+    }
+    frame = *(u8**)data + *(s16*)(sprite + 0x52) * 12;
+    width = *(u16*)(frame + 0x4) * *(f32*)(sprite + 0x14);
+    beyond = (s32)(120.0f * mp_aspect_ratio() - 160.0f) + 2;
+    beyond = beyond > 320 ? 320 : beyond & ~1;
+    if (width <= 0.0f || width >= 320.0f || beyond <= 2) {
+        return;
+    }
+    x = *(s16*)(sprite + 0x4);
+    left = x - width / 2.0f;
+    right = x + width / 2.0f;
+    if (right >= 320.0f && left > 0.0f) {
+        x += beyond / 2;
+    } else if (left <= 0.0f && right < 320.0f) {
+        x -= beyond / 2;
+    } else {
+        return;
+    }
+    slot_dark_sprite = sprite;
+    slot_dark_x = *(s16*)(sprite + 0x4);
+    slot_dark_scale = *(f32*)(sprite + 0x14);
+    *(s16*)(sprite + 0x4) = x;
+    *(f32*)(sprite + 0x14) = slot_dark_scale * (width + beyond) / width;
+}
+
+void widescreen_slot_dark_end(void) {
+    if (slot_dark_sprite != NULL) {
+        *(s16*)(slot_dark_sprite + 0x4) = slot_dark_x;
+        *(f32*)(slot_dark_sprite + 0x14) = slot_dark_scale;
+        slot_dark_sprite = NULL;
     }
 }
 
@@ -3026,6 +3256,9 @@ void widescreen_stage_copies_placed(void) {
     }
     if (current_overlay == 0x13 && balloon_burst_room >= 0) {
         balloon_burst_room_widened();
+    }
+    if (current_overlay == 0x02) {
+        slot_curtains_placed();
     }
     if (current_overlay == 0x30 && !divers_back_copied) {
         divers_back_copies_made();

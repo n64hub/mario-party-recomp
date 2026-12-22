@@ -25,7 +25,7 @@ issues.
 | Minigame | Widescreen | Played | Issues |
 |---|---|---|---|
 | Memory Match (0x00) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Memory+Match%22) |
-| Slot Machine (0x02) | narrower: 1.45 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Slot+Machine%22) |
+| Slot Machine (0x02) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Slot+Machine%22) |
 | Buried Treasure (0x03) | fills to 4.0: the dirt goes on mirrored, one copy each side | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Buried+Treasure%22) |
 | Treasure Divers (0x04) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Treasure+Divers%22) |
 | Shell Game (0x05) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Shell+Game%22) |
