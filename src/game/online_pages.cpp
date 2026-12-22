@@ -21,6 +21,7 @@
 
 #include "engine_native.h"
 #include "menu.h"
+#include "room_pages.h"
 
 namespace {
 
