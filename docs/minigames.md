@@ -56,7 +56,7 @@ issues.
 | Knock Block Tower (0x20) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Knock+Block+Tower%22) |
 | Tipsy Tourney (0x21) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Tipsy+Tourney%22) |
 | Bombs Away (0x22) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bombs+Away%22) |
-| Crane Game (0x23) | narrower: 1.6 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Crane+Game%22) |
+| Crane Game (0x23) | fills to 2.0: the cabinet's 3D zoomed past its back wall's ends at 1.6, its top and bottom cut | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Crane+Game%22) |
 | Coin Shower Flower (0x24) | narrower: 2.15 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Coin+Shower+Flower%22) |
 | Slot Car Derby (0x25) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Slot+Car+Derby%22) |
 | Mario Bandstand (0x26) | narrower: 1.55 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Mario+Bandstand%22) |

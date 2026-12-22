@@ -36,8 +36,8 @@ static s32 widened(unk_Struct00* camera) {
 
 // The widest the scene playing is zoomed whole to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
-// The widest the scene playing reaches unzoomed: 4:3 for a picture of the screen's size (zoomed_scenes), a short
-// scene's widest for one zoomed past it (short_scenes' zoomed).
+// The widest the scene playing reaches unzoomed: 4:3 for a picture of the screen's size (zoomed_scenes), its 3D's
+// widest for a scene whose 3D alone is zoomed past where it ends (Crane Game, below).
 static f32 scene_unzoomed = 4.0f / 3.0f;
 // The line of the 4:3 screen the scene playing is zoomed about (zoomed_scenes' centre).
 static s32 scene_centre = SCREEN_HEIGHT / 2;
@@ -45,7 +45,7 @@ static s32 scene_centre = SCREEN_HEIGHT / 2;
 f32 mp_aspect_ratio(void);
 
 // How much the scene playing is zoomed whole: as much as the window is wider than it reaches unzoomed, up to its
-// widest (zoomed_scenes, short_scenes), 1 for not.
+// widest (zoomed_scenes, Crane Game), 1 for not.
 static f32 scene_zoom(void) {
     f32 widest = mp_aspect_ratio();
 
