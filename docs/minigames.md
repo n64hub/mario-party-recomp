@@ -59,7 +59,7 @@ issues.
 | Crane Game (0x23) | fills to 2.0: the cabinet's 3D zoomed past its back wall's ends at 1.6, its top and bottom cut | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Crane+Game%22) |
 | Coin Shower Flower (0x24) | narrower: 2.15 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Coin+Shower+Flower%22) |
 | Slot Car Derby (0x25) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Slot+Car+Derby%22) |
-| Mario Bandstand (0x26) | narrower: 1.55 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Mario+Bandstand%22) |
+| Mario Bandstand (0x26) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Mario+Bandstand%22) |
 | Desert Dash (0x27) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Desert+Dash%22) |
 | Shy Guy Says (0x28) | fills to 3.1: the sea's far corners | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Shy+Guy+Says%22) |
 | Limbo Dance (0x29) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Limbo+Dance%22) |

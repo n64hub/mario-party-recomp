@@ -174,7 +174,6 @@ static s32 buried_dirt_saved;
 // - 0x1C, Grab Bag: the floor's near edge, 2.65 (narrower in the opening zoom, under START).
 // - 0x1F, Tightrope Treachery: the sea's far edge under the sky, 1.8.
 // - 0x24, Flower Shower: the field's edge, 2.15.
-// - 0x26, Mario Bandstand: the stage's back wall, 1.55.
 // - 0x2A, the 2 VS 2 field's near edge, 1.7.
 typedef struct {
     u8 overlay;
@@ -183,7 +182,7 @@ typedef struct {
 
 static const ShortScene short_scenes[] = {
     { 0x0C, 1.8f },  { 0x0E, 2.6f },  { 0x11, 3.1f },  { 0x12, 2.05f }, { 0x17, 1.85f },
-    { 0x1C, 2.65f }, { 0x1F, 1.8f },  { 0x24, 2.15f }, { 0x26, 1.55f }, { 0x2A, 1.7f },
+    { 0x1C, 2.65f }, { 0x1F, 1.8f },  { 0x24, 2.15f }, { 0x2A, 1.7f },
 };
 
 // 0x23, Crane Game: the cabinet's 3D ends at its back wall's ends, 1.6 (CRANE_GAME_WIDEST), and a wider window showed
@@ -219,6 +218,7 @@ static void face_lift_wire_forgotten(void);
 static void stage_copies_forgotten(void);
 static void tipsy_line_forgotten(void);
 static void slot_curtains_forgotten(void);
+static void bandstand_curtains_forgotten(void);
 
 // What the window's sides show beside a 4:3 scene, rather than black, by its overlay. What else the scene draws keeps
 // its 4:3 size and place, and a wipe covers the window.
@@ -2105,6 +2105,65 @@ static void stage_edges_carried(unk2C0C0StructC0* data, s16 edge, s16 to) {
     }
 }
 
+// The model's quads that span it whole, from x -edge to edge (a vertex at each on the same row: the same y and z),
+// widened to run from -to to to, the s of each pair carried on at the rate the pair has between them, so the texture
+// keeps its size and goes on past where it ended (its tiles set to repeat, stage_tiles_wrapped); y, z and t stay. A
+// pair is moved only while it is at -edge and edge, so a second call changes nothing, and each buffer once.
+static void stage_spans_widened(unk2C0C0StructC0* data, s16 edge, s16 to) {
+    s32 count;
+    s32 i;
+    s32 j;
+    s32 q;
+    s32 k;
+    s32 n;
+
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    count = model_vertices(data, SKATE_LAVA_LIST_LONGEST) & ~3;
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+
+        if (buffer == NULL) {
+            continue;
+        }
+        for (j = -1; j < i; j++) {
+            if ((j < 0 ? data->unk_04 : data->unk_08[j]) == buffer) {
+                break;
+            }
+        }
+        if (j < i) {
+            continue;
+        }
+        for (q = 0; q < count; q += 4) {
+            for (k = 0; k < 4; k++) {
+                unk2C0C0StructE0* v = &buffer[q + k];
+
+                if (v->unk_00 != -edge) {
+                    continue;
+                }
+                for (n = 0; n < 4; n++) {
+                    unk2C0C0StructE0* u = &buffer[q + n];
+
+                    if (u->unk_00 == edge && u->unk_02 == v->unk_02 && u->unk_04 == v->unk_04) {
+                        s32 middle = (v->unk_08 + u->unk_08) / 2;
+                        s32 reach = (u->unk_08 - v->unk_08) * to / (2 * edge);
+
+                        if (middle - reach >= -0x8000 && middle - reach <= 0x7FFF && middle + reach >= -0x8000 &&
+                            middle + reach <= 0x7FFF) {
+                            v->unk_00 = -to;
+                            v->unk_08 = middle - reach;
+                            u->unk_00 = to;
+                            u->unk_08 = middle + reach;
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+    }
+}
+
 // Deep Sea Divers' rock ledges (overlay 0x30, file 0x440002): a model of parts, each placed by a node of its own, the
 // four ledges its parts 0 and 1 (the left ones) and 6 and 8 (the right ones, their nodes turned half round). Each ledge
 // runs out toward the side it is on from a pointed end in the middle to a straight cut at its outer end, which in the
@@ -2534,6 +2593,7 @@ static void stage_copies_forgotten(void) {
     stage_copies_count = 0;
     divers_back_copied = FALSE;
     slot_curtains_forgotten();
+    bandstand_curtains_forgotten();
 }
 
 // Whether the form is the Divers' back wall: its first list's first vertices a row of 5 from x -1900 to 1900 at
@@ -2766,6 +2826,89 @@ static void slot_curtains_placed(void) {
     }
 }
 
+// Mario Bandstand (overlay 0x26): the stage (file 0x3A0000) is framed by a valance over it, a red curtain either side
+// (one form at x -600 and one at 600, a curtain 348 wide) and the drapes that part (at -500 and 500), the game's list
+// of forms at 0x800FD2A8 (the s16s at 0, 4, 8 and 12, and the one at 10). Its back wall, floor, front and steps each
+// end at x -698 and 698, which the camera, once moved in for play, sees at about 1.55 (the width over the height),
+// and once the drapes have opened (their blend at 0x800FD2A0 at 1) and the camera has moved in, the game hides the
+// frame (func_800F7C1C's 2), showing it again only as the camera pulls back (its 3): at 4:3 it is past the picture's
+// sides then. So at 16:9 there was black at the sides for most of the minigame. Now:
+// - the stage's quads that span it whole are carried on to x -1400 and 1400 as it loads (stage_spans_widened), the
+//   wall's paint and the floor's planks going on at their size behind the curtains and past them;
+// - in a window wider than 4:3, the frame stays drawn while the drapes are open (the game's own showing and hiding is
+//   left as it is at 4:3, and while the drapes move);
+// - each side curtain has a copy laid outward beside it, a curtain's width on less BANDSTAND_CURTAIN_OVERLAP and a
+//   little behind it, kept with it each frame (its place, turn, scale, and whether it is hidden).
+// In a 32:9 window the picture is then filled to its sides all through, the intro's closed drapes and the audience
+// included, so it is no longer in short_scenes (it was, at 1.55).
+#define BANDSTAND_FRAME ((s16*)0x800FD2A8)
+#define BANDSTAND_DRAPES_OPEN (*(f32*)0x800FD2A0)
+#define BANDSTAND_STAGE_FILE 0x3A0000
+#define BANDSTAND_STAGE_EDGE 698
+#define BANDSTAND_STAGE_TO 1400
+#define BANDSTAND_CURTAIN_WIDTH 348.0f
+#define BANDSTAND_CURTAIN_OVERLAP 8.0f
+#define BANDSTAND_CURTAIN_BEHIND 4.0f
+
+// The side curtains' copies, left and right, -1 until made.
+static s16 bandstand_curtain_copies[2] = { -1, -1 };
+
+static void bandstand_curtains_forgotten(void) {
+    bandstand_curtain_copies[0] = -1;
+    bandstand_curtain_copies[1] = -1;
+}
+
+static s32 bandstand_form(s16 m) {
+    return m > 0 && m < 128 && ((u32)D_800F2B7C[m].unk_6C >> 24) == 0x80;
+}
+
+static void bandstand_frame_placed(void) {
+    static const u8 frame[] = { 0, 2, 4, 5, 6 };
+    static const u8 curtains[2] = { 4, 5 };
+    s32 wide = play_aspect_ratio() > 4.0f / 3.0f + 0.01f;
+    u32 i;
+
+    if (wide && BANDSTAND_DRAPES_OPEN >= 1.0f) {
+        for (i = 0; i < ARRAY_COUNT(frame); i++) {
+            if (bandstand_form(BANDSTAND_FRAME[frame[i]])) {
+                D_800F2B7C[BANDSTAND_FRAME[frame[i]]].unk_20 &= ~FORM_HIDDEN;
+            }
+        }
+    }
+    for (i = 0; i < 2; i++) {
+        s16 m = BANDSTAND_FRAME[curtains[i]];
+        unk_ovl_2D_struct* curtain;
+        unk_ovl_2D_struct* copy;
+        f32 out;
+
+        if (!bandstand_form(m)) {
+            continue;
+        }
+        if (bandstand_curtain_copies[i] < 0) {
+            bandstand_curtain_copies[i] = func_80023FC8(m);
+            if (bandstand_curtain_copies[i] < 0) {
+                continue;
+            }
+        }
+        curtain = &D_800F2B7C[m];
+        copy = &D_800F2B7C[bandstand_curtain_copies[i]];
+        if (copy->unk_6C == NULL) {
+            continue;
+        }
+        out = curtain->unk_24 < 0.0f ? -1.0f : 1.0f;
+        copy->unk_20 = (copy->unk_20 & ~FORM_HIDDEN) | (wide ? curtain->unk_20 & FORM_HIDDEN : FORM_HIDDEN);
+        copy->unk_24 = curtain->unk_24 + out * (BANDSTAND_CURTAIN_WIDTH * curtain->unk_3C - BANDSTAND_CURTAIN_OVERLAP);
+        copy->unk_28 = curtain->unk_28;
+        copy->unk_2C = curtain->unk_2C - BANDSTAND_CURTAIN_BEHIND;
+        copy->unk_30 = curtain->unk_30;
+        copy->unk_34 = curtain->unk_34;
+        copy->unk_38 = curtain->unk_38;
+        copy->unk_3C = curtain->unk_3C;
+        copy->unk_40 = curtain->unk_40;
+        copy->unk_44 = curtain->unk_44;
+    }
+}
+
 // Slot Machine's spotlight: while it is on, the game dims the stage either side of its beam with two sprites of its
 // group at D_800FFA2E_SlotMachine, a column of 2 by 240 texels drawn 122 times as wide (244), the right one from the
 // beam's edge to past 4:3's right side (x 203, out to 325), the left one from the beam's other edge to past its left
@@ -2783,6 +2926,45 @@ static u8* slot_dark_sprite = NULL;
 static s16 slot_dark_x;
 static f32 slot_dark_scale;
 
+// Mario Bandstand's cursor, the outlined square that goes over a note on the card as it comes up (its group's id at
+// 0x800FD6AE, one sprite of 18 by 18), is parked by func_800FBD8C_MarioBandstand at (340, 199) between notes: just
+// past 4:3's right side, which the game counts on to hide it. In a wide window that is inside the picture, and the
+// square showed, outlined in cyan, on the curtain left of the stage. While it is parked (wholly past 4:3's right side)
+// it is drawn from x -400 instead, past the left side of any window up to 32:9, where the sprite manager drops it, and
+// put back after (widescreen_slot_dark_end).
+#define BANDSTAND_CURSOR_GROUP (*(s16*)0x800FD6AE)
+#define BANDSTAND_CURSOR_AWAY -400
+
+static void bandstand_cursor_parked(u8* sprite) {
+    u8* group;
+    u8* data;
+    u8* frame;
+    f32 width;
+    s16 x;
+
+    if (mp_aspect_ratio() <= (4.0f / 3.0f) + 0.001f || BANDSTAND_CURSOR_GROUP < 0 || BANDSTAND_CURSOR_GROUP >= 256) {
+        return;
+    }
+    group = D_800EE330[BANDSTAND_CURSOR_GROUP];
+    if (group == NULL || *(s16*)(group + 0xA) < 1 || *(u8**)(group + 0xC) != sprite) {
+        return;
+    }
+    data = *(u8**)(sprite + 0x4C);
+    if (data == NULL) {
+        return;
+    }
+    frame = *(u8**)data + *(s16*)(sprite + 0x52) * 12;
+    width = *(u16*)(frame + 0x4) * *(f32*)(sprite + 0x14);
+    x = *(s16*)(sprite + 0x4);
+    if (x - width / 2.0f <= 320.0f) {
+        return;
+    }
+    slot_dark_sprite = sprite;
+    slot_dark_x = x;
+    slot_dark_scale = *(f32*)(sprite + 0x14);
+    *(s16*)(sprite + 0x4) = BANDSTAND_CURSOR_AWAY;
+}
+
 void widescreen_slot_dark_start(u8* sprite) {
     u8* group;
     u8* data;
@@ -2795,6 +2977,10 @@ void widescreen_slot_dark_start(u8* sprite) {
     s32 m;
 
     slot_dark_sprite = NULL;
+    if (current_overlay == 0x26) {
+        bandstand_cursor_parked(sprite);
+        return;
+    }
     if (current_overlay != 0x02 || D_800FFA2E_SlotMachine < 0 || D_800FFA2E_SlotMachine >= 256) {
         return;
     }
@@ -3219,6 +3405,12 @@ void widescreen_form_loaded(s16 model) {
             stage_tiles_wrapped(D_800F2B7C[model].unk_6C, 0, SKATE_LAVA_LIST_LONGEST);
         }
     }
+    if (current_overlay == 0x26 && form_file == BANDSTAND_STAGE_FILE) {
+        stage_spans_widened(D_800F2B7C[model].unk_6C, BANDSTAND_STAGE_EDGE, BANDSTAND_STAGE_TO);
+        for (i = 0; i < 8; i++) {
+            stage_tiles_wrapped(D_800F2B7C[model].unk_6C, i, SKATE_LAVA_LIST_LONGEST);
+        }
+    }
     if (current_overlay == 0x30 && form_file == 0x440002) {
         for (i = 0; i < ARRAY_COUNT(divers_ledges); i++) {
             ledge_carried(D_800F2B7C[model].unk_6C, divers_ledges[i].part, divers_ledges[i].cut);
@@ -3287,6 +3479,9 @@ void widescreen_stage_copies_placed(void) {
     }
     if (current_overlay == 0x02) {
         slot_curtains_placed();
+    }
+    if (current_overlay == 0x26) {
+        bandstand_frame_placed();
     }
     if (current_overlay == 0x30 && !divers_back_copied) {
         divers_back_copies_made();
