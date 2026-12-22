@@ -1406,8 +1406,10 @@ void widescreen_musical_floor(omObjData* stage) {
 // its near sides begin, a little inside a wide picture's sides, and the floor and the copy's floor went on past their
 // ends to the picture's lower corners, so the room looked open there. Each side wall's near corners, its top's and its
 // foot's, are carried on toward the camera, TOWER_WALL_ON times the wall's length past its old end, with the texture's
-// s carried on at the wall's own rate, so the bricks keep their size and go on unbroken past the old ends (the wall's
-// 32x32 texture repeats; its s runs 0 to 1022 along the wall). The two files' corners are a unit or two apart, so the
+// s carried on at the wall's own rate, so the bricks keep their size and go on unbroken past the old ends (its s runs 0
+// to 1022 along the wall, its 32x32 texture once). The model's tiles clamp as well as repeat, so s past the texture's
+// edge smeared its edge texels along the carried-on wall in streaks: they are set to repeat only (stage_tiles_wrapped),
+// read to the list's end as the vertices are. The two files' corners are a unit or two apart, so the
 // wall is found from the model's own shape, a few units either way: its top and foot are the model's highest and
 // lowest, its near corner the top on its side nearest the camera, and its far corner the top at the same x furthest
 // from it, whose s that is the wall's gives the rate (the diagonal wall beside it has a top at the same corner, with
@@ -1425,6 +1427,7 @@ void widescreen_musical_floor(omObjData* stage) {
 
 static s32 model_vertices(unk2C0C0StructC0* data, s32 longest);
 static s16 stage_s16(f32 x);
+static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which, s32 longest);
 
 static s32 tower_near(s32 a, s32 b, s32 by) {
     return a - b >= -by && a - b <= by;
@@ -1544,6 +1547,9 @@ static void tower_walls_carried_on(unk2C0C0StructC0* data) {
         }
         tower_wall_carried_on(buffer, count, -1, top, foot);
         tower_wall_carried_on(buffer, count, 1, top, foot);
+    }
+    for (i = 0; i < 8 && ((u32)data->unk_00[i] >> 24) == 0x80; i++) {
+        stage_tiles_wrapped(data, i, TOWER_LIST_LONGEST);
     }
 }
 
@@ -1974,11 +1980,11 @@ static s32 stage_corners_moved(unk2C0C0StructC0* data, const StageCorner* corner
     return moved;
 }
 
-// The model's list's tiles that clamp their texture (G_TX_CLAMP, in s and t) and repeat it (a mask), set to repeat it
-// only: texture coordinates carried on past the texture's edge then go on through it again, rather than smearing its
-// edge texels out.
+// The model's list's tiles (list which, in its first longest commands) that clamp their texture (G_TX_CLAMP, in s and t)
+// and repeat it (a mask), set to repeat it only: texture coordinates carried on past the texture's edge then go on
+// through it again, rather than smearing its edge texels out.
 #define CMD_SETTILE_STAGE 0xF5u
-static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which) {
+static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which, s32 longest) {
     u32* list;
     s32 c;
 
@@ -1989,7 +1995,7 @@ static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which) {
     if (((u32)list >> 24) != 0x80) {
         return;
     }
-    for (c = 0; c < SKATE_LAVA_LIST_LONGEST && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
+    for (c = 0; c < longest && (list[c * 2] >> 24) != CMD_ENDDL_SKATE; c++) {
         u32 w1 = list[c * 2 + 1];
 
         // w1: cmt (bits 18-19), maskt (14-17), cms (8-9), masks (4-7).
@@ -3120,7 +3126,7 @@ static void tipsy_line_kept(s16 model) {
         tipsy_line_loaded[i][2] = v->unk_0A;
     }
     tipsy_line = model;
-    stage_tiles_wrapped(data, 0);
+    stage_tiles_wrapped(data, 0, SKATE_LAVA_LIST_LONGEST);
 }
 
 static void tipsy_line_carried(void) {
@@ -3189,13 +3195,13 @@ void widescreen_form_loaded(s16 model) {
     for (i = 0; i < ARRAY_COUNT(stage_edges); i++) {
         if (stage_edges[i].overlay == current_overlay && stage_edges[i].file == form_file) {
             stage_edges_carried(D_800F2B7C[model].unk_6C, stage_edges[i].edge, stage_edges[i].to);
-            stage_tiles_wrapped(D_800F2B7C[model].unk_6C, 0);
+            stage_tiles_wrapped(D_800F2B7C[model].unk_6C, 0, SKATE_LAVA_LIST_LONGEST);
         }
     }
     if (current_overlay == 0x30 && form_file == 0x440002) {
         for (i = 0; i < ARRAY_COUNT(divers_ledges); i++) {
             ledge_carried(D_800F2B7C[model].unk_6C, divers_ledges[i].part, divers_ledges[i].cut);
-            stage_tiles_wrapped(D_800F2B7C[model].unk_6C, divers_ledges[i].part);
+            stage_tiles_wrapped(D_800F2B7C[model].unk_6C, divers_ledges[i].part, SKATE_LAVA_LIST_LONGEST);
         }
     }
     if (current_overlay == 0x09 && form_file == 0x1B0000) {
@@ -3203,7 +3209,7 @@ void widescreen_form_loaded(s16 model) {
     }
     if (current_overlay == 0x0A && form_file == 0x1C0001) {
         stage_corners_moved(D_800F2B7C[model].unk_6C, ghost_guess_corners, ARRAY_COUNT(ghost_guess_corners));
-        stage_tiles_wrapped(D_800F2B7C[model].unk_6C, 0);
+        stage_tiles_wrapped(D_800F2B7C[model].unk_6C, 0, SKATE_LAVA_LIST_LONGEST);
     }
     if (current_overlay == 0x2C && form_file == 0x400012) {
         key_pa_way_hall = model;
