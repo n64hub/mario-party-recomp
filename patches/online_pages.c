@@ -28,7 +28,7 @@ void mp1_online_choose(s32 choice);
 void mp1_online_turn(s32 choice, s32 by);
 void mp1_online_type(s32 what);
 
-// The message boxes' (6D4E0.c), not in the decomp's headers.
+// The message boxes' (6D4E0.c); func_80071C8C and func_80071E80, the decomp's own, open and close a village box.
 extern s16 func_8006FCC0(s16 win);              // a box's state: 0 idle, 1 its text is being written, 6 choosing
 extern s32 func_8006E318(s16 win);              // writes a box's text on
 extern void func_8006EB40(s16 win);             // clears its text
@@ -36,8 +36,7 @@ extern void func_8006E070(s16 win, s32 speed);  // 0: the text at once
 extern void func_8006E154(s16 win, s16 alpha);  // the frame's
 extern void func_80071788(s32 win, s16 choice);  // makes a choice one that can't be chosen
 extern s16 func_80071278(TextWindow* win);      // this frame's presses on the box's controllers
-extern void func_80071C8C(s32 win, s32 sound);  // opens and closes a village box
-extern void func_80071E80(s32 win, s32 sound);
+extern TextWindow* D_800ED4B0;                  // the boxes
 
 #define PRESS_A 0x8000
 #define PRESS_B 0x4000
