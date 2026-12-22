@@ -46,6 +46,9 @@ extern TextWindow* D_800ED4B0;                  // the boxes
 #define PRESS_LEFT 0x0200
 #define PRESS_RIGHT 0x0100
 
+// The game's PlaySound, by its address: its name in the build is Windows' too, so the game's is renamed (us.toml).
+#define play_sound ((s32 (*)(s32))0x800602AC)
+
 #define SOUND_OPEN 0x3A
 #define SOUND_CLOSE 0x3B
 #define SOUND_MOVE 0xF5
@@ -145,7 +148,7 @@ static s16 open_box(s32 rows, u8 ports) {
 static void zoom_box(s16 win, s32 opening) {
     s32 i;
 
-    PlaySound(opening ? SOUND_OPEN : SOUND_CLOSE);
+    play_sound(opening ? SOUND_OPEN : SOUND_CLOSE);
     for (i = 0; i <= 10; i++) {
         f32 scale = (opening ? i : 10 - i) / 10.0f;
         func_8006DE20(win, scale, scale);
@@ -194,19 +197,19 @@ static void write_page(s16 win, OnlinePage* page) {
 
 static void type(u16 pressed) {
     if (pressed & PRESS_START) {
-        PlaySound(SOUND_CHOOSE);
+        play_sound(SOUND_CHOOSE);
         mp1_online_type(3);
     } else if (pressed & PRESS_B) {
-        PlaySound(SOUND_BACK);
+        play_sound(SOUND_BACK);
         mp1_online_type(-2);
     } else if (pressed & PRESS_A) {
-        PlaySound(SOUND_CHOOSE);
+        play_sound(SOUND_CHOOSE);
         mp1_online_type(2);
     } else if (pressed & PRESS_UP) {
-        PlaySound(SOUND_MOVE);
+        play_sound(SOUND_MOVE);
         mp1_online_type(1);
     } else if (pressed & PRESS_DOWN) {
-        PlaySound(SOUND_MOVE);
+        play_sound(SOUND_MOVE);
         mp1_online_type(-1);
     }
 }
@@ -241,7 +244,7 @@ static void online_rooms(u8 ports) {
             if (page.turns & (1 << page.cursor)) {
                 u16 pressed = func_80071278(box);
                 if (pressed & (PRESS_LEFT | PRESS_RIGHT)) {
-                    PlaySound(SOUND_MOVE);
+                    play_sound(SOUND_MOVE);
                     mp1_online_turn(page.cursor, pressed & PRESS_LEFT ? -1 : 1);
                 }
             }
