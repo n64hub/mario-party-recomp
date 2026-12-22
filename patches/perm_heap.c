@@ -18,10 +18,16 @@
 // merges it only with its neighbours in that ring, and Realloc (func_8003B6E4) shrinks it in place or moves it to the
 // permanent heap. The heap is set up on its first use, so a game that never fills the permanent heap never touches it.
 //
+// It is 1 MB at 0x80400000, in the RDRAM past what MP1, a 4 MB game, uses (its last frame buffer ends there), not in
+// the patches' memory: its blocks are game state, and there online play's checker compares them between PCs and a
+// repair mends them with the rest of the game's memory (its free blocks are noise as the game's heaps' are,
+// src/game/netplay.cpp's heap_nodes). In Mario Party Trinity that RDRAM is MP1's own, as each game's slot is.
+//
 // Online (patches/netplay.c sets prc_zero_dead_stack for a match) the bytes of a new block where an earlier scene's
 // drawing lists were are set to 0 before the game has it, on every PC alike (src/game/netplay.cpp's mp1_new_block
 // says why, and why only those).
 
+#define OVERFLOW_HEAP ((void*)0x80400000)
 #define OVERFLOW_BYTES 0x100000
 
 extern HeapNode* D_800D6030;
@@ -29,8 +35,8 @@ extern HeapNode* D_800D6030;
 extern u32 prc_zero_dead_stack;
 void mp1_new_block(void* data, u32 size);
 
-static u8 overflow_bytes[OVERFLOW_BYTES] __attribute__((aligned(16)));
-static HeapNode* overflow_heap;
+// Set as the heap is set up: online play's state, as the heap is.
+NETPLAY_STATE static HeapNode* overflow_heap;
 
 RECOMP_PATCH void* HuMemDirectMalloc(s32 size) {
     void* p = HuMemMemoryAlloc(D_800D6030, size);
@@ -38,7 +44,7 @@ RECOMP_PATCH void* HuMemDirectMalloc(s32 size) {
     // @recomp The permanent heap has no free block that big: the overflow heap's, not NULL.
     if (p == NULL) {
         if (overflow_heap == NULL) {
-            overflow_heap = HuMemHeapInit(overflow_bytes, OVERFLOW_BYTES);
+            overflow_heap = HuMemHeapInit(OVERFLOW_HEAP, OVERFLOW_BYTES);
         }
         p = HuMemMemoryAlloc(overflow_heap, size);
     }
