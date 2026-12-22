@@ -165,13 +165,13 @@ void drawing_lists(const Mem& m, std::vector<Range>& dynamic) {
     }
 }
 
-// The heaps' blocks (HuMemDirectMalloc's at D_800D6030, MallocTemp's at D_800D6040: a ring of 0x10-byte headers, the
-// size with the header at 0, 0xA5 at 4, in use at 5, two bytes nothing writes at 6, the next at 0xC), each header's
-// address to f, in each ring's order, until a ring closes or what is there is not a header.
+// The heaps' blocks (HuMemDirectMalloc's at D_800D6030, MallocTemp's at D_800D6040, and patches/perm_heap.c's overflow
+// heap at 0x80400000 once it is set up: a ring of 0x10-byte headers, the size with the header at 0, 0xA5 at 4, in use
+// at 5, two bytes nothing writes at 6, the next at 0xC), each header's address to f, in each ring's order, until a ring
+// closes or what is there is not a header (the overflow heap's place before it is set up: 0s).
 template <typename F>
 void heap_nodes(const Mem& m, F f) {
-    for (uint32_t heap_at : {0x800D6030u, 0x800D6040u}) {
-        uint32_t first = m.w(heap_at);
+    for (uint32_t first : {m.w(0x800D6030u), m.w(0x800D6040u), 0x80400000u}) {
         uint32_t node = first;
         for (uint32_t steps = 0; steps < 65536 && m.in(node, 0x10); steps++) {
             uint32_t size = m.w(node);
@@ -250,6 +250,9 @@ void marioparty::init_netplay() {
         drawing_lists(m, dynamic);
         free_blocks(m, dynamic);
     };
+    // The patches' statics that are game state (NETPLAY_STATE: determinism.c's VI count, the game's clock, and
+    // perm_heap.c's overflow heap's start), at 0x80801000: patches.ld's NETPLAY_STATE_SIZE.
+    h.patch_state = 0x7000;
     h.settings = []() {
         std::vector<std::pair<std::string, std::string>> out;
         auto& general = recompui::config::get_general_config();

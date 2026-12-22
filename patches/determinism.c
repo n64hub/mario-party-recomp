@@ -35,8 +35,8 @@ f32 mp_aspect_ratio(void);
 // The CPU's count register runs at 46.875 MHz: 781250 counts a VI at 60 VIs a second.
 #define COUNTS_PER_VI 781250u
 
-// The VIs the game's frames have spanned since boot, two a frame.
-static u32 game_vis;
+// The VIs the game's frames have spanned since boot, two a frame: the game's clock, so online play's state.
+NETPLAY_STATE static u32 game_vis;
 
 // From us.toml's hook in the main loop (func_8003B330), as each of the game's frames starts, before the pads are read
 // and the processes run.
