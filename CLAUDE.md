@@ -115,7 +115,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   3D by the camera's viewport in `func_8001D658`); past 16:9 the picture's outer halves go on mirrored past its sides
   (the engine's `recomp_hud_scene_pattern` and `_sides`) behind the 3D water's tinted box, its edge columns carried out
   with them (`stage_edges`), up to 4:1, and Buried Treasure's dirt goes on mirrored past 4:3's sides, as it
-  was before the digging (`buried_dirt_sides`). The title
+  was before the digging (`buried_dirt_sides`). Crane Game's 3D, with no picture behind it, is zoomed the same way past
+  its back wall's ends at 1.6, up to 2.0 (`CRANE_GAME_ZOOMED`); at 4:3 it stays a short scene's 1.6. The title
   carries its picture's white edges out to them (the engine's `recomp_hud_picture_sides`, through its fades too), and
   Tipsy Tourney's clouds, a 320x240 picture its own code draws in strips, are zoomed out to them behind its views
   (us.toml's hooks on `func_800F8500_TipsyTourney`, the engine's `mp_hud_zoomed_picture_start` and `_end`), with the 2D

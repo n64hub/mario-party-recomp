@@ -189,7 +189,7 @@ static const ShortScene short_scenes[] = {
 // 0x23, Crane Game: the cabinet's 3D ends at its back wall's ends, 1.6 (CRANE_GAME_WIDEST), and a wider window showed
 // black beside it. While 2D Backgrounds is on Zoom to Fill its 3D is zoomed whole past that, about the screen's middle
 // across and CRANE_GAME_CENTRE's line down, until it reaches the window's sides, its top and bottom cut off by as much,
-// up to CRANE_GAME_ZOOMED, black past it (scene_zoom and func_8001D658, above); at Original it is drawn to 1.6, black
+// up to CRANE_GAME_ZOOMED, black past it (scene_zoom and func_8001D658, above); at 4:3 it is drawn to 1.6, black
 // past it, as a short scene's is. There is no picture of the screen's size behind it to zoom with it.
 #define CRANE_GAME_WIDEST 1.6f
 #define CRANE_GAME_ZOOMED 2.0f
