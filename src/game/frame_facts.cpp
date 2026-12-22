@@ -51,6 +51,14 @@
 // reaches the player, as the console's number did, but is no longer in use, or a sound started each frame would fill
 // every stand-in.
 //
+// Most sounds have a fixed player, one the bank names: func_8000E448 hands out only the first FREE_PLAYERS players (2),
+// and gives a sound whose entry names one of the 11 after them that one. Sounds which share a fixed player take over
+// from each other on it, and the game counts on that: it stops the one that plays with the number it kept from any of
+// them. So a stand-in for a fixed player reaches it whatever plays there now, as the console's number did. On Chance
+// Time's stage each of the three blocks starts its rattle and keeps its number, and the block that is hit starts the
+// next, faster rattle while others still roll; the last block stops the rattle with the number of its own first one.
+// One of the first two players goes to whichever sound came next, so a stand-in for one ends with its own sound.
+//
 // Everything a player hears stays as it was: the game hears of a song's end a frame or an input delay later at most.
 
 #include <cstdint>
@@ -68,6 +76,7 @@ constexpr uint32_t SOUNDS_PLAYING = 0x800CEAA0;  // D_800CEAA0
 constexpr uint32_t PLAYERS = 0x800CEA94;  // D_800CEA94: the sound effects' players, 0x2C bytes each
 constexpr uint32_t PLAYER_COUNT = 0x800CEA9C;  // D_800CEA9C: how many (13)
 constexpr uint32_t SOUND_FLAGS = 0x800CEAA4;  // D_800CEAA4: 1 paused, 0x8000 the sound effects are set up
+constexpr uint32_t FREE_PLAYERS = 0x800C18DC;  // D_800C18DC: how many of the players, the first, any sound may get
 constexpr uint32_t SOUND_BANK = 0x800CEA90;  // D_800CEA90: the sound bank's header (+2: how many sounds)
 constexpr int32_t STAND_INS = 15;  // the facts' bits left
 constexpr int32_t MAX_PLAYERS = 32;
@@ -132,8 +141,8 @@ int32_t player_entry(uint8_t* rdram, int32_t r) {
     return int32_t(uint32_t(MEM_W(0, (int32_t)PLAYERS)) + uint32_t(r) * 0x2C);
 }
 
-// A stand-in's real player, or NO_PLAYER once the player's sound has ended (its state, +0xC, 0) or the player has
-// gone to another sound (+0x14).
+// A stand-in's real player, or NO_PLAYER once the player's sound has ended (its state, +0xC, 0) or, unless it is a
+// fixed one, the player has gone to another sound (+0x14).
 int32_t real_player(uint8_t* rdram, int32_t v) {
     if (v < 0 || v >= STAND_INS) {
         return NO_PLAYER;
@@ -143,7 +152,11 @@ int32_t real_player(uint8_t* rdram, int32_t v) {
         return NO_PLAYER;
     }
     int32_t entry = player_entry(rdram, r);
-    if (MEM_W(0x0C, entry) == 0 || MEM_H(0x14, entry) != sound_of[v]) {
+    if (MEM_W(0x0C, entry) == 0) {
+        return NO_PLAYER;
+    }
+    bool fixed = r >= MEM_W(0, (int32_t)FREE_PLAYERS);
+    if (!fixed && MEM_H(0x14, entry) != sound_of[v]) {
         return NO_PLAYER;
     }
     return r;
