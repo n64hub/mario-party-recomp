@@ -208,6 +208,7 @@ static const u8 overlays_zoomed_to_sides[] = { 0x01, 0x40, 0x64, 0x71, 0x72, 0x7
 static void face_lift_wire_forgotten(void);
 static void stage_copies_forgotten(void);
 static void tipsy_line_forgotten(void);
+static void slot_curtains_forgotten(void);
 
 // What the window's sides show beside a 4:3 scene, rather than black, by its overlay. What else the scene draws keeps
 // its 4:3 size and place, and a wipe covers the window.
