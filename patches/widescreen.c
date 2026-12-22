@@ -36,13 +36,16 @@ static s32 widened(unk_Struct00* camera) {
 
 // The widest the scene playing is zoomed whole to fill, its width over its height (zoomed_scenes, below), 0 for none.
 static f32 scene_zoomed = 0.0f;
+// The widest the scene playing reaches unzoomed: 4:3 for a picture of the screen's size (zoomed_scenes), a short
+// scene's widest for one zoomed past it (short_scenes' zoomed).
+static f32 scene_unzoomed = 4.0f / 3.0f;
 // The line of the 4:3 screen the scene playing is zoomed about (zoomed_scenes' centre).
 static s32 scene_centre = SCREEN_HEIGHT / 2;
 
 f32 mp_aspect_ratio(void);
 
-// How much the scene playing is zoomed whole: as much as the window is wider than 4:3, up to its widest
-// (zoomed_scenes), 1 for not.
+// How much the scene playing is zoomed whole: as much as the window is wider than it reaches unzoomed, up to its
+// widest (zoomed_scenes, short_scenes), 1 for not.
 static f32 scene_zoom(void) {
     f32 widest = mp_aspect_ratio();
 
@@ -52,7 +55,7 @@ static f32 scene_zoom(void) {
     if (widest > scene_zoomed) {
         widest = scene_zoomed;
     }
-    return (widest > 4.0f / 3.0f) ? widest / (4.0f / 3.0f) : 1.0f;
+    return (widest > scene_unzoomed) ? widest / scene_unzoomed : 1.0f;
 }
 
 RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
@@ -170,7 +173,8 @@ static s32 buried_dirt_saved;
 // - 0x17, Box Mountain Mayhem: the floor's near corners, 1.85.
 // - 0x1C, Grab Bag: the floor's near edge, 2.65 (narrower in the opening zoom, under START).
 // - 0x1F, Tightrope Treachery: the sea's far edge under the sky, 1.8.
-// - 0x23, Crane Game: the cabinet's back wall, 1.6.
+// - 0x23, Crane Game: the cabinet's back wall, 1.6. Past it, while 2D Backgrounds is on Zoom to Fill, its 3D is zoomed
+//   whole (CRANE_GAME_ZOOMED, below).
 // - 0x24, Flower Shower: the field's edge, 2.15.
 // - 0x26, Mario Bandstand: the stage's back wall, 1.55.
 // - 0x2A, the 2 VS 2 field's near edge, 1.7.
@@ -184,6 +188,13 @@ static const ShortScene short_scenes[] = {
     { 0x1C, 2.65f }, { 0x1F, 1.8f },  { 0x23, 1.6f },  { 0x24, 2.15f }, { 0x26, 1.55f },
     { 0x2A, 1.7f },
 };
+
+// Crane Game's 3D, past the cabinet's back wall's ends at 1.6 (short_scenes), zoomed whole about the screen's middle
+// across and CRANE_GAME_CENTRE's line down until it reaches the window's sides, its top and bottom cut off by as much,
+// up to CRANE_GAME_ZOOMED, black past it (scene_zoom and func_8001D658, above). There is no picture of the screen's
+// size behind it, and its HUD keeps its 4:3 place.
+#define CRANE_GAME_ZOOMED 2.0f
+#define CRANE_GAME_CENTRE 120
 
 // The scenes whose 3D in the screen's bottom lines shows what a TV's overscan hid, by their overlay: the engine cuts
 // their 3D at the console's overscan border's bottom edge (camera_view.h's camera_view_border_bottom), so the picture
@@ -292,7 +303,15 @@ void widescreen_overlay(s32 overlay) {
         widest = recomp_zoom_2d_backgrounds() ? BURIED_TREASURE_WIDEST : 4.0f / 3.0f;
     }
     buried_dirt_saved = FALSE;
+    // src/hud.cpp zooms a scene's picture of the screen's size; Crane Game's 3D alone is zoomed.
     recomp_hud_scene_zoom(scene_zoomed);
+    scene_unzoomed = 4.0f / 3.0f;
+    if ((overlay == 0x23) && recomp_zoom_2d_backgrounds()) {
+        scene_zoomed = CRANE_GAME_ZOOMED;
+        scene_unzoomed = widest;
+        scene_centre = CRANE_GAME_CENTRE;
+        widest = CRANE_GAME_ZOOMED;
+    }
     recomp_hud_scene_centre(scene_centre);
     recomp_hud_scene_pattern(pattern);
     recomp_hud_scene_sides(pattern != 0, 0, 0, 0);
