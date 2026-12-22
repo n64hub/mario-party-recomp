@@ -2926,6 +2926,45 @@ static u8* slot_dark_sprite = NULL;
 static s16 slot_dark_x;
 static f32 slot_dark_scale;
 
+// Mario Bandstand's cursor, the outlined square that goes over a note on the card as it comes up (its group's id at
+// 0x800FD6AE, one sprite of 18 by 18), is parked by func_800FBD8C_MarioBandstand at (340, 199) between notes: just
+// past 4:3's right side, which the game counts on to hide it. In a wide window that is inside the picture, and the
+// square showed, outlined in cyan, on the curtain left of the stage. While it is parked (wholly past 4:3's right side)
+// it is drawn from x -400 instead, past the left side of any window up to 32:9, where the sprite manager drops it, and
+// put back after (widescreen_slot_dark_end).
+#define BANDSTAND_CURSOR_GROUP (*(s16*)0x800FD6AE)
+#define BANDSTAND_CURSOR_AWAY -400
+
+static void bandstand_cursor_parked(u8* sprite) {
+    u8* group;
+    u8* data;
+    u8* frame;
+    f32 width;
+    s16 x;
+
+    if (mp_aspect_ratio() <= (4.0f / 3.0f) + 0.001f || BANDSTAND_CURSOR_GROUP < 0 || BANDSTAND_CURSOR_GROUP >= 256) {
+        return;
+    }
+    group = D_800EE330[BANDSTAND_CURSOR_GROUP];
+    if (group == NULL || *(s16*)(group + 0xA) < 1 || *(u8**)(group + 0xC) != sprite) {
+        return;
+    }
+    data = *(u8**)(sprite + 0x4C);
+    if (data == NULL) {
+        return;
+    }
+    frame = *(u8**)data + *(s16*)(sprite + 0x52) * 12;
+    width = *(u16*)(frame + 0x4) * *(f32*)(sprite + 0x14);
+    x = *(s16*)(sprite + 0x4);
+    if (x - width / 2.0f <= 320.0f) {
+        return;
+    }
+    slot_dark_sprite = sprite;
+    slot_dark_x = x;
+    slot_dark_scale = *(f32*)(sprite + 0x14);
+    *(s16*)(sprite + 0x4) = BANDSTAND_CURSOR_AWAY;
+}
+
 void widescreen_slot_dark_start(u8* sprite) {
     u8* group;
     u8* data;
@@ -2938,6 +2977,10 @@ void widescreen_slot_dark_start(u8* sprite) {
     s32 m;
 
     slot_dark_sprite = NULL;
+    if (current_overlay == 0x26) {
+        bandstand_cursor_parked(sprite);
+        return;
+    }
     if (current_overlay != 0x02 || D_800FFA2E_SlotMachine < 0 || D_800FFA2E_SlotMachine >= 256) {
         return;
     }
