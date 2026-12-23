@@ -1421,6 +1421,19 @@ func = "func_800F94E0_StaffScene"
 before_vram = 0x800F98C0
 text = "{ void widescreen_credits_rider(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r19; c.r5 = ctx->r29 + 0x50; widescreen_credits_rider(rdram, &c); }"
 
+# The Bowser Space's roulette (Bowser's Face Lift, Bowser's Chance Time, Coins for Bowser, 1000 Coin Present):
+# func_8004858C is its object's function, the object in s2, its state a byte at 0x4C (1 while it spins) and the row it is
+# on a byte at 0x4D, which steps a row at a time and wraps (mod 5). Each row's name is a window, the highlighted one
+# tinted green and put in front, and the hand (the group at 0x800D6702) is moved to the row at the function's end. RT64
+# paired the hand and the green window with the frame before's, so it drew them halfway between the rows in the frames
+# between, the name over the next row or gone from its green bar (n64hub/mario-party-trinity-recomp#218).
+# lib/mario-party-engine's mp_hud_cursor_at unpairs each game frame the row moves in (src/hud.cpp), told the row where
+# the function returns, after the hand is placed, before s2 is restored.
+[[patches.hook]]
+func = "func_8004858C"
+before_vram = 0x80049308
+text = "{ if (MEM_BU(0x4C, ctx->r18) == 1) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_BU(0x4D, ctx->r18)); } }"
+
 # Bowser Space roulette: park the selector off-screen past the widescreen right edge until it slides in.
 [[patches.hook]]
 func = "func_800499CC"
