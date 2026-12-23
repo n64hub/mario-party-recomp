@@ -1435,6 +1435,21 @@ func = "func_8004858C"
 before_vram = 0x80049308
 text = "{ if (MEM_BU(0x4C, ctx->r18) == 1) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_BU(0x4D, ctx->r18)); } }"
 
+# The minigame roulettes, a board's (func_80042BAC) and the Mini-Game House's (func_800448F4, which picks the next game
+# of a set played in random order), are the same list as the Bowser Space's above: the object in s2, its state at 0x4C
+# (0 while the list slides in, 1 while it spins, 2 once it has stopped), its row at 0x4D, the hand (the group at
+# 0x800D645E) moved to the row at the function's end. At 60 Hz and above the hand and the green bar were drawn between
+# the rows, and halfway up the list as it wrapped from the last name to the first.
+[[patches.hook]]
+func = "func_80042BAC"
+before_vram = 0x80043440
+text = "{ if (MEM_BU(0x4C, ctx->r18) != 0) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_BU(0x4D, ctx->r18)); } }"
+
+[[patches.hook]]
+func = "func_800448F4"
+before_vram = 0x80044FE0
+text = "{ if (MEM_BU(0x4C, ctx->r18) != 0) { void mp_hud_cursor_at(uint8_t*, gpr, int32_t); mp_hud_cursor_at(rdram, ctx->r18, (int32_t)MEM_BU(0x4D, ctx->r18)); } }"
+
 # Bowser Space roulette: park the selector off-screen past the widescreen right edge until it slides in.
 [[patches.hook]]
 func = "func_800499CC"
