@@ -965,6 +965,14 @@ func = "func_80058E64"
 before_vram = 0x80058F5C
 text = "{ int mp_map_scrolling_fast(void); if (mp_map_scrolling_fast()) ctx->f12.fl *= 2.0f; }"
 
+# Wario's Battle Canyon's cannons' target (func_800F7DCC) hops from space to space every third frame, put at the next
+# with func_800A0D50 from 0x800F7F58 (s5 its object, whose first model's slot is the s16 at [[s5+0x3C]+0x40]): it leapt,
+# so no frame drawn between the game's shows it halfway, over no space.
+[[patches.hook]]
+func = "func_800F7DCC_WariosBattleCanyon"
+before_vram = 0x800F7F58
+text = "{ void mp_model_leapt(int32_t); mp_model_leapt(MEM_H(0, (gpr)MEM_W(0x40, (gpr)MEM_W(0x3C, ctx->r21)))); }"
+
 # A 3D model's parts paired with their own between the game's frames (lib/mario-party-engine/src/model_ids.cpp says
 # how). func_800247FC walks the models for each camera (s3), s1 the slot of the one whose parts func_8002C1A8(data, ...)
 # queues (from 0x80025148, its data in a0). func_8002D2CC queues a part of the model in s1, its part number in s3 and
