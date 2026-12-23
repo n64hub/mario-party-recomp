@@ -1937,7 +1937,7 @@ f32 widescreen_skate_goal_reach(void) {
 // at 4:3 all of it is off the picture. The model's buffers all hold one copy of its vertices; a corner is moved only
 // where it holds the model's own value, so a second call changes nothing.
 typedef struct {
-    u8 index;
+    u16 index;
     s16 from[3];
     s16 to[3];
     s16 st[2];
@@ -3245,6 +3245,50 @@ static const StageCorner running_of_the_bulb_corners[] = {
     { 93, { -398, 0, 2499 }, { -398, 0, 4000 }, { -6140, 5088 } },
 };
 
+// Mushroom Village's ground (overlay 0x69, file 0x90019: the lawn, the river's bed and banks, the hedge around them and
+// the hillside behind it) ends 2526 to the right and 2984 toward the camera. A 16:9 picture shows a few pixels past it
+// at the bottom right, and a wider one the picture's clear colour in the bottom corners, all the way up the right side
+// at 32:9, and at the hillside's top left. The mesh's outer corners move out, once it is loaded
+// (widescreen_form_loaded), far enough to cover a 4:1 picture. Triangles meet at those corners and their planes aren't
+// all the same, so a corner between two goes on along the edge they share, or both would tilt inside the picture: the
+// lawn's near left corner out under the hedge, its near middle ones on along the river's bank, and the hillside's up
+// its slope. Texture coordinates go on at each triangle's own rate, so the grass keeps its size and lies where it lay;
+// two pieces' s goes eight turns of the texture back (-8192, every corner of the piece) to stay inside 16 bits. The
+// houses, the paths and all the player walks on stay as they are.
+static const StageCorner mushroom_village_corners[] = {
+    // The lawn's right edge, x 2526, on to 4726, in each of the pieces that meet there; the first, eight turns back.
+    { 0, { 2526, 183, -3434 }, { 4726, 183, -3434 }, { 25806, 7168 } },
+    { 1, { -4180, 183, -3434 }, { -4180, 183, -3434 }, { -8192, 7168 } },
+    { 2, { -2031, 183, -1814 }, { -2031, 183, -1814 }, { 6, 707 } },
+    { 3, { -911, 183, -1653 }, { -911, 183, -1653 }, { 4291, 61 } },
+    { 239, { 2526, 183, 2984 }, { 4726, 183, 2984 }, { 14533, 0 } },
+    { 244, { 2526, 183, -3434 }, { 4726, 183, -3434 }, { 21720, 10254 } },
+    { 249, { 2526, 183, 2984 }, { 4726, 183, 2984 }, { 15560, -8 } },
+    { 250, { 2526, 183, -3434 }, { 4726, 183, -3434 }, { 15560, 25592 } },
+    { 253, { 2526, 183, -3434 }, { 4726, 183, -3434 }, { 17590, 11252 } },
+    // Its near edge, z 2984, on to about 4180: the left corner, the middle, and the top of the river's left bank.
+    { 70, { -4180, 183, 2984 }, { -5645, 183, 4179 }, { -5591, -4770 } },
+    { 240, { -4180, 183, 2984 }, { -5645, 183, 4179 }, { -5591, -4770 } },
+    { 145, { -112, 183, 2984 }, { -58, 190, 4184 }, { 365, -4781 } },
+    { 150, { -112, 183, 2984 }, { -58, 190, 4184 }, { 1385, -4784 } },
+    { 241, { -112, 183, 2984 }, { -58, 190, 4184 }, { 15721, -4784 } },
+    { 84, { 322, 183, 2984 }, { 247, 183, 4184 }, { -6810, 1 } },
+    { 146, { 322, 183, 2984 }, { 247, 183, 4184 }, { 1542, -4781 } },
+    // The hedge along the back, its right end on with the lawn: its front, then its top, whose two triangles have s at
+    // rates a little apart (2.78 and 2.88 a unit), so its near corner takes the middle and the leaves move 4 texels at
+    // most.
+    { 271, { 2526, 183, -3434 }, { 4726, 183, -3434 }, { 20490, 1024 } },
+    { 272, { 2658, 341, -3614 }, { 4858, 341, -3614 }, { 20778, 680 } },
+    { 283, { 2658, 341, -3614 }, { 4858, 341, -3614 }, { 26579, 1023 } },
+    { 284, { 2785, 419, -3790 }, { 4985, 419, -3790 }, { 26582, -3 } },
+    // The hillside: its near left corner up and out, and its right end on past the hedge's, eight turns back.
+    { 288, { -5503, 1120, 3929 }, { -6391, 1821, 4563 }, { -1293, -2197 } },
+    { 291, { -4615, 419, -3790 }, { -4615, 419, -3790 }, { -7735, 157 } },
+    { 292, { 2785, 419, -3790 }, { 4985, 419, -3790 }, { 23919, 157 } },
+    { 293, { 3321, 1120, -4521 }, { 6495, 1400, -4813 }, { 28899, 3698 } },
+    { 294, { -3591, 1120, -4926 }, { -3591, 1120, -4926 }, { -4362, 4096 } },
+};
+
 // Pipe Maze's wall (overlay 0x09, file 0x1B0000) is 3196 wide, x -1598 to 1598, and lies again either side of itself
 // in a wide window (stage_copies). Its thin side pipes, quads in front of the wall at z -954 with two pipes drawn on
 // each, two quads a side in each of three bands up the wall (y 1152 to 2153, 2952 to 3954 and 4753 to 5750), run
@@ -3423,6 +3467,9 @@ void widescreen_form_loaded(s16 model) {
     if (current_overlay == 0x0A && form_file == 0x1C0001) {
         stage_corners_moved(D_800F2B7C[model].unk_6C, ghost_guess_corners, ARRAY_COUNT(ghost_guess_corners));
         stage_tiles_wrapped(D_800F2B7C[model].unk_6C, 0, SKATE_LAVA_LIST_LONGEST);
+    }
+    if (current_overlay == 0x69 && form_file == 0x90019) {
+        stage_corners_moved(D_800F2B7C[model].unk_6C, mushroom_village_corners, ARRAY_COUNT(mushroom_village_corners));
     }
     if (current_overlay == 0x2C && form_file == 0x400012) {
         key_pa_way_hall = model;
