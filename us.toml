@@ -975,7 +975,8 @@ text = "{ void mp_model_leapt(int32_t); mp_model_leapt(MEM_H(0, (gpr)MEM_W(0x40,
 
 # A 3D model's parts paired with their own between the game's frames (lib/mario-party-engine/src/model_ids.cpp says
 # how). func_800247FC walks the models for each camera (s3), s1 the slot of the one whose parts func_8002C1A8(data, ...)
-# queues (from 0x80025148, its data in a0). func_8002D2CC queues a part of the model in s1, its part number in s3 and
+# queues (from 0x80025148, its data in a0), told with the camera's field of view, the f32 at 0x40 of its 0x4F8 bytes in
+# the list at 0x800C3110, which says how much of the picture a distance is there. func_8002D2CC queues a part of the model in s1, its part number in s3 and
 # its matrix in s5, at its place s2 of the queue of its layer s4, from 0x8002D5A4: the queue is a queue a layer,
 # D_800ED0D8's 8, each as long as the u8 at 0x800C3500 has for it, so a part's place in all of them is its place in its
 # layer's after all of the layers before it. func_8002D614 draws the queues: each part's gSPMatrix from 0x8002DA50, at
