@@ -985,7 +985,7 @@ text = "{ void mp_model_leapt(int32_t); mp_model_leapt(MEM_H(0, (gpr)MEM_W(0x40,
 [[patches.hook]]
 func = "func_800247FC"
 before_vram = 0x80025148
-text = "{ void mp_model_slot(uint8_t*, int32_t, int32_t, gpr); mp_model_slot(rdram, (int16_t)ctx->r19, (int16_t)ctx->r17, ctx->r4); }"
+text = "{ void mp_model_lens(int32_t, int32_t); void mp_model_slot(uint8_t*, int32_t, int32_t, gpr); int32_t camera = (int16_t)ctx->r19; mp_model_lens(camera, MEM_W(camera * 0x4F8 + 0x40, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800C3110))); mp_model_slot(rdram, camera, (int16_t)ctx->r17, ctx->r4); }"
 
 [[patches.hook]]
 func = "func_800247FC"
