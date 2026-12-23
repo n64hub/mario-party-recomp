@@ -70,6 +70,10 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   `patches/leo.c` answers no, as a console without one does. `us.toml` stubs the 64DD's boot of a disk game, and
   `src/game/libultra.cpp` has the 64DD's and the Controller Pak's libultra functions N64Recomp leaves out, which only
   that hardware reaches.
+- **Online in the menus.** Where online play is on, the Warp Pipe's list in Mushroom Village has a Play Online line
+  (`us.toml`'s hooks in `func_800F731C`), which opens the rooms in the game's own message boxes
+  (`patches/online_pages.c`). What the pages say and do is the engine's `src/netplay/room_pages.h`, the same for every
+  Mario Party; `src/game/online_pages.cpp` turns a page into the boxes' text. Elsewhere the list is the game's.
 - **Microcodes.** Graphics go to RT64. Audio: aspMain, recompiled by RSPRecomp from `aspMain.us.toml` (its header
   says how its layout was found; it is Bomberman 64's microcode, byte for byte).
 - **Saves.** EEPROM, 4 Kbit. `main.cpp` declares `SaveType::Eep4k`; the runtime keeps it in `saves/`.

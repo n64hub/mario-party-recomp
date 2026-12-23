@@ -1757,3 +1757,26 @@ text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdr
 func = "func_80011D48"
 before_vram = 0x80011FF8
 text = "{ void mp1_library_call(uint8_t*, recomp_context*); mp1_library_call(rdram, ctx); }"
+
+# Online in the Warp Pipe's list (patches/online_pages.c), in the pipe's part of Mushroom Village's func_800F731C: the
+# list's two strings (0x99, and 0x9A with Continue Last Game) as they are loaded into its box (s7), the line the cursor
+# starts on, and the line the player chose. Each gives the game its own back where online play isn't on.
+[[patches.hook]]
+func = "func_800F731C_GameModeOverworld"
+before_vram = 0x800F76F8
+text = "{ void online_pipe_list(uint8_t*, recomp_context*); recomp_context saved = *ctx; online_pipe_list(rdram, ctx); gpr list = ctx->r2; *ctx = saved; ctx->r5 = list; }"
+
+[[patches.hook]]
+func = "func_800F731C_GameModeOverworld"
+before_vram = 0x800F771C
+text = "{ void online_pipe_list(uint8_t*, recomp_context*); recomp_context saved = *ctx; online_pipe_list(rdram, ctx); gpr list = ctx->r2; *ctx = saved; ctx->r5 = list; }"
+
+[[patches.hook]]
+func = "func_800F731C_GameModeOverworld"
+before_vram = 0x800F775C
+text = "{ void online_pipe_first(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r5; online_pipe_first(rdram, ctx); gpr first = ctx->r2; *ctx = saved; ctx->r5 = first; }"
+
+[[patches.hook]]
+func = "func_800F731C_GameModeOverworld"
+before_vram = 0x800F7764
+text = "{ void online_pipe_chosen(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r23; ctx->r5 = ctx->r2; online_pipe_chosen(rdram, ctx); gpr chosen = ctx->r2; *ctx = saved; ctx->r2 = chosen; }"
