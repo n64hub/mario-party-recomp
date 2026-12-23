@@ -132,7 +132,8 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   to past the window's sides, not 4:3's, in as many frames as the game's, none drawn in a side for a frame as it is
   made, and its characters riding stars start and are taken away past them too, in their 120 frames
   (`widescreen_credits_slide`, `_offscreen` and `_rider`); a window parked out there is drawn fresh where it lands,
-  not slid across the picture by the interpolation (`widescreen_credits_sprite`). On a Bowser Space, Bowser's board of
+  not slid across the picture by the interpolation (`widescreen_lone_sprite`, which marks Treasure
+  Divers' splashes too). On a Bowser Space, Bowser's board of
   events, which the game keeps just past 4:3's right edge while he talks, starts as much further right as a wide window
   reaches past it, so it slides in from past the window's edge (`widescreen_bowser_roulette_park_offscreen`, the slide
   ending where the game's does).
