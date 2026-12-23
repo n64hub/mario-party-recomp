@@ -11,11 +11,11 @@
 // orange sky showed through it as a thin horizontal line across the sun (in 4 to 6 of the intro's frames between).
 //
 // Here the sun's list is read once the function has ended it: where its rows' sizes differ from what they were the
-// last time, the palette of the tile they are drawn with is toggled, as the engine's src/hud.cpp does for a sprite
-// drawn at another scale (unpair_rescaled). An I4 texture reads no palette, so the sun looks the same, but RT64 then
-// takes it for another texture and pairs none of its rows: in the frames between, the sun is drawn where the game
-// put it in the last game frame, whole. When the rows keep their sizes (the sun still, or only its wave moving),
-// the palette stays what it was and RT64 pairs each row with itself as before.
+// last time, the pair key of the tile they are drawn with is turned, as the engine's src/hud.cpp does for a sprite
+// drawn at another scale (KEY_TURNED there says what the key is). The console reads nothing from those bits, so the sun
+// looks the same, but RT64 (N64Recomp-browser v0.350.0 on) pairs none of its rows: in the frames between, the sun is
+// drawn where the game put it in the last game frame, whole. When the rows keep their sizes (the sun still, or only its
+// wave moving), the key stays what it was and RT64 pairs each row with itself as before.
 
 #include "recomp.h"
 #include "librecomp/helpers.hpp"
@@ -30,13 +30,14 @@ namespace {
     constexpr uint32_t G_SETTILE = 0xF5;
     constexpr uint32_t G_SETTIMG = 0xFD;
     constexpr uint32_t G_ENDDL = 0xDF;
-    constexpr uint32_t FMT_CI = 2;
+    // A bit of a tile's pair key, the top five bits of a G_SETTILE's second word (the engine's src/hud.cpp).
+    constexpr uint32_t KEY_TURNED = 1u << 27;
     // The list is a few hundred commands long; past this many, it is not one this function wrote.
     constexpr int MAX_COMMANDS = 4096;
 
     struct Sun {
         std::vector<std::pair<uint32_t, uint32_t>> sizes;
-        uint32_t palette = 0;
+        bool turned = false;
     };
 
     // By the texture the list loads, so another list the function builds keeps its own.
@@ -88,18 +89,18 @@ extern "C" void mp_tug_sun_end(uint8_t* rdram, gpr end) {
     }
     Sun& sun = found->second;
     if (sun.sizes != sizes) {
-        sun.palette ^= 1;
+        sun.turned = !sun.turned;
         sun.sizes = std::move(sizes);
     }
-    if (sun.palette == 0) {
+    if (!sun.turned) {
         return;
     }
     for (gpr at = start; at < end; at += 8) {
         uint32_t w0 = (uint32_t)MEM_W(0, at);
         uint32_t w1 = (uint32_t)MEM_W(4, at);
-        if ((w0 >> 24) != G_SETTILE || ((w0 >> 21) & 7) == FMT_CI || !(tiles & (1u << ((w1 >> 24) & 7)))) {
+        if ((w0 >> 24) != G_SETTILE || !(tiles & (1u << ((w1 >> 24) & 7)))) {
             continue;
         }
-        MEM_W(4, at) = (int32_t)(w1 ^ (sun.palette << 20));
+        MEM_W(4, at) = (int32_t)(w1 ^ KEY_TURNED);
     }
 }
