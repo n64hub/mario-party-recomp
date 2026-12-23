@@ -3708,13 +3708,48 @@ static s32 credits_beyond(void) {
 // A group's sprite parked past the window's right side then jumps to where the game first puts it, which in a wide
 // window can be past its left side or its top: RT64, drawing the frames between the game's, paired its letters with
 // themselves parked and slid them from the one place to the other across the window for a frame, showing halfway. So
-// every sprite the credits draw is marked for the engine (mp_hud_sprite_unpair_moved, from us.toml's hook at
-// func_80068410's start, which draws a sprite, when widescreen_credits_sprite says it is one): each is paired only
+// every sprite the credits draw is marked for the engine (widescreen_lone_sprite, below): each is paired only
 // with itself while it moves less than its longer side from one game frame to the next (the riders, and the windows
 // scrolling up by 6 to 8), and takes a new pairing where it jumps (a window from its park to its first place, about
 // 230 across), which RT64 pairs with nothing and draws where the game puts it.
-s32 widescreen_credits_sprite(void) {
-    return current_overlay == 0x63;
+//
+// Treasure Divers' splashes and the rest of its effects are sprites of one pool, a group of one sprite for each of its
+// 64 (D_800FF260_TreasureDivers, 0x20 bytes each: whether it is up, its kind and its group), kept for the whole
+// minigame. Two splashes up at once are the same pictures a few frames apart, so each time the left one took its next
+// picture RT64 paired it with the right one, which had had that picture the game frame before, and drew it halfway
+// between the two in the frames between. Each sprite of the pool is marked the same way, so a splash stays where it is.
+//
+// The results screen after a minigame (0x7C) slides each player's row in, a face, a star, a coin and digits, the rows'
+// stars, coins and digits alike: RT64 paired a row's coin with another row's, and drew it apart from its count for a
+// frame or two. Every sprite of that screen is marked too.
+struct DiversEffect {
+    s16 up;
+    s16 kind;
+    s16 group;
+    u8 rest[0x1A];
+};
+
+#define DIVERS_EFFECTS 64
+
+extern struct DiversEffect D_800FF260_TreasureDivers[DIVERS_EFFECTS];
+
+static s32 divers_effect_sprite(u8* sprite) {
+    for (s32 i = 0; i < DIVERS_EFFECTS; i++) {
+        struct DiversEffect* effect = &D_800FF260_TreasureDivers[i];
+        u8* group = ((effect->up == 0) || (effect->group < 0)) ? NULL : D_800EE330[effect->group];
+
+        if ((group != NULL) && (*(u8**)(group + 0xC) == sprite)) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+// Whether a sprite about to be drawn (func_80068410's own arguments) is paired only with itself: us.toml's hook at that
+// function's start then marks it for the engine (mp_hud_sprite_unpair_moved).
+s32 widescreen_lone_sprite(Gfx** gfx, u8* sprite) {
+    return (current_overlay == 0x63) || (current_overlay == 0x7C) ||
+           ((current_overlay == 0x04) && divers_effect_sprite(sprite));
 }
 
 // An x past 4:3's right side (a new window's 320, a parked group's 400), as far again past the window's.
