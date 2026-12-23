@@ -9,6 +9,8 @@
 // first, and drawing it part way from one to the other. All of the sun's rows look the same, so where a row's height
 // changed it was paired with its neighbour's, a row above or below: drawn half a pixel off, it left a gap, and the
 // orange sky showed through it as a thin horizontal line across the sun (in 4 to 6 of the intro's frames between).
+// Later RT64s pair the rows without a gap, but still each with a neighbour's: at 120 frames a second the sun's upper
+// edge went up to 2 of 360 rows past its place and slid back in every other game frame of the pull-back.
 //
 // Here the sun's list is read once the function has ended it: where its rows' sizes differ from what they were the
 // last time, the pair key of the tile they are drawn with is turned, as the engine's src/hud.cpp does for a sprite
