@@ -3718,6 +3718,10 @@ static s32 credits_beyond(void) {
 // minigame. Two splashes up at once are the same pictures a few frames apart, so each time the left one took its next
 // picture RT64 paired it with the right one, which had had that picture the game frame before, and drew it halfway
 // between the two in the frames between. Each sprite of the pool is marked the same way, so a splash stays where it is.
+//
+// The results screen after a minigame (0x7C) slides each player's row in, a face, a star, a coin and digits, the rows'
+// stars, coins and digits alike: RT64 paired a row's coin with another row's, and drew it apart from its count for a
+// frame or two. Every sprite of that screen is marked too.
 struct DiversEffect {
     s16 up;
     s16 kind;
@@ -3744,7 +3748,8 @@ static s32 divers_effect_sprite(u8* sprite) {
 // Whether a sprite about to be drawn (func_80068410's own arguments) is paired only with itself: us.toml's hook at that
 // function's start then marks it for the engine (mp_hud_sprite_unpair_moved).
 s32 widescreen_lone_sprite(Gfx** gfx, u8* sprite) {
-    return (current_overlay == 0x63) || ((current_overlay == 0x04) && divers_effect_sprite(sprite));
+    return (current_overlay == 0x63) || (current_overlay == 0x7C) ||
+           ((current_overlay == 0x04) && divers_effect_sprite(sprite));
 }
 
 // An x past 4:3's right side (a new window's 320, a parked group's 400), as far again past the window's.
