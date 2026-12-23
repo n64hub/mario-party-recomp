@@ -1,5 +1,0 @@
-**Fixed:**
-
-- **The Bowser Event's bar steps from row to row** (found with [#218](https://github.com/n64hub/mario-party-trinity-recomp/issues/218)): as Bowser's list spun after a Bowser space, the bar and the hand were drawn between two rows in the frames between the game's own, at 60 Hz and above. They now stand only on the rows.
-- **Wario's Battle Canyon's cannon target hops from space to space** (found with [#218](https://github.com/n64hub/mario-party-trinity-recomp/issues/218)): while a cannon picked where to land you, the target was drawn over no space at all in the frames between two hops. It now stands only on spaces.
-- **An arm or leg that swings far moves with the rest of the body** (found with [#312](https://github.com/n64hub/mario-party-trinity-recomp/issues/312)): when a character set off, stopped or turned back in the middle of a swing, a frame drawn between two of the game's own could show an arm or a leg already in the next pose while the body was still on its way there. The whole character now moves together in those frames.
