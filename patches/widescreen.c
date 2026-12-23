@@ -3274,11 +3274,13 @@ static const StageCorner mushroom_village_corners[] = {
     { 241, { -112, 183, 2984 }, { -58, 190, 4184 }, { 15721, -4784 } },
     { 84, { 322, 183, 2984 }, { 247, 183, 4184 }, { -6810, 1 } },
     { 146, { 322, 183, 2984 }, { 247, 183, 4184 }, { 1542, -4781 } },
-    // The hedge along the back, its right end on with the lawn: its foot, its front and its top.
+    // The hedge along the back, its right end on with the lawn: its front, then its top, whose two triangles have s at
+    // rates a little apart (2.78 and 2.88 a unit), so its near corner takes the middle and the leaves move 4 texels at
+    // most.
     { 271, { 2526, 183, -3434 }, { 4726, 183, -3434 }, { 20490, 1024 } },
     { 272, { 2658, 341, -3614 }, { 4858, 341, -3614 }, { 20778, 680 } },
-    { 283, { 2658, 341, -3614 }, { 4858, 341, -3614 }, { 26462, 1024 } },
-    { 284, { 2785, 419, -3790 }, { 4985, 419, -3790 }, { 26582, -2 } },
+    { 283, { 2658, 341, -3614 }, { 4858, 341, -3614 }, { 26579, 1023 } },
+    { 284, { 2785, 419, -3790 }, { 4985, 419, -3790 }, { 26582, -3 } },
     // The hillside: its near left corner up and out, and its right end on past the hedge's, eight turns back.
     { 288, { -5503, 1120, 3929 }, { -6391, 1821, 4563 }, { -1293, -2197 } },
     { 291, { -4615, 419, -3790 }, { -4615, 419, -3790 }, { -7735, 157 } },
