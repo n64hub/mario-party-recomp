@@ -1,0 +1,1 @@
+- **A player the hammer hit in Coin Block Bash stays where they are** (reported by a player of Mario Party Trinity): the player blinks after the hit, and on a display faster than 30 Hz they were drawn by the near fence for a frame at a time as they walked, whole or stretched between the two places. They now only blink, where they stand.
