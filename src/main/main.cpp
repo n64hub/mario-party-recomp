@@ -216,12 +216,15 @@ static void queue_audio(const float* samples, uint32_t byte_count) {
 }
 #endif
 
-// How many times as fast as the console the game runs (Fast-Forward), as the converter below was made for.
-static uint32_t converter_speed = 1;
+// How many times as fast as the game's rate its samples are played (Fast-Forward), as the converter below was made for.
+static float converter_speed = 1.0f;
 void update_audio_converter();
 
 void queue_samples(int16_t* audio_data, size_t sample_count) {
-    if (converter_speed != mp_fast_forward::speed()) {
+    uint64_t cur_queued_microseconds = get_queued_audio_bytes() / (output_channels * sizeof(float)) * 1000000 / output_sample_rate;
+    float speed = mp_fast_forward::sound_speed(cur_queued_microseconds);
+    if (converter_speed != speed) {
+        converter_speed = speed;
         update_audio_converter();
     }
 
@@ -258,9 +261,9 @@ void queue_samples(int16_t* audio_data, size_t sample_count) {
         throw std::runtime_error("Error using SDL audio converter");
     }
 
-    uint64_t cur_queued_microseconds = get_queued_audio_bytes() / (output_channels * sizeof(float)) * 1000000 / output_sample_rate;
     uint32_t num_bytes_to_queue = audio_convert.len_cvt - output_channels * discarded_output_frames * sizeof(swap_buffer[0]);
-    float* samples_to_queue = swap_buffer.data() + output_channels * discarded_output_frames / 2;
+    // Whole frames, or an odd count would swap left and right.
+    float* samples_to_queue = swap_buffer.data() + output_channels * (discarded_output_frames / 2);
 
     // With more than 100 ms queued (the window was dragged, a slow boot), drop samples to catch up, whole frames only:
     // SDL's queue is a byte stream, so a part of one would put every sample queued after it out of step, read as noise.
@@ -302,8 +305,7 @@ size_t get_frames_remaining() {
 
 void update_audio_converter() {
     // Fast-Forward plays the game's samples as many times faster, so the sound keeps up with it, higher in pitch.
-    converter_speed = mp_fast_forward::speed();
-    uint32_t input_sample_rate = sample_rate * converter_speed;
+    uint32_t input_sample_rate = static_cast<uint32_t>(sample_rate * converter_speed);
     if (SDL_BuildAudioCVT(&audio_convert, AUDIO_F32, input_channels, input_sample_rate, AUDIO_F32, output_channels, output_sample_rate) < 0) {
         printf("Error creating SDL audio converter: %s\n", SDL_GetError());
         throw std::runtime_error("Error creating SDL audio converter");
