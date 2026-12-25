@@ -299,6 +299,13 @@ extern "C" uint32_t mp1_facts_age() {
 
 #else  // __EMSCRIPTEN__: no online play.
 
+// The engine's (src/netplay/engine_native.h, not in the web build), which its src/fast_forward.cpp asks: never a match.
+namespace mp_netplay {
+bool match_on_now() {
+    return false;
+}
+}  // namespace mp_netplay
+
 extern "C" uint32_t mp1_facts_age() {
     return 0;
 }
