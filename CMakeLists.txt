@@ -116,6 +116,9 @@ set(RECOMPINPUT_SINGLE_PLAYER_UNTIL_ASSIGNED ON)
 # And until then each pad plays a port of its own, in the order they were connected, the keyboard port 1
 # (RecompFrontend-web's option): four people with four pads play four players without assigning them.
 set(RECOMPINPUT_PADS_IN_ORDER ON)
+# A Fast-Forward button to hold, bound on the Controls tab with the game's own (RecompFrontend-web's option; the
+# engine's src/fast_forward.cpp runs the game faster while it is held).
+set(RECOMPINPUT_FAST_FORWARD ON)
 # A wipe draws its shape under an extended scissor reaching far past the frame's edges, which RT64 took as the frame's
 # width with it, and on that frame drew what covers the screen's width (the HUD, a board's title card, the star) stretched
 # to the window's, between frames at 4:3. RT64_SCISSOR_INSIDE_FRAMEBUFFER, on with Emscripten and here too, counts it
@@ -272,6 +275,8 @@ target_sources(MarioPartyRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/board_options.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/character_models.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/input_lag.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/default_controls.cpp
+    ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/fast_forward.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/texture_filter.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/window_text.cpp
     ${CMAKE_SOURCE_DIR}/lib/mario-party-engine/src/model_ids.cpp
