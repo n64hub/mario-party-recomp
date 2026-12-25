@@ -973,6 +973,32 @@ func = "func_800F7DCC_WariosBattleCanyon"
 before_vram = 0x800F7F58
 text = "{ void mp_model_leapt(int32_t); mp_model_leapt(MEM_H(0, (gpr)MEM_W(0x40, (gpr)MEM_W(0x3C, ctx->r21)))); }"
 
+# Running of the Bulb's Boos: one that is gone is put at a new place beside the runners, its two models shown again at
+# once (func_800F98F0, s2 its object, their slots the s16s at 0 and 4 of [s2+0x40], from 0x800F9B84). They leapt, so no
+# frame drawn between the game's shows a Boo on the way there.
+[[patches.hook]]
+func = "func_800F98F0_RunningOfTheBulb"
+before_vram = 0x800F9B84
+text = "{ void mp_model_leapt(int32_t); gpr models = (gpr)MEM_W(0x40, ctx->r18); mp_model_leapt(MEM_H(0, models)); mp_model_leapt(MEM_H(4, models)); }"
+
+# Skateboard Scamper's Thwomps: groups of four (a function each, s1 its object, their slots the first four s16s of
+# [s1+0x40]) serve the whole track. Once a group has fallen out of sight it is put at its next place down the track, up
+# in the air: it leapt, so no frame drawn between the game's shows it on the way there.
+[[patches.hook]]
+func = "func_800FA498_SkateBoardSkamper"
+before_vram = 0x800FAAD8
+text = "{ void mp_model_leapt(int32_t); gpr models = (gpr)MEM_W(0x40, ctx->r17); for (int32_t i = 0; i < 4; i++) mp_model_leapt(MEM_H(i * 2, models)); }"
+
+[[patches.hook]]
+func = "func_800FAC0C_SkateBoardSkamper"
+before_vram = 0x800FB24C
+text = "{ void mp_model_leapt(int32_t); gpr models = (gpr)MEM_W(0x40, ctx->r17); for (int32_t i = 0; i < 4; i++) mp_model_leapt(MEM_H(i * 2, models)); }"
+
+[[patches.hook]]
+func = "func_800FB380_SkateBoardSkamper"
+before_vram = 0x800FB9A0
+text = "{ void mp_model_leapt(int32_t); gpr models = (gpr)MEM_W(0x40, ctx->r17); for (int32_t i = 0; i < 4; i++) mp_model_leapt(MEM_H(i * 2, models)); }"
+
 # A 3D model's parts paired with their own between the game's frames (lib/mario-party-engine/src/model_ids.cpp says
 # how). func_800247FC walks the models for each camera (s3), s1 the slot of the one whose parts func_8002C1A8(data, ...)
 # queues (from 0x80025148, its data in a0), told with the camera's field of view, the f32 at 0x40 of its 0x4F8 bytes in
