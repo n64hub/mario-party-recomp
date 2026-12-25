@@ -1296,6 +1296,21 @@ func = "func_800F9C48_TipsyTourney"
 before_vram = 0x800F9DD4
 text = "{ union { uint32_t u; float f; } x, z; x.u = (uint32_t)MEM_W(0xC, ctx->r17); z.u = (uint32_t)MEM_W(0x14, ctx->r17); gpr off = ctx->r16 - (gpr)(int32_t)MEM_W(0x4, ctx->r22); int n = MEM_BU(0, (gpr)(int32_t)0x800F37DA); for (int k = 0; k < n; k++) { gpr v = (gpr)(int32_t)MEM_W(0x8 + k * 4, ctx->r22) + off; MEM_H(0x0, v) = (int16_t)x.f; MEM_H(0x4, v) = (int16_t)z.f; } }"
 
+# Background Colors (lib/mario-party-engine/src/background_colors.cpp), Full Color by default. func_8007F54C
+# decodes a background's 64x48 tile, its pixels to a1, a2 of them a line, and hands each block's brightness and color
+# samples (a1, a2, a3) to func_8007DC58 (8x8 pixels, the color at half the size both ways),
+# which makes them 16-bit pixels at a0. The hooks keep the samples, 8 bits each, for patches/background.c's tiles to be
+# drawn from. They change nothing of the game's.
+[[patches.hook]]
+func = "func_8007F54C"
+before_vram = 0x8007F54C
+text = "{ void mp_background_tile_start(uint8_t*, gpr, gpr); mp_background_tile_start(rdram, ctx->r5, ctx->r6); }"
+
+[[patches.hook]]
+func = "func_8007DC58"
+before_vram = 0x8007DC58
+text = "{ void mp_background_tile_block(uint8_t*, gpr, gpr, gpr, gpr, int32_t); mp_background_tile_block(rdram, ctx->r4, ctx->r5, ctx->r6, ctx->r7, 8); }"
+
 # Input Lag (lib/mario-party-engine/src/input_lag.cpp), Reduced by default. func_8001A7DC, the graphics thread's loop,
 # starts a frame at its own tick: its top waits until the frame's retraces (the count at D_800D5FF0, 2) have come since
 # it last started (sltu v0, v0, v1 at 0x8001A858, the count in v1), counted apart from the main thread's tick, so a
