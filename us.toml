@@ -1742,11 +1742,18 @@ text = "{ uint32_t mp1_song_view(void); ctx->r3 = (gpr)(int32_t)mp1_song_view();
 
 # Sound effects' players (src/game/frame_facts.cpp): the game is given a stand-in for the player a sound got, at the ends
 # of the two starts (func_80010ED4's sound in r18, func_80010C78's in r17), and its calls that take a player give the
-# real one to the stop and the setters at their starts (a stand-in whose sound has ended: the call does nothing).
+# real one to the stop and the setters at their starts (a stand-in whose sound has ended: the call does nothing). As
+# each returns, its registers restored, the stack it and what it called used is cleared in a match
+# (mp1_sound_call_done, given the stack pointer it was called with).
 [[patches.hook]]
 func = "func_80010ED4"
 before_vram = 0x8001114C
 text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r18); }"
+
+[[patches.hook]]
+func = "func_80010ED4"
+before_vram = 0x8001115C
+text = "{ void mp1_sound_call_done(uint8_t*, gpr); mp1_sound_call_done(rdram, ctx->r29 + 0x50); }"
 
 [[patches.hook]]
 func = "func_80010C78"
@@ -1754,24 +1761,49 @@ before_vram = 0x80010EBC
 text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r17); }"
 
 [[patches.hook]]
+func = "func_80010C78"
+before_vram = 0x80010ECC
+text = "{ void mp1_sound_call_done(uint8_t*, gpr); mp1_sound_call_done(rdram, ctx->r29 + 0x50); }"
+
+[[patches.hook]]
 func = "func_800117AC"
 before_vram = 0x800117AC
-text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 1)) return; }"
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); void mp1_sound_call_done(uint8_t*, gpr); if (!mp1_player_take(rdram, &ctx->r4, 1)) { mp1_sound_call_done(rdram, ctx->r29); return; } }"
+
+[[patches.hook]]
+func = "func_800117AC"
+before_vram = 0x80011A28
+text = "{ void mp1_sound_call_done(uint8_t*, gpr); mp1_sound_call_done(rdram, ctx->r29 + 0x38); }"
 
 [[patches.hook]]
 func = "func_800123DC"
 before_vram = 0x800123DC
-text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 0)) return; }"
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); void mp1_sound_call_done(uint8_t*, gpr); if (!mp1_player_take(rdram, &ctx->r4, 0)) { mp1_sound_call_done(rdram, ctx->r29); return; } }"
+
+[[patches.hook]]
+func = "func_800123DC"
+before_vram = 0x80012494
+text = "{ void mp1_sound_call_done(uint8_t*, gpr); mp1_sound_call_done(rdram, ctx->r29 + 0x20); }"
 
 [[patches.hook]]
 func = "func_8001249C"
 before_vram = 0x8001249C
-text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 0)) return; }"
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); void mp1_sound_call_done(uint8_t*, gpr); if (!mp1_player_take(rdram, &ctx->r4, 0)) { mp1_sound_call_done(rdram, ctx->r29); return; } }"
+
+[[patches.hook]]
+func = "func_8001249C"
+before_vram = 0x8001256C
+text = "{ void mp1_sound_call_done(uint8_t*, gpr); mp1_sound_call_done(rdram, ctx->r29 + 0x20); }"
 
 [[patches.hook]]
 func = "func_80012574"
 before_vram = 0x80012574
-text = "{ int mp1_player_take(uint8_t*, gpr*, int); if (!mp1_player_take(rdram, &ctx->r4, 0)) return; }"
+text = "{ int mp1_player_take(uint8_t*, gpr*, int); void mp1_sound_call_done(uint8_t*, gpr); if (!mp1_player_take(rdram, &ctx->r4, 0)) { mp1_sound_call_done(rdram, ctx->r29); return; } }"
+
+[[patches.hook]]
+func = "func_80012574"
+before_vram = 0x8001264C
+text = "{ void mp1_sound_call_done(uint8_t*, gpr); mp1_sound_call_done(rdram, ctx->r29 + 0x20); }"
 
 # The sound library's own starts and calls, with real players, go through as they are: the sound thread's sounds
 # (func_8000F844's chained start, func_8000F4E0's start, pan and volume) and a sound's chained players (the setters'

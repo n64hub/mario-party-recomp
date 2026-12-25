@@ -10,6 +10,7 @@ u32 mp1_song_state(void);
 s32 mp1_player_state(s16 player);
 s16 mp1_stand_in_of(s16 sound);
 void mp1_library_call(void);
+void mp1_sound_done(void);
 
 // The sound library's (B980.c): the player sound `sound` plays on (-1 none), and the stop.
 extern s16 func_80011530(s16 sound);
@@ -43,5 +44,6 @@ RECOMP_PATCH s16 func_80060758(s16 sound) {
         mp1_library_call();
         func_800117AC(real);
     }
+    mp1_sound_done(); // the real player is not left on the stack, whether this PC had one to stop or not
     return mp1_stand_in_of(sound);
 }

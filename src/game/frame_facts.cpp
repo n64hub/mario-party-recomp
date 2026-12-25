@@ -62,11 +62,14 @@
 // Everything a player hears stays as it was: the game hears of a song's end a frame or an input delay later at most.
 
 #include <cstdint>
+#include <cstring>
 
 #include "recomp.h"
 
 // src/game/netplay.cpp's: how many frames back the facts were taken (0 offline).
 extern "C" uint32_t mp1_facts_age();
+// src/game/netplay.cpp's: whether an online match is on.
+extern "C" int mp1_in_match();
 
 namespace {
 
@@ -77,6 +80,7 @@ constexpr uint32_t PLAYERS = 0x800CEA94;  // D_800CEA94: the sound effects' play
 constexpr uint32_t PLAYER_COUNT = 0x800CEA9C;  // D_800CEA9C: how many (13)
 constexpr uint32_t SOUND_FLAGS = 0x800CEAA4;  // D_800CEAA4: 1 paused, 0x8000 the sound effects are set up
 constexpr uint32_t FREE_PLAYERS = 0x800C18DC;  // D_800C18DC: how many of the players, the first, any sound may get
+constexpr uint32_t CURRENT_PROCESS = 0x800E23D0;  // processcur
 constexpr uint32_t SOUND_BANK = 0x800CEA90;  // D_800CEA90: the sound bank's header (+2: how many sounds)
 constexpr int32_t STAND_INS = 15;  // the facts' bits left
 constexpr int32_t MAX_PLAYERS = 32;
@@ -298,6 +302,46 @@ extern "C" int mp1_player_take(uint8_t* rdram, gpr* player, int stop) {
     }
     *player = (gpr)r;
     return 1;
+}
+
+// From us.toml's hooks as a call that takes or gives a real player returns, and mp1_sound_done: in a match, the current
+// process's stack below `top` set to 0. The sound library keeps real players in its stack frames (func_8000E448 makes a
+// list of the players whose sounds have ended, func_80010ED4 and the stop keep theirs in registers what they call
+// saves) and leaves them there. They are this PC's own, and the next function on that stack may never write those
+// words: a process asleep in it then holds a value that differs between two PCs in step, and online play's check reads
+// them as apart until the function returns (seen in Mario Party 3, whose library is alike). Nothing reads the stack
+// below the stack pointer before writing it. The stack is a block of the process's own heap, as the engine's
+// patches/process.c has it (prc_wipe_dead_stack): the process's heap at 0x18 and its stack's top at 0x28, a block's
+// size at 0 and the next block at 0xC. Any other stack (the sound thread's own calls) is left as it is.
+extern "C" void mp1_sound_call_done(uint8_t* rdram, gpr top) {
+    if (!mp1_in_match()) {
+        return;
+    }
+    auto w = [rdram](uint32_t at) { return uint32_t(MEM_W(0, (gpr)(int32_t)at)); };
+    auto in_ram = [](uint32_t at) { return at >= 0x80000000u && at < 0x80800000u && (at & 3) == 0; };
+    uint32_t process = w(CURRENT_PROCESS), sp = uint32_t(top);
+    if (!in_ram(process) || !in_ram(sp)) {
+        return;
+    }
+    uint32_t heap = w(process + 0x18), base = w(process + 0x28), block = heap;
+    for (int k = 0; k < 8 && in_ram(block); k++) {
+        uint32_t from = block + 16, to = block + w(block);
+        if (base >= from && base < to) {
+            if (sp > from && sp <= base) {
+                std::memset(rdram + (from - 0x80000000u), 0, sp - from);
+            }
+            return;
+        }
+        block = w(block + 0xC);
+        if (block == heap) {
+            return;
+        }
+    }
+}
+
+// void mp1_sound_done(void): the same for patches/frame_facts.c's func_80060758, below its own stack pointer.
+extern "C" void mp1_sound_done(uint8_t* rdram, recomp_context* ctx) {
+    mp1_sound_call_done(rdram, ctx->r29);
 }
 
 // u32 mp1_facts_here(void): this PC's facts now, from patches/netplay.c's func_80013E84 at the frame's start (once a

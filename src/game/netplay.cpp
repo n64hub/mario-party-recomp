@@ -297,9 +297,18 @@ extern "C" uint32_t mp1_facts_age() {
     return mp_netplay::facts_age();
 }
 
+// Whether a match is on, for src/game/frame_facts.cpp.
+extern "C" int mp1_in_match() {
+    return mp_netplay::playing() ? 1 : 0;
+}
+
 #else  // __EMSCRIPTEN__: no online play.
 
 extern "C" uint32_t mp1_facts_age() {
+    return 0;
+}
+
+extern "C" int mp1_in_match() {
     return 0;
 }
 
