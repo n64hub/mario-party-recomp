@@ -306,7 +306,7 @@ extern "C" int mp1_player_take(uint8_t* rdram, gpr* player, int stop) {
 
 // From us.toml's hooks as a call that takes or gives a real player returns, and mp1_sound_done: in a match, the current
 // process's stack below `top` set to 0. The sound library keeps real players in its stack frames (func_8000E448 makes a
-// list of the players whose sounds have ended, func_80010ED4 and the stop keep theirs in registers what they call
+// list of the players that play, func_80010ED4 and the stop keep theirs in registers what they call
 // saves) and leaves them there. They are this PC's own, and the next function on that stack may never write those
 // words: a process asleep in it then holds a value that differs between two PCs in step, and online play's check reads
 // them as apart until the function returns (seen in Mario Party 3, whose library is alike). Nothing reads the stack
