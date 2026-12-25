@@ -4,7 +4,8 @@
 // board's options, Board Movement and Map Scrolling, which lib/mario-party-engine's src/board_options.cpp words and
 // us.toml hooks, then Character Models (src/character_models.cpp in the engine; src/game/character_models.cpp swaps the
 // models) and Message Box Text (src/window_text.cpp in the engine; patches/window_text.c hides the text). The Graphics
-// tab ends with Input Lag (src/input_lag.cpp in the engine).
+// tab ends with Input Lag (src/input_lag.cpp in the engine) and Background Colors (src/background_colors.cpp in the
+// engine).
 
 #include <atomic>
 #include <filesystem>
@@ -20,6 +21,7 @@
 #include "../../lib/mario-party-engine/src/board_options.h"
 #include "../../lib/mario-party-engine/src/character_models.h"
 #include "../../lib/mario-party-engine/src/input_lag.h"
+#include "../../lib/mario-party-engine/src/background_colors.h"
 #include "../../lib/mario-party-engine/src/default_controls.h"
 #include "../../lib/mario-party-engine/src/fast_forward.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
@@ -80,6 +82,7 @@ void marioparty::init_config() {
     recomp::config::Config& graphics = recompui::config::create_graphics_tab();
     mp_texture_filter::default_nearest(graphics);
     mp_input_lag::add(graphics);
+    mp_background_colors::add(graphics);
     graphics.add_enum_option(
         zoom_2d_bg_option,
         "2D Backgrounds",

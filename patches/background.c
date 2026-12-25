@@ -488,7 +488,8 @@ static void gfx_words(Gfx** gfx, u32 w0, u32 w1) {
 
 // The tile at (j, i) in the grid, or NULL past the grid or where there is none.
 static u8* tile_data(s32 j, s32 i) {
-    return ((j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL)) ? grid[j][i]->data : NULL;
+    return ((j >= 0) && (i >= 0) && (j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL))
+               ? grid[j][i]->data : NULL;
 }
 
 // Whether the scene's background, a map of the screen's size, is zoomed until it reaches the window's sides
@@ -534,6 +535,14 @@ static void zoom_group_sprites(f32 zoom) {
 void background_zoom_group(s16 group) {
     zoom_group_sprites(1.0f);
     zoom_group = group;
+}
+
+u8* recomp_background_colors(void* const* around, BoardBackColors* colors);
+
+// The board_back.c tiles' 32-bit pixels, where Background Colors is Full Color (lib/mario-party-engine's
+// src/background_tiles.cpp).
+static u8* background_colors_of(void* const* around, BoardBackColors* colors) {
+    return recomp_background_colors(around, colors);
 }
 
 RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
@@ -587,14 +596,20 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     zoom_group_sprites(scale);
     board_back_view(gfx, map_left() + 160.0f * (1.0f - 1.0f / scale), map_top() + 120.0f * (1.0f - 1.0f / scale),
                     scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
+    board_back_colors(background_colors_of);
     column0 = first_column() - LEFT_COLUMNS;
     row0 = first_row() - TOP_ROWS;
     for (i = 0; i < ROWS; i++) {
         for (j = 0; j < COLUMNS; j++) {
             if (grid[j][i] != NULL) {
                 // func_8004AAA8's two 64x24 halves, each a quad (board_back.c says why).
-                board_back_tile(gfx, (column0 + j) * TILE_WIDTH, (row0 + i) * TILE_HEIGHT, grid[j][i]->data,
-                                tile_data(j + 1, i), tile_data(j, i + 1), tile_data(j + 1, i + 1));
+                void* around[9];
+                s32 k;
+
+                for (k = 0; k < 9; k++) {
+                    around[k] = tile_data(j + k % 3 - 1, i + k / 3 - 1);
+                }
+                board_back_tile_around(gfx, (column0 + j) * TILE_WIDTH, (row0 + i) * TILE_HEIGHT, around);
             }
         }
     }
