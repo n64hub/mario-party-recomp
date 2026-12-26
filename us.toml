@@ -157,6 +157,16 @@ func = "GMesFontCreate"
 before_vram = 0x80076864
 text = "{ void mp_hud_message_group(uint8_t*, gpr, int32_t); mp_hud_message_group(rdram, (gpr)(int32_t)MEM_W((int16_t)ctx->r2 * 4, (gpr)(int32_t)0x800EE330), 0xC); }"
 
+# The pause box of Bobsled Run (overlay 0x1D, its number at 0x800F09F4), the minigame with a bar over the whole window
+# (below): a text window's sprites, its text and its buttons' icons, are made a message's (mp_hud_message_group), drawn
+# in the 4:3 middle where the game puts them. The box lies over the bar, and was moved out to the left with the racers.
+# func_8006D010 makes a text window, with its sprites' group's index in s6 at the hook, just after it is kept in the
+# window.
+[[patches.hook]]
+func = "func_8006D010"
+before_vram = 0x8006D32C
+text = "{ void mp_hud_message_group(uint8_t*, gpr, int32_t); int32_t o = (int32_t)MEM_W(0, (gpr)(int32_t)0x800F09F4); int16_t g = (int16_t)ctx->r22; if ((g >= 0) && (o == 0x1D)) mp_hud_message_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800EE330), 0xC); }"
+
 # A minigame's corner HUD at the window's sides (lib/mario-party-engine/src/hud.cpp says how): Grab Bag, Crane Game and
 # Bash 'n' Cash each make their four players' names, coin icons and coins' digits as basic sprites at 4:3's corners, at
 # the end of the function that makes them (after its last call, before it restores ra), and keep their indexes, s16s,
@@ -219,6 +229,25 @@ text = "{ void mp_hud_bar(uint8_t*, gpr, int32_t, gpr, gpr, int32_t, int32_t, in
 func = "func_800F6F20_BobsledRun"
 before_vram = 0x800F7858
 text = "{ void widescreen_bobsled_racers(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_bobsled_racers(rdram, ctx); *ctx = saved; }"
+
+# Slot Machine's room stays drawn behind the machine. Its setup (func_800F99E0_SlotMachine) shows the room's model alone
+# for 12 frames, copies the 320x240 frame that made at 0x80360000 into a heap block with the CPU, hides the model and
+# draws the block as a sprite behind everything from then on. Without render to RAM no frame is in RDRAM, so the copy
+# was of whatever that memory last held: in Mario Party Trinity a minigame played earlier. The camera never moves, so the
+# model itself, drawn each frame, is the same picture, at the window's own resolution and shape. The sprite stays, since
+# nothing else clears the screen before the 3D is drawn over it. So:
+# - the copy loop stores opaque black (0x0001) instead of each pixel it reads (lhu v0, 0(v0)): what is outside the room;
+# - the call that hides the room's model, the first of the stage's, clears its hidden flag instead (addiu a2, zero, 4 in
+#   the jal's delay slot).
+[[patches.instruction]]
+func = "func_800F99E0_SlotMachine"
+vram = 0x800F9B74
+value = 0x24020001 # addiu v0, zero, 1
+
+[[patches.instruction]]
+func = "func_800F99E0_SlotMachine"
+vram = 0x800F9C70
+value = 0x24060000 # addiu a2, zero, 0
 
 # The minigame roulette's banner bobbed a quarter pixel at a time (patches/roulette_banner.c, roulette_banner_bob):
 # called once its frame function has placed its two sprite groups, after its last call to place one, with the banner's
@@ -1756,17 +1785,30 @@ before_vram = 0x8000C780
 text = "{ uint32_t mp1_song_view(void); ctx->r3 = (gpr)(int32_t)mp1_song_view(); }"
 
 # Sound effects' players (src/game/frame_facts.cpp): the game is given a stand-in for the player a sound got, at the ends
-# of the two starts (func_80010ED4's sound in r18, func_80010C78's in r17), and its calls that take a player give the
-# real one to the stop and the setters at their starts (a stand-in whose sound has ended: the call does nothing).
+# of the two starts (func_80010ED4's sound in r18 and character in r19, func_80010C78's sound in r17), and its calls that take
+# a player give the real one to the stop and the setters at their starts (a stand-in whose sound has ended: the call does
+# nothing).
 [[patches.hook]]
 func = "func_80010ED4"
 before_vram = 0x8001114C
-text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r18); }"
+text = "{ int mp1_player_started(uint8_t*, gpr*, gpr, gpr, gpr*); recomp_context c = *ctx; if (mp1_player_started(rdram, &ctx->r2, ctx->r18, ctx->r19, &c.r4)) func_800117AC(rdram, &c); }"
 
 [[patches.hook]]
 func = "func_80010C78"
 before_vram = 0x80010EBC
-text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r17); }"
+text = "{ int mp1_player_started(uint8_t*, gpr*, gpr, gpr, gpr*); recomp_context c = *ctx; if (mp1_player_started(rdram, &ctx->r2, ctx->r17, -1, &c.r4)) func_800117AC(rdram, &c); }"
+
+# The game's two lists by these numbers have room for the 13 players' only: a number past them (the pool's last two) gets
+# its volume without being kept, and stops at once in place of a fade.
+[[patches.hook]]
+func = "func_8006035C"
+before_vram = 0x8006035C
+text = "{ int mp1_player_past(gpr); if (mp1_player_past(ctx->r4)) { ctx->r5 = (gpr)(int8_t)ctx->r5; func_800123DC(rdram, ctx); return; } }"
+
+[[patches.hook]]
+func = "func_80060BC8"
+before_vram = 0x80060BC8
+text = "{ int mp1_player_past(gpr); if (mp1_player_past(ctx->r4)) { func_800117AC(rdram, ctx); return; } }"
 
 [[patches.hook]]
 func = "func_800117AC"
@@ -1858,3 +1900,13 @@ text = "{ void online_pipe_first(uint8_t*, recomp_context*); recomp_context save
 func = "func_800F731C_GameModeOverworld"
 before_vram = 0x800F7764
 text = "{ void online_pipe_chosen(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r23; ctx->r5 = ctx->r2; online_pipe_chosen(rdram, ctx); gpr chosen = ctx->r2; *ctx = saved; ctx->r2 = chosen; }"
+
+# The sound's scheduler tells the graphics' that a sound task is over, where that one waits for it, without waiting for
+# room in the queue, which holds one message: a message already there wakes it as well. When the host holds the game's
+# threads up (a busy PC), two sound tasks can end before the graphics' scheduler runs, and the original's sender, waiting
+# for room, waited for good: no sound from then on, and a scene change that waits for the sound to stop never came.
+# The instruction is osSendMesg's flag, 1 (OS_MESG_BLOCK) in the original, now 0 (OS_MESG_NOBLOCK).
+[[patches.instruction]]
+func = "func_80063C38"
+vram = 0x80063D40
+value = 0x24060000 # addiu $a2, $zero, 0
