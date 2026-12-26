@@ -1756,17 +1756,18 @@ before_vram = 0x8000C780
 text = "{ uint32_t mp1_song_view(void); ctx->r3 = (gpr)(int32_t)mp1_song_view(); }"
 
 # Sound effects' players (src/game/frame_facts.cpp): the game is given a stand-in for the player a sound got, at the ends
-# of the two starts (func_80010ED4's sound in r18, func_80010C78's in r17), and its calls that take a player give the
-# real one to the stop and the setters at their starts (a stand-in whose sound has ended: the call does nothing).
+# of the two starts (func_80010ED4's sound in r18 and character in r19, func_80010C78's sound in r17), and its calls that take
+# a player give the real one to the stop and the setters at their starts (a stand-in whose sound has ended: the call does
+# nothing).
 [[patches.hook]]
 func = "func_80010ED4"
 before_vram = 0x8001114C
-text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r18); }"
+text = "{ void mp1_player_started(uint8_t*, gpr*, gpr, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r18, ctx->r19); }"
 
 [[patches.hook]]
 func = "func_80010C78"
 before_vram = 0x80010EBC
-text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r17); }"
+text = "{ void mp1_player_started(uint8_t*, gpr*, gpr, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r17, -1); }"
 
 [[patches.hook]]
 func = "func_800117AC"
