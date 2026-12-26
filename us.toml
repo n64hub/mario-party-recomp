@@ -230,6 +230,25 @@ func = "func_800F6F20_BobsledRun"
 before_vram = 0x800F7858
 text = "{ void widescreen_bobsled_racers(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_bobsled_racers(rdram, ctx); *ctx = saved; }"
 
+# Slot Machine's room stays drawn behind the machine. Its setup (func_800F99E0_SlotMachine) shows the room's model alone
+# for 12 frames, copies the 320x240 frame that made at 0x80360000 into a heap block with the CPU, hides the model and
+# draws the block as a sprite behind everything from then on. Without render to RAM no frame is in RDRAM, so the copy
+# was of whatever that memory last held: in Mario Party Trinity a minigame played earlier. The camera never moves, so the
+# model itself, drawn each frame, is the same picture, at the window's own resolution and shape. The sprite stays, since
+# nothing else clears the screen before the 3D is drawn over it. So:
+# - the copy loop stores opaque black (0x0001) instead of each pixel it reads (lhu v0, 0(v0)): what is outside the room;
+# - the call that hides the room's model, the first of the stage's, clears its hidden flag instead (addiu a2, zero, 4 in
+#   the jal's delay slot).
+[[patches.instruction]]
+func = "func_800F99E0_SlotMachine"
+vram = 0x800F9B74
+value = 0x24020001 # addiu v0, zero, 1
+
+[[patches.instruction]]
+func = "func_800F99E0_SlotMachine"
+vram = 0x800F9C70
+value = 0x24060000 # addiu a2, zero, 0
+
 # The minigame roulette's banner bobbed a quarter pixel at a time (patches/roulette_banner.c, roulette_banner_bob):
 # called once its frame function has placed its two sprite groups, after its last call to place one, with the banner's
 # object, which s0 holds.
