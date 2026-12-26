@@ -157,6 +157,16 @@ func = "GMesFontCreate"
 before_vram = 0x80076864
 text = "{ void mp_hud_message_group(uint8_t*, gpr, int32_t); mp_hud_message_group(rdram, (gpr)(int32_t)MEM_W((int16_t)ctx->r2 * 4, (gpr)(int32_t)0x800EE330), 0xC); }"
 
+# The pause box of Bobsled Run (overlay 0x1D, its number at 0x800F09F4), the minigame with a bar over the whole window
+# (below): a text window's sprites, its text and its buttons' icons, are made a message's (mp_hud_message_group), drawn
+# in the 4:3 middle where the game puts them. The box lies over the bar, and was moved out to the left with the racers.
+# func_8006D010 makes a text window, with its sprites' group's index in s6 at the hook, just after it is kept in the
+# window.
+[[patches.hook]]
+func = "func_8006D010"
+before_vram = 0x8006D32C
+text = "{ void mp_hud_message_group(uint8_t*, gpr, int32_t); int32_t o = (int32_t)MEM_W(0, (gpr)(int32_t)0x800F09F4); int16_t g = (int16_t)ctx->r22; if ((g >= 0) && (o == 0x1D)) mp_hud_message_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800EE330), 0xC); }"
+
 # A minigame's corner HUD at the window's sides (lib/mario-party-engine/src/hud.cpp says how): Grab Bag, Crane Game and
 # Bash 'n' Cash each make their four players' names, coin icons and coins' digits as basic sprites at 4:3's corners, at
 # the end of the function that makes them (after its last call, before it restores ra), and keep their indexes, s16s,
