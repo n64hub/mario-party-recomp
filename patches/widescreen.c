@@ -2697,9 +2697,60 @@ static f32 slot_curtain_home[2];
 static f32 slot_curtain_moved[2];
 static s16 slot_curtain_copies[2][SLOT_CURTAIN_COPIES];
 
+// The room behind the machine (file 0x140001: the floor, and a curtain down either side), drawn live (us.toml's patches
+// at func_800F99E0_SlotMachine). Its side curtains, seven pleats from z -935 to -500 at x 845 to 898 either way, end
+// where the drapes in front hid it at 4:3; in a wider window the end showed, floor and black past it. So there two
+// copies of the room carry them on toward the camera, the first a curtain's length on and the second to just behind the
+// drapes, which covers up to about 2.6. The copies are SLOT_ROOM_BELOW lower, so that their floors, and the light laid
+// on them, are under the room's own.
+#define SLOT_ROOM_FILE 0x140001
+#define SLOT_ROOM_COPIES 2
+#define SLOT_ROOM_BELOW 10.0f
+
+static s16 slot_room = -1;
+static s16 slot_room_copies[SLOT_ROOM_COPIES];
+
 static void slot_curtains_forgotten(void) {
     slot_curtains[0] = -1;
     slot_curtains[1] = -1;
+    slot_room = -1;
+}
+
+static void slot_room_kept(s16 model) {
+    s32 i;
+
+    slot_room = model;
+    for (i = 0; i < SLOT_ROOM_COPIES; i++) {
+        slot_room_copies[i] = func_80023FC8(model);
+    }
+}
+
+static void slot_room_placed(void) {
+    static const f32 nearer[SLOT_ROOM_COPIES] = { 435.0f, 760.0f };
+    s32 wide = play_aspect_ratio() > 4.0f / 3.0f + 0.01f;
+    unk_ovl_2D_struct* room;
+    s32 i;
+
+    if (slot_room < 0) {
+        return;
+    }
+    room = &D_800F2B7C[slot_room];
+    for (i = 0; i < SLOT_ROOM_COPIES; i++) {
+        unk_ovl_2D_struct* copy;
+
+        if (slot_room_copies[i] < 0) {
+            continue;
+        }
+        copy = &D_800F2B7C[slot_room_copies[i]];
+        if (copy->unk_6C == NULL) {
+            continue;
+        }
+        copy->unk_20 = (copy->unk_20 & ~FORM_HIDDEN) |
+                       (wide && room->unk_6C != NULL ? room->unk_20 & FORM_HIDDEN : FORM_HIDDEN);
+        copy->unk_24 = room->unk_24;
+        copy->unk_28 = room->unk_28 - SLOT_ROOM_BELOW;
+        copy->unk_2C = room->unk_2C + nearer[i];
+    }
 }
 
 // The drape's vertices' lowest and highest x, as the average of its three buffers': the one drawn is one of them, at
@@ -3455,6 +3506,9 @@ void widescreen_form_loaded(s16 model) {
             stage_tiles_wrapped(D_800F2B7C[model].unk_6C, i, SKATE_LAVA_LIST_LONGEST);
         }
     }
+    if (current_overlay == 0x02 && form_file == SLOT_ROOM_FILE) {
+        slot_room_kept(model);
+    }
     if (current_overlay == 0x30 && form_file == 0x440002) {
         for (i = 0; i < ARRAY_COUNT(divers_ledges); i++) {
             ledge_carried(D_800F2B7C[model].unk_6C, divers_ledges[i].part, divers_ledges[i].cut);
@@ -3526,6 +3580,7 @@ void widescreen_stage_copies_placed(void) {
     }
     if (current_overlay == 0x02) {
         slot_curtains_placed();
+        slot_room_placed();
     }
     if (current_overlay == 0x26) {
         bandstand_frame_placed();
