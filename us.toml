@@ -1756,17 +1756,30 @@ before_vram = 0x8000C780
 text = "{ uint32_t mp1_song_view(void); ctx->r3 = (gpr)(int32_t)mp1_song_view(); }"
 
 # Sound effects' players (src/game/frame_facts.cpp): the game is given a stand-in for the player a sound got, at the ends
-# of the two starts (func_80010ED4's sound in r18, func_80010C78's in r17), and its calls that take a player give the
-# real one to the stop and the setters at their starts (a stand-in whose sound has ended: the call does nothing).
+# of the two starts (func_80010ED4's sound in r18 and character in r19, func_80010C78's sound in r17), and its calls that take
+# a player give the real one to the stop and the setters at their starts (a stand-in whose sound has ended: the call does
+# nothing).
 [[patches.hook]]
 func = "func_80010ED4"
 before_vram = 0x8001114C
-text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r18); }"
+text = "{ int mp1_player_started(uint8_t*, gpr*, gpr, gpr, gpr*); recomp_context c = *ctx; if (mp1_player_started(rdram, &ctx->r2, ctx->r18, ctx->r19, &c.r4)) func_800117AC(rdram, &c); }"
 
 [[patches.hook]]
 func = "func_80010C78"
 before_vram = 0x80010EBC
-text = "{ void mp1_player_started(uint8_t*, gpr*, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r17); }"
+text = "{ int mp1_player_started(uint8_t*, gpr*, gpr, gpr, gpr*); recomp_context c = *ctx; if (mp1_player_started(rdram, &ctx->r2, ctx->r17, -1, &c.r4)) func_800117AC(rdram, &c); }"
+
+# The game's two lists by these numbers have room for the 13 players' only: a number past them (the pool's last two) gets
+# its volume without being kept, and stops at once in place of a fade.
+[[patches.hook]]
+func = "func_8006035C"
+before_vram = 0x8006035C
+text = "{ int mp1_player_past(gpr); if (mp1_player_past(ctx->r4)) { ctx->r5 = (gpr)(int8_t)ctx->r5; func_800123DC(rdram, ctx); return; } }"
+
+[[patches.hook]]
+func = "func_80060BC8"
+before_vram = 0x80060BC8
+text = "{ int mp1_player_past(gpr); if (mp1_player_past(ctx->r4)) { func_800117AC(rdram, ctx); return; } }"
 
 [[patches.hook]]
 func = "func_800117AC"
