@@ -1762,12 +1762,24 @@ text = "{ uint32_t mp1_song_view(void); ctx->r3 = (gpr)(int32_t)mp1_song_view();
 [[patches.hook]]
 func = "func_80010ED4"
 before_vram = 0x8001114C
-text = "{ void mp1_player_started(uint8_t*, gpr*, gpr, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r18, ctx->r19); }"
+text = "{ int mp1_player_started(uint8_t*, gpr*, gpr, gpr, gpr*); recomp_context c = *ctx; if (mp1_player_started(rdram, &ctx->r2, ctx->r18, ctx->r19, &c.r4)) func_800117AC(rdram, &c); }"
 
 [[patches.hook]]
 func = "func_80010C78"
 before_vram = 0x80010EBC
-text = "{ void mp1_player_started(uint8_t*, gpr*, gpr, gpr); mp1_player_started(rdram, &ctx->r2, ctx->r17, -1); }"
+text = "{ int mp1_player_started(uint8_t*, gpr*, gpr, gpr, gpr*); recomp_context c = *ctx; if (mp1_player_started(rdram, &ctx->r2, ctx->r17, -1, &c.r4)) func_800117AC(rdram, &c); }"
+
+# The game's two lists by these numbers have room for the 13 players' only: a number past them (the pool's last two) gets
+# its volume without being kept, and stops at once in place of a fade.
+[[patches.hook]]
+func = "func_8006035C"
+before_vram = 0x8006035C
+text = "{ int mp1_player_past(gpr); if (mp1_player_past(ctx->r4)) { ctx->r5 = (gpr)(int8_t)ctx->r5; func_800123DC(rdram, ctx); return; } }"
+
+[[patches.hook]]
+func = "func_80060BC8"
+before_vram = 0x80060BC8
+text = "{ int mp1_player_past(gpr); if (mp1_player_past(ctx->r4)) { func_800117AC(rdram, ctx); return; } }"
 
 [[patches.hook]]
 func = "func_800117AC"

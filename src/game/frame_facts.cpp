@@ -47,7 +47,7 @@
 // in use, on every PC the same: playing at the facts' frame (a fact, stand_in_plays), or started since or the frame
 // before (a sound the sound thread is slow to take shows in the facts a frame late).
 //
-// Most sounds have a fixed player, one the bank names: func_8000E448 hands out only the first FREE_PLAYERS players (2),
+// Most sounds have a fixed player, one the bank names: func_8000E448 hands out only the first 2 players,
 // and gives a sound whose entry names one of the 11 after them that one, unless a sound of a higher priority plays there
 // (then the sound isn't started, -1). A sound may have one fixed player for each character instead: the bank's second
 // table gives how far apart they are, and func_80010ED4's second argument which (-1: the first). Sounds which share a
@@ -56,20 +56,20 @@
 // keeps its number, and the block that is hit starts the next, faster rattle while others still roll; the last block
 // stops the rattle with the number of its own first one.
 //
-// So a sound with a fixed player gets a number that never changes hands: one for each fixed player and priority
-// (fixed_place), known from the bank and the character alone. It reaches that player whatever plays there now, as the
-// console's number did, and only does nothing where the latest sound started with it was turned down. (Numbers handed
-// out in turn for these as well were the bug that let the rattle play on to the end of Chance Time: a block's number
-// went to somebody's jump or footstep once another block's rattle had taken the player over, and the last block stopped
-// that instead.)
+// So a sound with a fixed player gets that player's own number, as on the console (fixed_place knows it from the bank and
+// the character alone), and it reaches the player whatever plays there now. A sound the library turns down gives -1, as
+// on the console; online the facts say whether it is turned down, on every PC the same. (Numbers handed out in turn for
+// these as well were the bug that let the rattle play on to the end of Chance Time: a block's number went to somebody's
+// jump or footstep once another block's rattle had taken the player over, and the last block stopped that instead.)
 //
-// The first two players go to whichever sound came next, so a stand-in for one (0 to POOL-1) ends with its own sound:
-// the lowest not in use, and with every one in use the one started longest ago that the facts don't have playing. Only
-// the latest start on a player counts in the facts, or a sound started each frame would fill every stand-in; so at most
-// two play there, and POOL leaves as many again for sounds started since.
+// The first two players go to whichever sound came next, so a stand-in for one ends with its own sound: the lowest not
+// in use, and with every one in use the one started longest ago that the facts don't have playing. Only the latest start
+// on a player counts in the facts, or a sound started each frame would fill every stand-in; so at most two play there,
+// and POOL has as many again for sounds started since: 0 and 1, the players' own numbers, then two past every player's.
 //
-// The game keeps some of these numbers in a byte (TugOWar, PiranhasPursuit, FlowerShower, MemoryMatch), so they stay
-// below 128.
+// The game keeps a list by these numbers in two places, each with room for the 13 players only: the volumes
+// (func_8006035C, 0x800F0A08) and the fades (func_80060BC8). So no number of the fixed players' may pass 12, and
+// us.toml's hooks at those two starts take the two past them (mp1_player_past).
 //
 // Everything a player hears stays as it was: the game hears of a song's end a frame or an input delay later at most.
 
@@ -80,6 +80,10 @@
 // src/game/netplay.cpp's: how many frames back the facts were taken (0 offline).
 extern "C" uint32_t mp1_facts_age();
 
+namespace mp_netplay {
+bool match_on_now();  // the engine's (src/game/netplay.cpp's own on the web)
+}
+
 namespace {
 
 constexpr uint32_t SONG_STATE = 0x800CDAEC;  // D_800CDAEC
@@ -88,15 +92,14 @@ constexpr uint32_t SOUNDS_PLAYING = 0x800CEAA0;  // D_800CEAA0
 constexpr uint32_t PLAYERS = 0x800CEA94;  // D_800CEA94: the sound effects' players, 0x2C bytes each
 constexpr uint32_t PLAYER_COUNT = 0x800CEA9C;  // D_800CEA9C: how many (13)
 constexpr uint32_t SOUND_FLAGS = 0x800CEAA4;  // D_800CEAA4: 1 paused, 0x8000 the sound effects are set up
-constexpr uint32_t FREE_PLAYERS = 0x800C18DC;  // D_800C18DC: how many of the players, the first, any sound may get
 constexpr uint32_t FIXED_PLAYERS = 0x800C18E0;  // D_800C18E0: how many after them the bank's sounds name
 constexpr uint32_t SOUND_BANK = 0x800CEA90;  // D_800CEA90: the sound bank's header (+2: how many sounds)
 constexpr uint32_t SOUND_BANK_MORE = 0x800CEA98;  // D_800CEA98: its second table, 0 for none
 constexpr int32_t POOL = 4;  // the stand-ins for the free players
+constexpr int32_t FIRST_FIXED = 2;  // the free players, and so the first fixed one's number
 constexpr int32_t FIXED = 11;  // the fixed players: with POOL, the facts' 15 bits left
-constexpr int32_t PRIORITIES = 11;  // a fixed player's numbers (the bank's priorities are 0 to 10, and 15)
-constexpr int32_t NUMBERS = POOL + FIXED * PRIORITIES;
-static_assert(NUMBERS <= 128, "the game keeps some of the numbers in a signed byte");
+constexpr int32_t PLAYER_NUMBERS = FIRST_FIXED + FIXED;  // the numbers the game's lists have room for
+constexpr int32_t NUMBERS = PLAYER_NUMBERS + POOL - FIRST_FIXED;
 constexpr int32_t MAX_PLAYERS = 32;
 constexpr int32_t NO_PLAYER = -2;
 constexpr uint32_t NEVER = 0xFFFFFFFFu;
@@ -108,7 +111,7 @@ constexpr uint32_t playing(uint32_t k) { return 2u << (k * 4); }
 constexpr uint32_t stopping(uint32_t k) { return 4u << (k * 4); }
 constexpr uint32_t loading(uint32_t k) { return 8u << (k * 4); }
 constexpr uint32_t SOUNDS = 1u << 16;
-constexpr uint32_t stand_in_plays(int32_t v) { return 1u << (17 + v); }  // v < POOL
+constexpr uint32_t stand_in_plays(int32_t i) { return 1u << (17 + i); }  // i < POOL
 constexpr uint32_t fixed_plays(int32_t f) { return 1u << (17 + POOL + f); }  // f < FIXED
 
 // The game's song commands so far, the state and the loading flag the latest one set, and the frame's facts. All
@@ -133,16 +136,14 @@ uint32_t started[POOL] = { NEVER, NEVER, NEVER, NEVER };
 uint32_t starts[MAX_PLAYERS];
 
 // Each fixed player as the game's own starts leave it, the same on every PC: the frame of the latest (NEVER once the
-// game stops it), its sound and its priority (-1 once stopped). A start of a lower priority than what plays there, by
-// the facts, is turned down: its number plays nothing (turned_down) and the player stays as it was.
+// game stops it), its sound and its priority (-1 once stopped or ended).
 struct FixedPlayer {
     uint32_t started = NEVER;
     int16_t sound = -1;
     int32_t priority = -1;
-    bool turned_down[PRIORITIES] = {};
-    // Whether the latest start with a number got no player on this PC. What the game's calls with it reach (sound
-    // only), never what the game reads.
-    bool refused[PRIORITIES] = {};
+    // Whether this PC's library turned the latest start down where the facts didn't. What the game's calls with the
+    // number reach (sound only), never what the game reads.
+    bool refused = false;
 };
 FixedPlayer fixed_players[FIXED];
 
@@ -179,8 +180,22 @@ bool sound_taken(uint8_t* rdram, int16_t sound) {
     return (MEM_W(0, (int32_t)SOUND_FLAGS) & 0x8000) != 0 && bank != 0 && sound >= 0 && sound < MEM_H(2, (int32_t)bank);
 }
 
-int32_t number_of(int32_t f, int32_t priority) {
-    return POOL + f * PRIORITIES + (priority < PRIORITIES ? priority : PRIORITIES - 1);
+// A number's place among the pool's stand-ins (0, 1, then the two past the players' numbers), -1 for another number; and
+// the number of one of them.
+int32_t pool_place(int32_t v) {
+    if (v >= 0 && v < FIRST_FIXED) {
+        return v;
+    }
+    return v >= PLAYER_NUMBERS && v < NUMBERS ? v - FIXED : -1;
+}
+
+int32_t pool_number(int32_t i) {
+    return i < FIRST_FIXED ? i : i + FIXED;
+}
+
+// A number's place among the fixed players, -1 for another number.
+int32_t fixed_of(int32_t v) {
+    return v >= FIRST_FIXED && v < PLAYER_NUMBERS ? v - FIRST_FIXED : -1;
 }
 
 // Where a sound with a fixed player goes: the player the bank names (named), whose sound decides whether this one is
@@ -220,20 +235,15 @@ bool fixed_place(uint8_t* rdram, int16_t sound, int16_t character, FixedPlace* p
 }
 
 // A number's real player, or NO_PLAYER once the player's sound has ended (its state, +0xC, 0), for a fixed player where
-// the number's latest sound was refused, and for one of the pool's where the player has gone to another sound (+0x14).
+// this PC turned its latest sound down, and for one of the pool's where the player has gone to another sound (+0x14).
 int32_t real_player(uint8_t* rdram, int32_t v) {
-    if (v < 0 || v >= NUMBERS) {
-        return NO_PLAYER;
-    }
-    int32_t r;
-    if (v < POOL) {
-        r = real_of[v];
-    } else {
-        int32_t f = (v - POOL) / PRIORITIES;
-        if (fixed_players[f].refused[(v - POOL) % PRIORITIES]) {
-            return NO_PLAYER;
-        }
-        r = MEM_W(0, (int32_t)FREE_PLAYERS) + f;
+    int32_t i = pool_place(v);
+    int32_t f = fixed_of(v);
+    int32_t r = NO_PLAYER;
+    if (i >= 0) {
+        r = real_of[i];
+    } else if (f >= 0 && !fixed_players[f].refused) {
+        r = v;
     }
     if (r < 0 || r >= player_count(rdram)) {
         return NO_PLAYER;
@@ -242,7 +252,7 @@ int32_t real_player(uint8_t* rdram, int32_t v) {
     if (MEM_W(0x0C, entry) == 0) {
         return NO_PLAYER;
     }
-    if (v < POOL && MEM_H(0x14, entry) != sound_of[v]) {
+    if (i >= 0 && MEM_H(0x14, entry) != sound_of[i]) {
         return NO_PLAYER;
     }
     return r;
@@ -257,50 +267,58 @@ bool fixed_in_use(int32_t f) {
     return (facts & fixed_plays(f)) != 0 || just_started(fixed_players[f].started);
 }
 
+bool pool_in_use(int32_t i) {
+    return (facts & stand_in_plays(i)) != 0 || just_started(started[i]);
+}
+
 // Whether a number's sound plays: at the facts' frame, or started since or the frame before.
 bool in_use(int32_t v) {
-    if (v < POOL) {
-        return (facts & stand_in_plays(v)) != 0 || just_started(started[v]);
-    }
-    int32_t f = (v - POOL) / PRIORITIES;
-    return !fixed_players[f].turned_down[(v - POOL) % PRIORITIES] && fixed_in_use(f);
+    int32_t i = pool_place(v);
+    int32_t f = fixed_of(v);
+    return i >= 0 ? pool_in_use(i) : f >= 0 && fixed_in_use(f);
 }
 
 int32_t stand_in_new(int32_t real, int16_t sound) {
-    int32_t v = 0;
-    while (v < POOL && in_use(v)) {
-        v++;
+    int32_t i = 0;
+    while (i < POOL && pool_in_use(i)) {
+        i++;
     }
-    if (v == POOL) {
+    if (i == POOL) {
         // At most two are in the facts, one a free player (joined online, there may be more: then the first).
-        v = 0;
+        i = 0;
         bool found = false;
-        for (int32_t i = 0; i < POOL; i++) {
-            if ((facts & stand_in_plays(i)) == 0 && (!found || started[i] < started[v])) {
-                v = i;
+        for (int32_t k = 0; k < POOL; k++) {
+            if ((facts & stand_in_plays(k)) == 0 && (!found || started[k] < started[i])) {
+                i = k;
                 found = true;
             }
         }
     }
-    real_of[v] = real;
-    sound_of[v] = sound;
-    start_of[v] = (real >= 0 && real < MAX_PLAYERS) ? starts[real] : 0;
-    started[v] = frame_now;
-    return v;
+    real_of[i] = real;
+    sound_of[i] = sound;
+    start_of[i] = real >= 0 && real < MAX_PLAYERS ? starts[real] : 0;
+    started[i] = frame_now;
+    return pool_number(i);
 }
 
-int32_t fixed_started(const FixedPlace& place, int32_t real, int16_t sound) {
-    int32_t v = number_of(place.f, place.priority);
-    int32_t p = (v - POOL) % PRIORITIES;
-    FixedPlayer& player = fixed_players[place.f];
-    player.refused[p] = real < 0;
-    player.turned_down[p] = fixed_in_use(place.named) && fixed_players[place.named].priority > place.priority;
-    if (!player.turned_down[p]) {
-        player.started = frame_now;
-        player.sound = sound;
-        player.priority = place.priority;
+// The game's start of a sound with a fixed player, which this PC's library put on `real` (-1: turned down): the player's
+// number, or -1 for a sound turned down, because one of a higher priority plays where the bank sends it. Online the
+// facts say so, not `real`: a start they turn down which this PC took (the other sound ended since the facts' frame)
+// sets *drop, and is stopped, as the game has no number to stop it with.
+int32_t fixed_started(const FixedPlace& place, int32_t real, int16_t sound, bool* drop) {
+    const FixedPlayer& named = fixed_players[place.named];
+    bool online = mp_netplay::match_on_now();
+    bool turned_down = online ? fixed_in_use(place.named) && named.priority > place.priority : real < 0;
+    if (turned_down) {
+        *drop = real >= 0;
+        return -1;
     }
-    return v;
+    FixedPlayer& player = fixed_players[place.f];
+    player.started = frame_now;
+    player.sound = sound;
+    player.priority = place.priority;
+    player.refused = real < 0;
+    return FIRST_FIXED + place.f;
 }
 
 }  // namespace
@@ -351,22 +369,23 @@ extern "C" uint32_t mp1_sounds_view() {
 extern "C" void mp1_player_state(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     int32_t v = int16_t(ctx->r4);
-    ctx->r2 = (v >= 0 && v < NUMBERS && in_use(v)) ? 1 : 0;
+    ctx->r2 = in_use(v) ? 1 : 0;
 }
 
 // s16 mp1_stand_in_of(s16 sound): for patches/frame_facts.c's func_80060758, the number `sound` plays with (the lowest
 // fixed player's, else the pool's), else -1.
 extern "C" void mp1_stand_in_of(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
     int16_t sound = int16_t(ctx->r4);
     int32_t found = -1;
     for (int32_t f = 0; f < FIXED && found < 0; f++) {
         if (fixed_players[f].sound == sound && fixed_players[f].priority >= 0 && fixed_in_use(f)) {
-            found = number_of(f, fixed_players[f].priority);
+            found = FIRST_FIXED + f;
         }
     }
-    for (int32_t v = 0; v < POOL && found < 0; v++) {
-        if (sound_of[v] == sound && in_use(v)) {
-            found = v;
+    for (int32_t i = 0; i < POOL && found < 0; i++) {
+        if (sound_of[i] == sound && pool_in_use(i)) {
+            found = pool_number(i);
         }
     }
     ctx->r2 = (gpr)found;
@@ -382,25 +401,38 @@ extern "C" void mp1_library_call(uint8_t* rdram, recomp_context* ctx) {
 
 // From us.toml's hooks at the ends of func_80010ED4 and func_80010C78: the player the sound got (*player, -1 for
 // none) as a stand-in, unless the sound library started it.
-// `character` is func_80010ED4's second argument, -1 from func_80010C78, which has none.
-extern "C" void mp1_player_started(uint8_t* rdram, gpr* player, gpr sound, gpr character) {
+// `character` is func_80010ED4's second argument, -1 from func_80010C78, which has none. 1 when the hook must stop the
+// sound at once (fixed_started's drop): *stop is then its real player.
+extern "C" int mp1_player_started(uint8_t* rdram, gpr* player, gpr sound, gpr character, gpr* stop) {
     int32_t real = int16_t(*player);
     if (real >= 0 && real < MAX_PLAYERS) {
         starts[real]++;
     }
     if (library_call) {
         library_call = false;
-        return;
+        return 0;
     }
     if (real < 0 && !sound_taken(rdram, int16_t(sound))) {
-        return;
+        return 0;
     }
     FixedPlace place;
-    if (fixed_place(rdram, int16_t(sound), int16_t(character), &place)) {
-        *player = (gpr)fixed_started(place, real, int16_t(sound));
-    } else {
+    if (!fixed_place(rdram, int16_t(sound), int16_t(character), &place)) {
         *player = (gpr)stand_in_new(real, int16_t(sound));
+        return 0;
     }
+    bool drop = false;
+    *player = (gpr)fixed_started(place, real, int16_t(sound), &drop);
+    if (drop) {
+        *stop = (gpr)real;
+        library_call = true;  // the stop gets the real player
+    }
+    return drop ? 1 : 0;
+}
+
+// From us.toml's hooks at the starts of func_8006035C (a sound's volume, kept in a list) and func_80060BC8 (its fade,
+// kept in another): whether the number is past the lists' room, one of the pool's last two.
+extern "C" int mp1_player_past(gpr player) {
+    return int16_t(player) >= PLAYER_NUMBERS ? 1 : 0;
 }
 
 // From us.toml's hooks at the starts of func_800117AC (the stop, `stop` 1), func_800123DC, func_8001249C and
@@ -412,14 +444,13 @@ extern "C" int mp1_player_take(uint8_t* rdram, gpr* player, int stop) {
         return 1;
     }
     int32_t v = int16_t(*player);
-    if (stop && v >= 0 && v < POOL) {
-        started[v] = NEVER;
-    } else if (stop && v >= POOL && v < NUMBERS) {
-        FixedPlayer& fixed = fixed_players[(v - POOL) / PRIORITIES];
-        if (!fixed.turned_down[(v - POOL) % PRIORITIES]) {
-            fixed.started = NEVER;
-            fixed.priority = -1;
-        }
+    int32_t i = pool_place(v);
+    int32_t f = fixed_of(v);
+    if (stop && i >= 0) {
+        started[i] = NEVER;
+    } else if (stop && f >= 0) {
+        fixed_players[f].started = NEVER;
+        fixed_players[f].priority = -1;
     }
     int32_t r = real_player(rdram, v);
     if (r < 0) {
@@ -455,15 +486,15 @@ extern "C" void mp1_facts_here(uint8_t* rdram, recomp_context* ctx) {
     }
     int32_t players = player_count(rdram);
     for (int32_t f = 0; f < FIXED; f++) {
-        int32_t r = MEM_W(0, (int32_t)FREE_PLAYERS) + f;
-        if (r >= 0 && r < players && MEM_W(0x0C, player_entry(rdram, r)) != 0) {
+        int32_t r = FIRST_FIXED + f;
+        if (r < players && MEM_W(0x0C, player_entry(rdram, r)) != 0) {
             out |= fixed_plays(f);
         }
     }
-    for (int32_t v = 0; v < POOL; v++) {
-        int32_t r = real_player(rdram, v);
-        if (r >= 0 && starts[r] == start_of[v]) {  // a stand-in for its player's latest start
-            out |= stand_in_plays(v);
+    for (int32_t i = 0; i < POOL; i++) {
+        int32_t r = real_player(rdram, pool_number(i));
+        if (r >= 0 && starts[r] == start_of[i]) {  // a stand-in for its player's latest start
+            out |= stand_in_plays(i);
         }
     }
     ctx->r2 = (gpr)(int32_t)out;
@@ -475,4 +506,9 @@ extern "C" void mp1_facts_agreed(uint8_t* rdram, recomp_context* ctx) {
     facts = uint32_t(ctx->r4);
     uint32_t age = mp1_facts_age();
     facts_from = frame_now > age ? frame_now - age : 0;
+    for (int32_t f = 0; f < FIXED; f++) {
+        if (!fixed_in_use(f)) {
+            fixed_players[f].priority = -1;  // ended: a sound the library starts there next has another priority
+        }
+    }
 }
