@@ -589,8 +589,8 @@ int main(int argc, char** argv) {
     // as any of them ends, so the screen flickers between parts of a frame.
     ultramodern::renderer::callbacks_t renderer_callbacks{
         .create_render_context = [](uint8_t* rdram, ultramodern::renderer::WindowHandle window_handle, bool developer_mode) {
-            // Render to RAM is off: the game's CPU never reads a frame it drew (a board turn, a minigame's instructions,
-            // the minigame and back to the board draw as they do with it), so the copy into RDRAM at the end of every one
+            // Render to RAM is off: the game's CPU reads a frame it drew only for Slot Machine's backdrop, which the RDP
+            // takes instead (patches/slot_machine_backdrop.c), so the copy into RDRAM at the end of every one
             // of the RSP tasks a frame is drawn in is only a cost. On the page each copy waits for the browser's readback:
             // uncapped in Chrome, Bumper Balls made the game's own 30 frames a second either way, and 283-296 presents a
             // second with the copy and 328-331 without it. On the desktop it is a second draw of every frame (Rush 2049's
