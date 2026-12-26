@@ -3026,6 +3026,83 @@ void widescreen_slot_dark_end(void) {
     }
 }
 
+// Slot Machine's two spots that roam the closed curtain before the machine shows, meet on it, and shrink away. The game
+// draws each as two things: a hole in a darkness over the whole screen, a sprite of 320 by 240 whose texels (4-bit, one
+// of three buffers in turn) func_800F9534_SlotMachine paints each frame, and a pale circle over the hole, a small
+// sprite. In a wide window the darkness is stretched over it, as a sprite as wide as the screen is, and the circles
+// keep their shape and their place in 4:3's middle: the holes came out oval, and away from their circles the further
+// from the middle they were. So the holes are painted narrower and nearer the middle by as much as the stretch widens
+// them, and come out round, under their circles, the darkness still out to the window's sides.
+//
+// The function is the game's but for that, and for painting the holes a texel at a time rather than two, and wiping the
+// buffer whole rather than the squares the last two holes were in, which move when the window's shape does. At 4:3 a
+// hole of full size is the game's to the texel.
+#define SLOT_HOLE_RADIUS 38
+extern u8 D_800FE130_SlotMachine[];  // the hole: 76 by 76 texels of 4 bits, 0 where the darkness is clear
+extern s32 D_800FECC4_SlotMachine;   // not painted yet
+extern u8* D_800FFA18_SlotMachine;   // the sprite's own texels, put back when the minigame ends
+extern s32 D_800FFA24_SlotMachine;   // the buffer to paint
+extern u8* D_800FFA54_SlotMachine[]; // the three buffers
+u8* func_800675F4(s16 group, s16 member);
+
+static void slot_hole_paint(u8* texels, s32 width, s32 height, s32 x, s32 y, f32 scale, f32 squash) {
+    s32 size = (s32)(2 * SLOT_HOLE_RADIUS * scale);
+    s32 top = y - (s32)(SLOT_HOLE_RADIUS * scale);
+    f32 across = scale * squash;
+    f32 middle = (squash < 1.0f) ? width / 2 + (x - width / 2) * squash : (f32)(x & ~1);
+    s32 left = (s32)(middle - SLOT_HOLE_RADIUS * across);
+    s32 right = (s32)(middle + SLOT_HOLE_RADIUS * across) + 1;
+    s32 row;
+    s32 column;
+
+    left = left < 0 ? 0 : left;
+    right = right > width ? width : right;
+    for (row = 0; row < size; row++) {
+        u8* line = texels + (top + row) * width / 2;
+        u8* mask = D_800FE130_SlotMachine + (s32)(row / scale) * SLOT_HOLE_RADIUS;
+
+        if (top + row < 0 || top + row >= height) {
+            continue;
+        }
+        for (column = left; column < right; column++) {
+            f32 from = (column + 0.5f - middle) / across + SLOT_HOLE_RADIUS;
+            s32 at = (s32)from;
+            s32 dark;
+
+            if (from < 0.0f || at >= 2 * SLOT_HOLE_RADIUS) {
+                continue;
+            }
+            dark = (at & 1) ? mask[at / 2] & 0xF : mask[at / 2] >> 4;
+            line[column / 2] &= (column & 1) ? 0xF0 | dark : (dark << 4) | 0xF;
+        }
+    }
+}
+
+RECOMP_PATCH void func_800F9534_SlotMachine(s16 group, s32 radius, s32 x1, s32 y1, s32 x2, s32 y2, f32 scale) {
+    u8* sprite = func_800675F4(group, 0);
+    u8* frame = **(u8***)(sprite + 0x4C) + *(s16*)(sprite + 0x52) * 12;
+    u8* texels = D_800FFA54_SlotMachine[D_800FFA24_SlotMachine];
+    s32 width = *(u16*)(frame + 0x4);
+    s32 height = *(u16*)(frame + 0x6);
+    f32 squash = (4.0f / 3.0f) / mp_aspect_ratio();
+    s32 i;
+
+    if (D_800FECC4_SlotMachine) {
+        D_800FFA18_SlotMachine = *(u8**)frame;
+        D_800FECC4_SlotMachine = FALSE;
+    }
+    for (i = 0; i < width * height / 2; i++) {
+        texels[i] = 0xFF;
+    }
+    *(u8**)frame = texels;
+
+    // The scale goes on down past 0 as the spots go.
+    if (scale > 0.0f) {
+        slot_hole_paint(texels, width, height, x1, y1, scale, squash);
+        slot_hole_paint(texels, width, height, x2, y2, scale, squash);
+    }
+}
+
 void widescreen_form_file(u32 file) {
     form_file = file;
 }
