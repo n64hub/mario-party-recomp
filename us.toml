@@ -1881,3 +1881,13 @@ text = "{ void online_pipe_first(uint8_t*, recomp_context*); recomp_context save
 func = "func_800F731C_GameModeOverworld"
 before_vram = 0x800F7764
 text = "{ void online_pipe_chosen(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r23; ctx->r5 = ctx->r2; online_pipe_chosen(rdram, ctx); gpr chosen = ctx->r2; *ctx = saved; ctx->r2 = chosen; }"
+
+# The sound's scheduler tells the graphics' that a sound task is over, where that one waits for it, without waiting for
+# room in the queue, which holds one message: a message already there wakes it as well. When the host holds the game's
+# threads up (a busy PC), two sound tasks can end before the graphics' scheduler runs, and the original's sender, waiting
+# for room, waited for good: no sound from then on, and a scene change that waits for the sound to stop never came.
+# The instruction is osSendMesg's flag, 1 (OS_MESG_BLOCK) in the original, now 0 (OS_MESG_NOBLOCK).
+[[patches.instruction]]
+func = "func_80063C38"
+vram = 0x80063D40
+value = 0x24060000 # addiu $a2, $zero, 0

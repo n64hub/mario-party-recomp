@@ -26,6 +26,7 @@
 #define osCreateMesgQueue osCreateMesgQueue_recomp
 #define osCreateThread osCreateThread_recomp
 #define osStartThread osStartThread_recomp
+#define osDestroyThread osDestroyThread_recomp
 
 #include "common.h"
 
