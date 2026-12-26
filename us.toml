@@ -220,6 +220,19 @@ func = "func_800F6F20_BobsledRun"
 before_vram = 0x800F7858
 text = "{ void widescreen_bobsled_racers(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_bobsled_racers(rdram, ctx); *ctx = saved; }"
 
+# Slot Machine's backdrop, its picture of its own back wall (patches/slot_machine_backdrop.c): the setup in
+# func_800F99E0_SlotMachine starts taking it once it has allocated its block for it (before it hides the stage's models),
+# and stores the picture's address, in v0, as its sprite's.
+[[patches.hook]]
+func = "func_800F99E0_SlotMachine"
+before_vram = 0x800F9A74
+text = "{ void slot_machine_backdrop_start(uint8_t*, recomp_context*); recomp_context saved = *ctx; slot_machine_backdrop_start(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800F99E0_SlotMachine"
+before_vram = 0x800F9BE8
+text = "{ void slot_machine_backdrop_taken(uint8_t*, recomp_context*); recomp_context saved = *ctx; slot_machine_backdrop_taken(rdram, ctx); gpr picture = ctx->r2; *ctx = saved; ctx->r2 = picture; }"
+
 # The minigame roulette's banner bobbed a quarter pixel at a time (patches/roulette_banner.c, roulette_banner_bob):
 # called once its frame function has placed its two sprite groups, after its last call to place one, with the banner's
 # object, which s0 holds.
