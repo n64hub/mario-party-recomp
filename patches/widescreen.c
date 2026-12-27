@@ -2701,11 +2701,15 @@ static s16 slot_curtain_copies[2][SLOT_CURTAIN_COPIES];
 // at func_800F99E0_SlotMachine). Its side curtains, seven pleats from z -935 to -500 at x 845 to 898 either way, end
 // where the drapes in front hid it at 4:3; in a wider window the end showed, floor and black past it. So there two
 // copies of the room carry them on toward the camera, the first a curtain's length on and the second to just behind the
-// drapes, which covers up to about 2.6. The copies are SLOT_ROOM_BELOW lower, so that their floors, and the light laid
-// on them, are under the room's own.
+// drapes, which covers up to about 2.6. In a window wider than SLOT_ROOM_WIDER a third, where the second is and drawn
+// SLOT_ROOM_OUT times as wide, stands its curtains further out, from about 2.3 to 3.7: past them the wall behind the
+// room showed as a blue strip beside the drapes. The copies are SLOT_ROOM_BELOW lower, so that their floors, and the
+// light laid on them, are under the room's own.
 #define SLOT_ROOM_FILE 0x140001
-#define SLOT_ROOM_COPIES 2
+#define SLOT_ROOM_COPIES 3
 #define SLOT_ROOM_BELOW 10.0f
+#define SLOT_ROOM_WIDER 2.5f
+#define SLOT_ROOM_OUT 1.45f
 
 static s16 slot_room = -1;
 static s16 slot_room_copies[SLOT_ROOM_COPIES];
@@ -2726,8 +2730,8 @@ static void slot_room_kept(s16 model) {
 }
 
 static void slot_room_placed(void) {
-    static const f32 nearer[SLOT_ROOM_COPIES] = { 435.0f, 760.0f };
-    s32 wide = play_aspect_ratio() > 4.0f / 3.0f + 0.01f;
+    static const f32 nearer[SLOT_ROOM_COPIES] = { 435.0f, 760.0f, 760.0f };
+    static const f32 from[SLOT_ROOM_COPIES] = { 4.0f / 3.0f + 0.01f, 4.0f / 3.0f + 0.01f, SLOT_ROOM_WIDER };
     unk_ovl_2D_struct* room;
     s32 i;
 
@@ -2737,6 +2741,7 @@ static void slot_room_placed(void) {
     room = &D_800F2B7C[slot_room];
     for (i = 0; i < SLOT_ROOM_COPIES; i++) {
         unk_ovl_2D_struct* copy;
+        s32 wide = play_aspect_ratio() > from[i];
 
         if (slot_room_copies[i] < 0) {
             continue;
@@ -2748,8 +2753,9 @@ static void slot_room_placed(void) {
         copy->unk_20 = (copy->unk_20 & ~FORM_HIDDEN) |
                        (wide && room->unk_6C != NULL ? room->unk_20 & FORM_HIDDEN : FORM_HIDDEN);
         copy->unk_24 = room->unk_24;
-        copy->unk_28 = room->unk_28 - SLOT_ROOM_BELOW;
+        copy->unk_28 = room->unk_28 - SLOT_ROOM_BELOW * (i == 2 ? 2.0f : 1.0f);
         copy->unk_2C = room->unk_2C + nearer[i];
+        copy->unk_3C = room->unk_3C * (i == 2 ? SLOT_ROOM_OUT : 1.0f);
     }
 }
 
