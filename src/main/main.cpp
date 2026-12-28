@@ -73,7 +73,7 @@
 #include "window_icon_bmp.h"
 #endif
 
-const std::string version_string = "0.2.124";
+const std::string version_string = "0.2.125";
 
 template<typename... Ts>
 void exit_error(const char* str, Ts ...args) {
@@ -217,17 +217,8 @@ static void queue_audio(const float* samples, uint32_t byte_count) {
 }
 #endif
 
-// How many times as fast as the game's rate its samples are played (Fast-Forward), as the converter below was made for.
-static float converter_speed = 1.0f;
-void update_audio_converter();
-
 void queue_samples(int16_t* audio_data, size_t sample_count) {
     uint64_t cur_queued_microseconds = get_queued_audio_bytes() / (output_channels * sizeof(float)) * 1000000 / output_sample_rate;
-    float speed = mp_fast_forward::sound_speed(cur_queued_microseconds);
-    if (converter_speed != speed) {
-        converter_speed = speed;
-        update_audio_converter();
-    }
 
     static std::vector<float> swap_buffer;
     static std::array<float, duplicated_input_frames * input_channels> duplicated_sample_buffer;
@@ -249,6 +240,9 @@ void queue_samples(int16_t* audio_data, size_t sample_count) {
         swap_buffer[i + 0 + duplicated_input_frames * input_channels] = audio_data[i + 0] * (1.0f / 32768.0f) * cur_main_volume;
         swap_buffer[i + 1 + duplicated_input_frames * input_channels] = audio_data[i + 1] * (1.0f / 32768.0f) * cur_main_volume;
     }
+    // And Fast-Forward Volume, while the game is faster.
+    mp_fast_forward::scale_sound(swap_buffer.data() + duplicated_input_frames * input_channels,
+        sample_count / input_channels, input_channels);
 
     assert(sample_count > duplicated_input_frames * input_channels);
     for (size_t i = 0; i < duplicated_input_frames * input_channels; i++) {
@@ -296,23 +290,18 @@ void queue_samples(int16_t* audio_data, size_t sample_count) {
 size_t get_frames_remaining() {
     constexpr uint64_t buffer_offset_retraces = 3;
     uint64_t frames_per_vi = sample_rate / 60;
-    // Fast-Forward plays more of the game's frames in the same time: the queue and what is kept of it count as many
-    // times more, so as many milliseconds stay queued. The game still makes one retrace's frames at a time.
-    uint64_t game_rate = sample_rate * mp_fast_forward::speed();
-    uint64_t queued_frames = get_queued_audio_bytes() / (output_channels * sizeof(float)) * game_rate / output_sample_rate;
-    uint64_t offset_frames = buffer_offset_retraces * (game_rate / 60);
+    uint64_t queued_frames = get_queued_audio_bytes() / (output_channels * sizeof(float)) * sample_rate / output_sample_rate;
+    uint64_t offset_frames = buffer_offset_retraces * frames_per_vi;
     uint64_t remaining_frames = queued_frames > offset_frames ? queued_frames - offset_frames : 0;
     return static_cast<size_t>(remaining_frames < frames_per_vi ? remaining_frames : frames_per_vi);
 }
 
 void update_audio_converter() {
-    // Fast-Forward plays the game's samples as many times faster, so the sound keeps up with it, higher in pitch.
-    uint32_t input_sample_rate = static_cast<uint32_t>(sample_rate * converter_speed);
-    if (SDL_BuildAudioCVT(&audio_convert, AUDIO_F32, input_channels, input_sample_rate, AUDIO_F32, output_channels, output_sample_rate) < 0) {
+    if (SDL_BuildAudioCVT(&audio_convert, AUDIO_F32, input_channels, sample_rate, AUDIO_F32, output_channels, output_sample_rate) < 0) {
         printf("Error creating SDL audio converter: %s\n", SDL_GetError());
         throw std::runtime_error("Error creating SDL audio converter");
     }
-    discarded_output_frames = duplicated_input_frames * output_sample_rate / input_sample_rate;
+    discarded_output_frames = duplicated_input_frames * output_sample_rate / sample_rate;
 }
 
 void set_frequency(uint32_t freq) {
