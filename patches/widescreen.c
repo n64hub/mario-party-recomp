@@ -3573,8 +3573,10 @@ static void tipsy_line_carried(void) {
 // 4:3's 320 wide and a pipe every 76, at -104, -28, 48 and 124: the two on the left are out of a 4:3 picture, and only
 // the other two are the screen's. A wider picture showed them too, one cut off by the window's edge at 16:10 and both
 // whole at 21:9. So every vertex left of the model's middle goes to it, which leaves those two no width to draw, and
-// the two on the right as they were.
+// the two on the right as they were (its vertices run from x -999 to 999, none between -199 and 199). Its list is 398
+// commands long.
 #define RULES_PIPES_FILE 0xB000C
+#define RULES_PIPES_LIST_LONGEST 512
 
 static void rules_pipes_kept(unk2C0C0StructC0* data) {
     s32 count;
@@ -3585,7 +3587,7 @@ static void rules_pipes_kept(unk2C0C0StructC0* data) {
     if (data == NULL || data->unk_00 == NULL) {
         return;
     }
-    count = model_vertices(data, SKATE_LAVA_LIST_LONGEST);
+    count = model_vertices(data, RULES_PIPES_LIST_LONGEST);
     for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
         unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
 
