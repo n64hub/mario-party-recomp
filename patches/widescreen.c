@@ -3568,6 +3568,46 @@ static void tipsy_line_carried(void) {
     }
 }
 
+// Pipe Maze's instructions screen (overlay 0x6F) shows the game's chest over two green pipes, and moves it between them.
+// The pipes are the row of four the game drops it into, one model (file 0xB000C) with its middle at screen x 10 in
+// 4:3's 320 wide and a pipe every 76, at -104, -28, 48 and 124: the two on the left are out of a 4:3 picture, and only
+// the other two are the screen's. A wider picture showed them too, one cut off by the window's edge at 16:10 and both
+// whole at 21:9. So every vertex left of the model's middle goes to it, which leaves those two no width to draw, and
+// the two on the right as they were.
+#define RULES_PIPES_FILE 0xB000C
+
+static void rules_pipes_kept(unk2C0C0StructC0* data) {
+    s32 count;
+    s32 i;
+    s32 j;
+    s32 v;
+
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    count = model_vertices(data, SKATE_LAVA_LIST_LONGEST);
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+
+        if (buffer == NULL) {
+            continue;
+        }
+        for (j = -1; j < i; j++) {
+            if ((j < 0 ? data->unk_04 : data->unk_08[j]) == buffer) {
+                break;
+            }
+        }
+        if (j < i) {
+            continue;
+        }
+        for (v = 0; v < count; v++) {
+            if (buffer[v].unk_00 < 0) {
+                buffer[v].unk_00 = 0;
+            }
+        }
+    }
+}
+
 void widescreen_form_loaded(s16 model) {
     u32 i;
 
@@ -3576,6 +3616,9 @@ void widescreen_form_loaded(s16 model) {
     }
     if (current_overlay == 0x21 && form_file == TIPSY_LINE_FILE) {
         tipsy_line_kept(model);
+    }
+    if (current_overlay == 0x6F && form_file == RULES_PIPES_FILE) {
+        rules_pipes_kept(D_800F2B7C[model].unk_6C);
     }
     for (i = 0; i < ARRAY_COUNT(stage_edges); i++) {
         if (stage_edges[i].overlay == current_overlay && stage_edges[i].file == form_file) {
