@@ -1,0 +1,1 @@
+- **Bobsled Run's flag stands at the goal in a wide window**: in a window wider than 16:9 the flag stood short of the goal mark on the bar along the middle, and the racers started away from its left end. Now they go along the whole bar.
