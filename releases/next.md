@@ -1,2 +1,1 @@
 - **Bobsled Run's flag stands at the goal in a wide window**: in a window wider than 16:9 the flag stood short of the goal mark on the bar along the middle, and the racers started away from its left end. Now they go along the whole bar.
-- **The four players' panels stay in one piece before a minigame**: as they dropped out after VS, a number could be out of its place or missing for a moment.
