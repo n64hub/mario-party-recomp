@@ -7,17 +7,17 @@
 // spaces and characters out past it on black.
 //
 // Here the game picks 11 columns of tiles, two more on the left and three more on the right (enough for 21:9 at any
-// scroll), and a row more above and below (what a frame RT64 draws between two of the game's can reach), from 112 slots
-// (the game's 40 and 72 more here), through queues as long, and draws them through lib/mario-party-engine's
-// board_back.c: as quads at their places on the map, in a list of their own with black behind them, kept to the
-// picture's aspect and moved by an interpolated scroll, so the window's sides show more of the map, and the board pans
-// with its 3D spaces. A tile holds its compressed bytes until it is decompressed, on the game's 128 KB temporary heap
-// (MallocTemp), which the game sized for its 36: a board's start sends every tile in the picture at once, and on DK's
-// Jungle Adventure, whose tiles are the largest, 88 of them filled the heap, MallocTemp gave the next one NULL, and the
-// thread that reads it wrote it to address 0. So one in a slot past the game's holds them in board_back_archive's
-// buffer for the slot, and the game's func_8004A56C, which frees them once a tile is decompressed, leaves those. A tile
-// past the game's 6x6 that still takes the heap (in one of the game's slots) is sent only while fewer than
-// EXTRA_IN_FLIGHT are on their way there.
+// scroll), up to 16 in a wider window (five more on each side at 32:9: pick_columns), and a row more above and below
+// (what a frame RT64 draws between two of the game's can reach), from 168 slots (the game's 40 and 128 more here),
+// through queues as long, and draws them through lib/mario-party-engine's board_back.c: as quads at their places on the
+// map, in a list of their own with black behind them, kept to the picture's aspect and moved by an interpolated scroll,
+// so the window's sides show more of the map, and the board pans with its 3D spaces. A tile holds its compressed bytes
+// until it is decompressed, on the game's 128 KB temporary heap (MallocTemp), which the game sized for its 36: a
+// board's start sends every tile in the picture at once, and on DK's Jungle Adventure, whose tiles are the largest, 88
+// of them filled the heap, MallocTemp gave the next one NULL, and the thread that reads it wrote it to address 0. So
+// one in a slot past the game's holds them in board_back_archive's buffer for the slot, and the game's func_8004A56C,
+// which frees them once a tile is decompressed, leaves those. A tile past the game's 6x6 that still takes the heap (in
+// one of the game's slots) is sent only while fewer than EXTRA_IN_FLIGHT are on their way there.
 //
 // The game keeps its board camera where a 320x240 picture stays on the map (func_8004A1B0, which every board's camera
 // goes through), so at the map's edge the wider picture ran past it, where there are no tiles, and a black strip
@@ -54,12 +54,11 @@
 #define TILE_HEIGHT 48
 #define GAME_COLUMNS 6
 #define GAME_ROWS 6
-#define LEFT_COLUMNS 2
-#define COLUMNS (LEFT_COLUMNS + GAME_COLUMNS + 3)
+#define COLUMNS BOARD_BACK_COLUMNS
 #define TOP_ROWS 1
 #define ROWS (TOP_ROWS + GAME_ROWS + 1)
 #define GAME_SLOTS 40
-#define SLOTS 112
+#define SLOTS (GAME_SLOTS + COLUMNS * ROWS)
 #define SLOT_BYTES 0x1800
 #define EXTRA_IN_FLIGHT 12
 
@@ -119,6 +118,8 @@ static unk20 extra_slots[SLOTS - GAME_SLOTS];
 static u8 extra_slot_data[SLOTS - GAME_SLOTS][SLOT_BYTES] __attribute__((aligned(16)));
 // The tiles to draw, as the game's D_800D6A60 with more columns: [column][row].
 static unk20* grid[COLUMNS][ROWS];
+// The columns picked, and how many of them are left of the game's (pick_columns).
+static s32 columns, left_columns;
 // The three queues' messages, as many as there are slots.
 static OSMesg read_messages[SLOTS];
 static OSMesg decompress_messages[SLOTS];
@@ -448,10 +449,28 @@ static f32 map_top(void) {
     return (f32)top_edge() - ((D_800D6734 == pan_scroll[1]) ? pan_part[1] : 0.0f);
 }
 
+// The columns that cover the picture past the game's 320 on each side (board_back_side), wherever its first column's
+// edge falls (up to 63 pixels left of the 320), and what a pan moves it in a frame: 8 pixels of the map more on the left
+// and 48 on the right, which 21:9 has had. 2 and 11 up to 21:9, 5 and 16 at 32:9. The tiles picked take the game's heap,
+// so by the shape the game plays by, which every copy in a match agreed.
+static void pick_columns(void) {
+    f32 past = board_back_side(play_aspect_ratio());
+    s32 side = (s32)past;
+
+    if (side < past) {
+        side++;
+    }
+    left_columns = (side + 8 + TILE_WIDTH - 1) / TILE_WIDTH;
+    columns = left_columns + (TILE_WIDTH - 1 + 320 + side + 48 + TILE_WIDTH - 1) / TILE_WIDTH;
+}
+
 RECOMP_PATCH void func_8004A950(void) {
     s32 n, i, j;
-    s32 column0 = first_column() - LEFT_COLUMNS;
+    s32 column0;
     s32 row0 = first_row() - TOP_ROWS;
+
+    pick_columns();
+    column0 = first_column() - left_columns;
 
     // @recomp Columns past the game's six on each side and a row above and below them, the game's own first so that
     // they come first when there are too few slots: its rows, then the one below and the one above, and in each its
@@ -460,10 +479,10 @@ RECOMP_PATCH void func_8004A950(void) {
         s32 row;
         i = (n + TOP_ROWS) % ROWS;
         row = row0 + i;
-        for (j = LEFT_COLUMNS; j < COLUMNS + LEFT_COLUMNS; j++) {
-            s32 k = j % COLUMNS;
+        for (j = left_columns; j < columns + left_columns; j++) {
+            s32 k = j % columns;
             s32 column = column0 + k;
-            s32 games = (k >= LEFT_COLUMNS) && (k < LEFT_COLUMNS + GAME_COLUMNS) && (i >= TOP_ROWS) &&
+            s32 games = (k >= left_columns) && (k < left_columns + GAME_COLUMNS) && (i >= TOP_ROWS) &&
                         (i < TOP_ROWS + GAME_ROWS);
             if ((column < 0) || (row < 0) || (column >= D_800C4F78->unk8) || (row >= D_800C4F78->unkC)) {
                 grid[k][i] = NULL;
@@ -474,7 +493,7 @@ RECOMP_PATCH void func_8004A950(void) {
     }
     for (i = 0; i < GAME_ROWS; i++) {
         for (j = 0; j < GAME_COLUMNS; j++) {
-            D_800D6A60[j][i] = grid[j + LEFT_COLUMNS][i + TOP_ROWS];
+            D_800D6A60[j][i] = grid[j + left_columns][i + TOP_ROWS];
         }
     }
 }
@@ -488,7 +507,7 @@ static void gfx_words(Gfx** gfx, u32 w0, u32 w1) {
 
 // The tile at (j, i) in the grid, or NULL past the grid or where there is none.
 static u8* tile_data(s32 j, s32 i) {
-    return ((j >= 0) && (i >= 0) && (j < COLUMNS) && (i < ROWS) && (grid[j][i] != NULL))
+    return ((j >= 0) && (i >= 0) && (j < columns) && (i < ROWS) && (grid[j][i] != NULL))
                ? grid[j][i]->data : NULL;
 }
 
@@ -597,10 +616,10 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
     board_back_view(gfx, map_left() + 160.0f * (1.0f - 1.0f / scale), map_top() + 120.0f * (1.0f - 1.0f / scale),
                     scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
     board_back_colors(background_colors_of);
-    column0 = first_column() - LEFT_COLUMNS;
+    column0 = first_column() - left_columns;
     row0 = first_row() - TOP_ROWS;
     for (i = 0; i < ROWS; i++) {
-        for (j = 0; j < COLUMNS; j++) {
+        for (j = 0; j < columns; j++) {
             if (grid[j][i] != NULL) {
                 // func_8004AAA8's two 64x24 halves, each a quad (board_back.c says why).
                 void* around[9];
