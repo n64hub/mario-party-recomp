@@ -1,0 +1,1 @@
+- **Mario Bandstand no longer crashes when the game loses a moment** ([mario-party-trinity-recomp#680](https://github.com/n64hub/mario-party-trinity-recomp/issues/680)): when the picture stood still for a second or two as the band played, the notes could run on past the end of the staff, and the game crashed. Now the players find their place in the music again.

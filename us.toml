@@ -1406,6 +1406,19 @@ func = "func_800FC4E0_MarioBandstand"
 before_vram = 0x800FC708
 text = "{ ctx->r6 = 2000; }"
 
+# Mario Bandstand keeps its place in the song when the game loses a moment (patches/mario_bandstand.c): the cue it has
+# read for a player (v1 and s2, the player's struct in s0), before it compares it; and before it scales the notes that
+# were pressed, none past the sprites there are.
+[[patches.hook]]
+func = "func_800FB4D8_MarioBandstand"
+before_vram = 0x800FB6F0
+text = "{ void bandstand_next_cue(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r16; c.r5 = ctx->r3; bandstand_next_cue(rdram, &c); ctx->r3 = c.r2; ctx->r18 = c.r2; }"
+
+[[patches.hook]]
+func = "func_800FBF68_MarioBandstand"
+before_vram = 0x800FBF90
+text = "{ void bandstand_notes_in_group(uint8_t*, recomp_context*); recomp_context c = *ctx; bandstand_notes_in_group(rdram, &c); }"
+
 # The end credits' starfield out to the window's edges (patches/widescreen.c, widescreen_credits_stars): each of the
 # three scenes of the credits that makes a grid of the starfield's picture gives its group (v0, once func_80064EF4 has
 # made it) and takes it back before it kills it (the group's index, an s16 on its stack or in s5); and after the sprite
