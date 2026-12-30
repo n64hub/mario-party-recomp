@@ -223,6 +223,14 @@ func = "func_800FA96C_BobsledRun"
 before_vram = 0x800FAD4C
 text = "{ void mp_hud_bar(uint8_t*, gpr, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar(rdram, (gpr)(int32_t)0x800FFAD4, 2, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800ED60C), (gpr)(int32_t)0x800EE330, 0xC, 0x58, 0x80); }"
 
+# Buried Treasure's tunnels from the left and the right carried on to the window's edges (patches/widescreen.c,
+# widescreen_buried_tunnels): after each dig out of the dirt's picture, where the function returns, its answer in v0
+# kept with the game's other registers.
+[[patches.hook]]
+func = "func_800F92D4_BuriedTreasure"
+before_vram = 0x800F96DC
+text = "{ void widescreen_buried_tunnels(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_buried_tunnels(rdram, ctx); *ctx = saved; }"
+
 # The racers over that bar moved on by a quarter pixel at a time (patches/widescreen.c, widescreen_bobsled_racers):
 # called once the race's frame function has placed their six sprite groups, after its last call to place one.
 [[patches.hook]]
