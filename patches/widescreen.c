@@ -42,15 +42,18 @@ static f32 scene_unzoomed = 4.0f / 3.0f;
 // The line of the 4:3 screen the scene playing is zoomed about (zoomed_scenes' centre).
 static s32 scene_centre = SCREEN_HEIGHT / 2;
 
+// How much the map behind the scene playing is zoomed (widescreen_map_zoomed), 1 for not.
+static f32 map_zoom = 1.0f;
+
 f32 mp_aspect_ratio(void);
 
 // How much the scene playing is zoomed whole: as much as the window is wider than it reaches unzoomed, up to its
-// widest (zoomed_scenes, Crane Game), 1 for not.
+// widest (zoomed_scenes, Crane Game), or as much as the map its 3D stands on (overlays_on_map, below), 1 for not.
 static f32 scene_zoom(void) {
     f32 widest = mp_aspect_ratio();
 
     if (scene_zoomed <= 0.0f) {
-        return 1.0f;
+        return map_zoom;
     }
     if (widest > scene_zoomed) {
         widest = scene_zoomed;
@@ -261,6 +264,45 @@ s32 widescreen_current_overlay(void) {
     return current_overlay;
 }
 
+// The scenes whose 3D stands on a map no wider than the picture, by their overlay: while background.c zooms the map to
+// the window's sides, func_8001D658 (above) zooms the 3D by as much about the same middle, so it stays on the map.
+// - 0x62, the boards' openings: on Eternal Star's map, a picture of the screen's size, Bowser, his beam and Baby Bowser
+//   stand on the teleporter and Koopa Troopa on the ground (n64hub/mario-party-trinity-recomp#886: at the console's
+//   size over the zoomed map, they floated beside them).
+static const u8 overlays_on_map[] = { 0x62 };
+
+// The game's setup of the players' dice, which says none shows a number (src/3F5B0.c).
+void func_8003FCD4(void);
+
+static s32 overlay_on_map(s32 overlay) {
+    u32 i;
+
+    for (i = 0; i < sizeof(overlays_on_map); i++) {
+        if (overlays_on_map[i] == overlay) {
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+
+// Such a scene as it loads: the dice set up at once, as the game does partway through it, since background.c looks for
+// the numbers they show from its first frame, and would find sprite groups of an earlier scene there, or 0 at boot.
+static void on_map_loaded(s32 overlay) {
+    map_zoom = 1.0f;
+    if (overlay_on_map(overlay)) {
+        func_8003FCD4();
+    }
+}
+
+// The map behind the scene as it is drawn each frame (background.c), zoomed by zoom, 1 for not. Returns whether the
+// scene's 3D is zoomed with it.
+s32 widescreen_map_zoomed(f32 zoom) {
+    s32 on_map = overlay_on_map(current_overlay);
+
+    map_zoom = on_map ? zoom : 1.0f;
+    return on_map;
+}
+
 void widescreen_overlay(s32 overlay) {
     f32 widest = 0.0f;
     s32 border_bottom;
@@ -269,6 +311,7 @@ void widescreen_overlay(s32 overlay) {
     u32 i;
 
     current_overlay = overlay;
+    on_map_loaded(overlay);
     key_pa_way_hall = -1;
     balloon_burst_room = -1;
     running_of_the_bulb_hall = -1;

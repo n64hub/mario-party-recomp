@@ -42,7 +42,8 @@
 // With Settings > Graphics > 2D Backgrounds on Zoom to Fill (the default; src/game/config.cpp's
 // recomp_zoom_2d_backgrounds), so is one in any overlay from 0x36 on, the boards' and their events' (Bowser's and Boo's
 // visits, the star from Toad, the board's introduction and ending); on 4:3 those keep the game's picture whole, with
-// black at its sides.
+// black at its sides. The 3D of the scenes that widescreen.c names stands on such a map and is zoomed with it
+// (widescreen_map_zoomed).
 
 #include "patches.h"
 #include "PR/os.h"
@@ -98,6 +99,7 @@ extern OSMesgQueue D_800D7FD8;
 extern OSMesgQueue D_800D8090;
 extern OSMesg D_800D80A8;
 extern Gfx D_800C4F80[];
+extern u8 D_800D62D0[];
 
 void func_8004A31C(void);
 void func_8004A394(void);
@@ -112,6 +114,7 @@ void func_80023728(void*);
 f32 mp_aspect_ratio(void);
 s32 recomp_zoom_2d_backgrounds(void);
 s32 widescreen_current_overlay(void);
+s32 widescreen_map_zoomed(f32 zoom);
 
 // The slots past the game's 40, and their tiles.
 static unk20 extra_slots[SLOTS - GAME_SLOTS];
@@ -532,8 +535,8 @@ void background_zoomed_to_sides(s32 zoomed) {
 #define GROUP_COUNT 0x0A
 #define GROUP_SPRITES 0x0C
 
-static void zoom_group_sprites(f32 zoom) {
-    u8* group = (zoom_group < 0) ? NULL : D_800EE330[zoom_group];
+static void zoom_group_sprites(s16 index, f32 zoom) {
+    u8* group = (index < 0) ? NULL : D_800EE330[index];
     u16 count;
     u16 i;
 
@@ -552,8 +555,25 @@ static void zoom_group_sprites(f32 zoom) {
 // map shows, with the flag's pole on it: party_ending.c), which were a stepped 4:3 box of the same sky and canyon at a
 // smaller size over the zoomed map. Called with the group before it is freed, to forget its sprites.
 void background_zoom_group(s16 group) {
-    zoom_group_sprites(1.0f);
+    zoom_group_sprites(zoom_group, 1.0f);
     zoom_group = group;
+}
+
+// The players' dice (src/3F5B0.c), DICE_BYTES each: the sprite group of the number one stopped at, -1 for none.
+#define DICE_PLAYERS 4
+#define DICE_BYTES 0x44
+#define DICE_NUMBER_GROUP 0x08
+
+// The numbers the players' dice stopped at, zoomed as the 3D they are over is (widescreen_map_zoomed): sprites the game
+// places at the players' heads as its camera sees them, before the zoom. The game frees them as it likes, so every
+// sprite's zoom is forgotten first and the ones shown now are zoomed again, each frame before they are drawn.
+static void zoom_dice_numbers(f32 zoom) {
+    s32 i;
+
+    recomp_hud_sprite_zoom(NULL, 0.0f);
+    for (i = 0; i < DICE_PLAYERS; i++) {
+        zoom_group_sprites(*(s16*) (D_800D62D0 + i * DICE_BYTES + DICE_NUMBER_GROUP), zoom);
+    }
 }
 
 u8* recomp_background_colors(void* const* around, BoardBackColors* colors);
@@ -612,7 +632,10 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
         scale = mp_aspect_ratio() * 0.75f;
         scale = (scale > 1.0f) ? scale * (321.0f / 320.0f) : 1.0f;
     }
-    zoom_group_sprites(scale);
+    if (widescreen_map_zoomed(scale)) {
+        zoom_dice_numbers(scale);
+    }
+    zoom_group_sprites(zoom_group, scale);
     board_back_view(gfx, map_left() + 160.0f * (1.0f - 1.0f / scale), map_top() + 120.0f * (1.0f - 1.0f / scale),
                     scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
     board_back_colors(background_colors_of);
