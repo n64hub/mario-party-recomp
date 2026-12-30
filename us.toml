@@ -232,6 +232,14 @@ func = "func_800FA96C_BobsledRun"
 before_vram = 0x800FAD4C
 text = "{ void mp_hud_bar(uint8_t*, gpr, int32_t, gpr, gpr, int32_t, int32_t, int32_t); mp_hud_bar(rdram, (gpr)(int32_t)0x800FFAD4, 2, (gpr)(int32_t)MEM_W(0, (gpr)(int32_t)0x800ED60C), (gpr)(int32_t)0x800EE330, 0xC, 0x58, 0x80); }"
 
+# Buried Treasure's tunnels from the left and the right carried on to the window's edges (patches/widescreen.c,
+# widescreen_buried_tunnels): after each dig out of the dirt's picture, where the function returns, its answer in v0
+# kept with the game's other registers.
+[[patches.hook]]
+func = "func_800F92D4_BuriedTreasure"
+before_vram = 0x800F96DC
+text = "{ void widescreen_buried_tunnels(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_buried_tunnels(rdram, ctx); *ctx = saved; }"
+
 # The racers over that bar moved on by a quarter pixel at a time (patches/widescreen.c, widescreen_bobsled_racers):
 # called once the race's frame function has placed their six sprite groups, after its last call to place one.
 [[patches.hook]]
@@ -1165,6 +1173,21 @@ text = "{ void mp_model_course(uint8_t*, int32_t); mp_model_course(rdram, (int32
 func = "func_8002A92C"
 before_vram = 0x8002ACFC
 text = "{ int32_t mp_model_course_left(uint8_t*, int32_t, int32_t, gpr*); void mp_model_course_end(uint8_t*); gpr cell[4]; recomp_context saved = *ctx; for (int32_t i = 0; mp_model_course_left(rdram, i, (int32_t)MEM_W(0, (gpr)(int32_t)0x800F3848), cell); i++) { int32_t layer = MEM_BU(0x28, cell[0]) & 7; if ((int16_t)MEM_H(0, (gpr)(int32_t)(0x800F6538 + 2 * layer)) * 4 >= MEM_BU(0, (gpr)(int32_t)(0x800C3500 + layer)) * 3) continue; ctx->r4 = cell[0]; ctx->r5 = cell[1]; ctx->r6 = cell[2]; ctx->r7 = ADD32(saved.r29, cell[3]); func_8002D2CC(rdram, ctx); *ctx = saved; } mp_model_course_end(rdram); }"
+
+# Hot Rope Jump's four players hidden while they wait to run in, and run in from past a wide window's side
+# (patches/widescreen.c, widescreen_rope_players): the end of their frame function, once the game has placed their
+# models, with the player's object in s3 and the minigame's own record of them in s1, whose 0x10 is where they run to.
+[[patches.hook]]
+func = "func_800F7F14_HotRopeJump"
+before_vram = 0x800F8924
+text = "{ void widescreen_rope_players(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r19; ctx->r5 = ADD32(ctx->r17, 0x10); widescreen_rope_players(rdram, ctx); *ctx = saved; }"
+
+# And their body, which omMain then sets to the object's (s0) own place: here, right after that and the turn, to where
+# it is drawn. Only an object whose frame function (0x14) is the players' goes on.
+[[patches.hook]]
+func = "omMain"
+before_vram = 0x8005EAB4
+text = "{ if ((uint32_t)MEM_W(0x14, ctx->r16) == 0x800F7F14u) { void widescreen_rope_player_drawn(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r16; widescreen_rope_player_drawn(rdram, &c); } }"
 
 # Platform Peril's fallen platforms hidden once parked (patches/widescreen.c, widescreen_platform_parked): the end of
 # each of its platforms' two frame functions, with the platform's object in s2. The game's registers are kept around

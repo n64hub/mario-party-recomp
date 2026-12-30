@@ -26,7 +26,7 @@ issues.
 |---|---|---|---|
 | Memory Match (0x00) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Memory+Match%22) |
 | Slot Machine (0x02) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Slot+Machine%22) |
-| Buried Treasure (0x03) | fills to 4.0: the dirt goes on mirrored, one copy each side | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Buried+Treasure%22) |
+| Buried Treasure (0x03) | fills to 4.0: the dirt goes on mirrored, one copy each side, the left and right players' tunnels through it to the window's edges | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Buried+Treasure%22) |
 | Treasure Divers (0x04) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Treasure+Divers%22) |
 | Shell Game (0x05) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Shell+Game%22) |
 | Hot Bob-omb (0x07) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hot+Bob-omb%22) |
@@ -67,7 +67,7 @@ issues.
 | Cast Aways (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Cast+Aways%22) |
 | Key-pa-Way (0x2C) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Key-pa-Way%22) |
 | Running of the Bulb (0x2D) | fills to 1.98: the right cliff, the dark it drops into past it | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Running+of+the+Bulb%22) |
-| Hot Rope Jump (0x2E) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hot+Rope+Jump%22) |
+| Hot Rope Jump (0x2E) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Hot+Rope+Jump%22) |
 | Handcar Havoc (0x2F) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Handcar+Havoc%22) |
 | Deep Sea Divers (0x30) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Deep+Sea+Divers%22) |
 | Piranha's Pursuit (0x31) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Piranha%27s+Pursuit%22) |
