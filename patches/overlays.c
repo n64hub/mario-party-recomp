@@ -38,4 +38,6 @@ RECOMP_PATCH void OvlLoad(s32 overlayIndex) {
     near_plane_overlay(overlayIndex);
     // @recomp Whether its sea is drawn with true bilinear (sea_filter.c).
     sea_filter_overlay(overlayIndex);
+    // @recomp Whether its sky is Platform Peril's, drawn without its steps (sky_gradient.c).
+    sky_gradient_overlay(overlayIndex);
 }

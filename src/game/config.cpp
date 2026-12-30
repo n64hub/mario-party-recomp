@@ -66,6 +66,12 @@ extern "C" void recomp_texture_filter_original(uint8_t* rdram, recomp_context* c
                recompui::renderer::TextureFilter::Original) ? 1 : 0;
 }
 
+// recomp_background_colors_full(): whether Background Colors is Full Color (patches/sky_gradient.c).
+extern "C" void recomp_background_colors_full(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = mp_background_colors_on() ? 1 : 0;
+}
+
 void marioparty::init_config() {
     std::filesystem::path app_dir = recompui::file::get_app_folder_path();
     if (!app_dir.empty()) {
