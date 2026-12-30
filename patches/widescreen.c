@@ -93,11 +93,12 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 // zoomed out to the window's sides fills while Settings > Graphics > 2D Backgrounds is on Zoom to Fill (black on
 // Original), by their overlay (OvlLoad, overlays.c, calls widescreen_overlay as each loads):
 // - 0x21, Tipsy Tourney: its clouds are a picture of the screen's size behind the four players' views, zoomed out to
-//   the window's sides (widescreen_tipsy_clouds, below), and the four views go out to them over the clouds (the
-//   engine's camera_view.c): at FINISH, the cameras zoomed in on the boxes, Mario's view alone was cut at 4:3's left
-//   edge. The paste timer's red line across the middle, between the upper and the lower views, ended at 4:3's left
-//   edge and its tube at 4:3's right; the line is carried on to the window's left side and the tube moved, at its
-//   size, to its right (tipsy_line_carried, below).
+//   the window's sides (widescreen_tipsy_clouds, below), and the four views are widened over the clouds as any split
+//   screen's are (the engine's camera_view_split), each board in the middle of its quarter of the window at its own
+//   shape (n64hub/mario-party-trinity-recomp#829: they were stretched with the clouds). The paste timer's red line
+//   across the middle, between the upper and the lower views, ended at 4:3's left edge and its tube at 4:3's right;
+//   the line is carried on to the window's left side and the tube moved, at its size, to its right
+//   (tipsy_line_carried, below).
 static const u8 overlays_backdrop_4x3[] = { 0x21 };
 
 // The scenes whose 2D picture keeps the size and place of 4:3 while the window's sides carry its edges' colour out to
@@ -228,7 +229,7 @@ static void bandstand_curtains_forgotten(void);
 // - Zoomed: 0x21, Tipsy Tourney, whose clouds behind its four views, a pattern with nothing in it to keep whole, are a
 //   picture of the screen's size its own code draws (func_800F8500_TipsyTourney, in strips): us.toml's hooks there have
 //   the engine's src/hud.cpp zoom it about the screen's middle until it reaches the window's sides
-//   (mp_hud_zoomed_picture_start and _end), its top and bottom cut off by as much, and the views go out to the window's sides over it
+//   (mp_hud_zoomed_picture_start and _end), its top and bottom cut off by as much, and the views are widened over it
 //   (widescreen_tipsy_clouds, below). As the boards' maps, only while Settings > Graphics > 2D Backgrounds is on Zoom
 //   to Fill.
 #define SIDES_BLACK 0
@@ -335,6 +336,8 @@ void widescreen_overlay(s32 overlay) {
         }
     }
     camera_view_border_bottom(border_bottom);
+    // Tipsy Tourney's views keep their shape with its clouds at 4:3 too (2D Backgrounds on 4:3).
+    camera_view_split_4x3(overlay == 0x21);
     overlay_sides = SIDES_BLACK;
     for (i = 0; i < sizeof(overlays_sides_carried); i++) {
         if (overlays_sides_carried[i] == overlay) {
