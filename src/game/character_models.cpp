@@ -52,6 +52,10 @@ namespace {
 
     // Whether the models of the scene playing are swapped: not in Grab Bag nor on its instructions screen.
     bool swapped(uint8_t* rdram) {
+        // A match plays by the host's option, from its first file on.
+        if (mp_character_models::match_began()) {
+            swapping = mp_character_models::high();
+        }
         if (!swapping) {
             return false;
         }

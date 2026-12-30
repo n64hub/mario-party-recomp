@@ -25,6 +25,7 @@
 #include "../../lib/mario-party-engine/src/default_controls.h"
 #include "../../lib/mario-party-engine/src/fast_forward.h"
 #include "../../lib/mario-party-engine/src/rewind.h"
+#include "../../lib/mario-party-engine/src/match_settings.h"
 #include "../../lib/mario-party-engine/src/texture_filter.h"
 #include "../../lib/mario-party-engine/src/window_text.h"
 #include "marioparty.h"
@@ -43,16 +44,18 @@ namespace {
     const std::string zoom_2d_bg_option = "zoom_2d_backgrounds";
     constexpr Zoom2DBackgrounds default_zoom_2d_bg = Zoom2DBackgrounds::ZoomToFill;
 
-    std::atomic<bool> zoom_2d_backgrounds_enabled{true};
+    std::atomic<Zoom2DBackgrounds> zoom_2d_backgrounds{default_zoom_2d_bg};
 
     void set_zoom_2d_bg(Zoom2DBackgrounds mode) {
-        zoom_2d_backgrounds_enabled.store(mode == Zoom2DBackgrounds::ZoomToFill, std::memory_order_relaxed);
+        zoom_2d_backgrounds.store(mode, std::memory_order_relaxed);
     }
 }
 
 extern "C" void recomp_zoom_2d_backgrounds(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
-    ctx->r2 = zoom_2d_backgrounds_enabled.load(std::memory_order_relaxed) ? 1 : 0;
+    // The host's in an online match: the zoom writes game memory (src/game/netplay.cpp).
+    uint32_t mode = mp_match_setting(zoom_2d_bg_option, uint32_t(zoom_2d_backgrounds.load(std::memory_order_relaxed)));
+    ctx->r2 = mode == uint32_t(Zoom2DBackgrounds::ZoomToFill) ? 1 : 0;
 }
 
 // recomp_texture_filter_original(): whether Texture Filtering is Original rather than Nearest (patches/sea_filter.c).

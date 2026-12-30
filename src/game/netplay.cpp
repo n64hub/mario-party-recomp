@@ -5,10 +5,10 @@
 // - The noise list: the game memory two PCs in step may hold differently without the game differing (the screen
 //   buffers, the sound, the threads' stacks and queues), each range with why. The desync checker leaves it out.
 // - The dynamic noise, worked out each frame from game memory: the drawing lists and the heaps' free blocks.
-// - The settings two PCs must share to stay in step: Board Movement, Map Scrolling and Character Models change what
+// - The settings a match plays the host's of, on every PC, to stay in step: Board Movement, Map Scrolling and Character Models change what
 //   the game does, not only what it shows, Message Box Text writes the boxes' sprite attributes in game memory, and 2D
-//   Backgrounds moves Tipsy Tourney's paste line there (patches/widescreen.c's tipsy_line_carried) (a PC whose differ
-//   is refused).
+//   Backgrounds moves Tipsy Tourney's paste line there (patches/widescreen.c's tipsy_line_carried).
+//   What reads them asks the engine's src/match_settings.h.
 // - The native patches/netplay.c calls once a frame, and the overlay log for tests.
 //
 // Desktop builds only (online play has no web build); the web build has the natives as stubs that say "off".
@@ -22,9 +22,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
-#include <type_traits>
 #include <utility>
-#include <variant>
 #include <vector>
 
 #include "recomp.h"
@@ -36,7 +34,6 @@ float play_aspect();  // the engine's src/aspect_ratio.cpp: the match's shape, o
 
 #ifndef __EMSCRIPTEN__
 
-#include "recompui/config.h"
 #include "engine_native.h"
 
 namespace {
@@ -119,6 +116,16 @@ std::vector<NoiseRange> noise_list() {
               "D_800EE314, the rows of a sprite's texture the sprite drawer (func_80068410) loads at a time, worked "
               "out for each sprite it draws before it is read: a frame leaves the last drawn sprite's, and a window "
               "wider than 4:3 draws sprites past 4:3's sides that a 4:3 window drops"),
+        // The drawer's other words for the sprite in hand. func_80068410 and the three functions only it reaches
+        // (func_80069394, func_8006B014, func_8006B464) are all that read them, to write the drawing list. Two PCs, one
+        // window 1720x720 and one 1280x720: D_800C5B50, D_800F2A74 and D_800F3B84 differed for one frame.
+        noise(0x800c5b50, 0x800c5b54, -1, "D_800C5B50, the sprite drawer's own: the last drawn sprite's"),
+        noise(0x800ed0f8, 0x800ed0fc, -1, "D_800ED0F8, the sprite drawer's own: the last drawn sprite's"),
+        noise(0x800f2a74, 0x800f2a78, -1, "D_800F2A74, the sprite drawer's own: the last drawn sprite's"),
+        noise(0x800f3b84, 0x800f3b88, -1, "D_800F3B84, the sprite drawer's own: the last drawn sprite's"),
+        noise(0x800f5444, 0x800f544c, -1, "D_800F5444 and D_800F5448, the sprite drawer's own: the last drawn sprite's"),
+        noise(0x800f5454, 0x800f5458, -1, "D_800F5454, the sprite drawer's own: the last drawn sprite's"),
+        noise(0x800f54b4, 0x800f54b8, -1, "D_800F54B4, the sprite drawer's own: the last drawn sprite's"),
         // The performance meter: clock readings nothing reads back.
         noise(0x800d89d0, 0x800d8cf8, -1, "the performance meter's times (osGetTime), queue and list (src/61B70.c)"),
     };
@@ -198,21 +205,6 @@ void free_blocks(const Mem& m, std::vector<Range>& dynamic) {
     });
 }
 
-std::string value_text(const recomp::config::ConfigValueVariant& value) {
-    return std::visit(
-        [](const auto& v) -> std::string {
-            using T = std::decay_t<decltype(v)>;
-            if constexpr (std::is_same_v<T, std::string>) {
-                return v;
-            } else if constexpr (std::is_arithmetic_v<T>) {
-                return std::to_string(v);
-            } else {
-                return "?";
-            }
-        },
-        value);
-}
-
 // The overlay log, for tests (np_test.py's runs, whose copies have MPNET_LOG): each change of the overlay playing
 // (D_800F09F4, the one omOvlGotoEx last went to), as "<frame> <overlay>" lines in MPNET_LOG/overlays.txt, so a run's
 // report can say what the match went through.
@@ -253,14 +245,11 @@ void marioparty::init_netplay() {
     // The patches' statics that are game state (NETPLAY_STATE: determinism.c's VI count, the game's clock, and
     // perm_heap.c's overflow heap's start), at 0x80801000: patches.ld's NETPLAY_STATE_SIZE.
     h.patch_state = 0x7000;
-    h.settings = []() {
-        std::vector<std::pair<std::string, std::string>> out;
-        auto& general = recompui::config::get_general_config();
-        for (const char* key : {"board_movement", "map_scrolling", "character_detail", "window_text"}) {
-            out.emplace_back(key, value_text(general.get_option_value(key)));
+    h.options = []() {
+        std::vector<mp_netplay::Option> out;
+        for (const char* key : {"board_movement", "map_scrolling", "character_detail", "window_text", "zoom_2d_backgrounds"}) {
+            out.push_back(mp_netplay::setting_option(key));
         }
-        out.emplace_back("zoom_2d_backgrounds",
-                         value_text(recompui::config::get_graphics_config().get_option_value("zoom_2d_backgrounds")));
         return out;
     };
 }
@@ -306,6 +295,15 @@ bool match_on_now() {
 }
 }  // namespace mp_netplay
 
+// src/match_settings.h, whose own is the netplay's: no match, so the player's own.
+uint32_t mp_match_setting(const std::string&, uint32_t own) {
+    return own;
+}
+
+uint32_t mp_match_number() {
+    return 0;
+}
+
 extern "C" uint32_t mp1_facts_age() {
     return 0;
 }
@@ -326,6 +324,27 @@ extern "C" void mp1_netplay_frame(uint8_t* rdram, recomp_context* ctx) {
 extern "C" void mp_play_aspect_ratio(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     ctx->f0.fl = mp_display_list::play_aspect();
+}
+
+// online play's screen (the engine's src/netplay/room_natives.cpp), which the game's menus open: never on
+extern "C" void mp_online_on(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = 0;
+}
+
+extern "C" void mp_online_show(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = 0;
+}
+
+extern "C" void mp_online_showing(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = 0;
+}
+
+extern "C" void mp_online_sound(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = 0;
 }
 
 #endif
