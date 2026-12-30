@@ -167,6 +167,15 @@ func = "func_8006D010"
 before_vram = 0x8006D32C
 text = "{ void mp_hud_message_group(uint8_t*, gpr, int32_t); int32_t o = (int32_t)MEM_W(0, (gpr)(int32_t)0x800F09F4); int16_t g = (int16_t)ctx->r22; if ((g >= 0) && (o == 0x1D)) mp_hud_message_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800EE330), 0xC); }"
 
+# Boo at the panel of the player he steals from (lib/mario-party-engine/src/hud.cpp, mp_hud_side_group). The boards'
+# shared scene puts him at hardcoded 4:3 places (a table of floats, 76 or 244 in x, and his step to where he rests, 60
+# or 260), so in a wide window, whose panels are at its sides, he stood inside his panel's end. His group is drawn at the
+# side the player's panel is on (the player in s5, odd ones right) from where the scene makes it, its index back in v0.
+[[patches.hook]]
+func = "func_800F7B54_UnknownBooStealScene"
+before_vram = 0x800F7C70
+text = "{ void mp_hud_side_group(uint8_t*, gpr, int32_t, int32_t); int16_t g = (int16_t)ctx->r2; if (g >= 0) mp_hud_side_group(rdram, (gpr)(int32_t)MEM_W(g * 4, (gpr)(int32_t)0x800EE330), 0xC, ((int32_t)ctx->r21 & 1) ? 244 : 76); }"
+
 # A minigame's corner HUD at the window's sides (lib/mario-party-engine/src/hud.cpp says how): Grab Bag, Crane Game and
 # Bash 'n' Cash each make their four players' names, coin icons and coins' digits as basic sprites at 4:3's corners, at
 # the end of the function that makes them (after its last call, before it restores ra), and keep their indexes, s16s,
