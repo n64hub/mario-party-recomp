@@ -155,7 +155,8 @@ void recomp_hud_scene_sides(s32 mirror, s32 floor_top, s32 floor_rows, s32 floor
 // screen's top and bottom: zoomed to a 16:9 window's sides, 30 lines would be cut off each. Its dirt is bands of earth
 // and rock running across it, so while 2D Backgrounds is on Zoom to Fill the dirt goes on past 4:3's sides mirrored,
 // as it was before the digging began (buried_dirt_sides), the bands meeting themselves at each edge, out to 4.0 (one
-// copy each side), black past it. At Original it is drawn at 4:3 with black at the window's sides.
+// copy each side), black past it, and the tunnels the players at the sides come in by go on level to the window's edges
+// (widescreen_buried_tunnels). At Original it is drawn at 4:3 with black at the window's sides.
 #define BURIED_TREASURE_WIDEST 4.0f
 // Whether the dirt's sides are saved since the minigame loaded (buried_dirt_save, below).
 static s32 buried_dirt_saved;
@@ -301,6 +302,9 @@ void widescreen_overlay(s32 overlay) {
     }
     if (overlay == 0x03) {
         widest = recomp_zoom_2d_backgrounds() ? BURIED_TREASURE_WIDEST : 4.0f / 3.0f;
+        // Its tunnels' picture, a sprite under the dirt, held at 4:3 with it: stretched over the window, as RT64 draws
+        // one of the screen's width, a tunnel showed another layer's colours than the dirt around it.
+        scene_zoomed = 4.0f / 3.0f;
     }
     buried_dirt_saved = FALSE;
     // src/hud.cpp zooms a scene's picture of the screen's size; Crane Game's 3D alone is zoomed.
@@ -353,23 +357,33 @@ typedef struct {
 } LoadedFrame;
 typedef struct {
     LoadedFrame* frame;
+    u8 unk_04[8];
+    u16* palette;
 } LoadedSprite;
 extern LoadedSprite* D_800EC700[];
 extern s16 D_800FC198_BuriedTreasure[6];
+extern s16 D_800FC024_BuriedTreasure; // Not 0 while the players can't be moved: walking in, and once it is over.
 
 #define BURIED_DIRT_WIDTH 320
 #define BURIED_DIRT_HEIGHT 244
 #define BURIED_DIRT_ROWS (BURIED_DIRT_HEIGHT / 4)
+#define BURIED_TUNNEL_HEIGHT 240
+// How far in from 4:3's edge a tunnel is looked for, half of what a player digs around themselves, and the columns at
+// the edge no player digs once the game has begun.
+#define BURIED_TUNNEL_LOOK 12
+#define BURIED_TUNNEL_EDGE 2
 
 // Buried Treasure's dirt as it was before the digging began, mirrored across (its first column last), saved from the
-// game's sprite the first time it is drawn after the minigame loads (widescreen_overlay forgets it), and the list that
-// draws it a screen's width to each side of 4:3, from the window's centre (gEXSetRectAlign, as Face Lift's backdrop,
-// below), each row loaded once for both copies: 61 rows of 7 commands to load, and 2 copies of 2 to align and 3 to draw.
-// A mirrored copy against each side of the game's own meets it column for column, its bands and rocks going on through
-// the edge. Built once, as it doesn't change: what the window's width changes is the scissor around it, in the game's
-// list.
-static u16 buried_dirt_sides[BURIED_DIRT_HEIGHT][BURIED_DIRT_WIDTH] __attribute__((aligned(8)));
-static Gfx buried_dirt_list[BURIED_DIRT_ROWS * 17 + 4];
+// game's sprite the first time it is drawn after the minigame loads (widescreen_overlay forgets it), one copy for the
+// left side (0) and one for the right (1), as each side's tunnel is opened in its own (widescreen_buried_tunnels), and
+// the list that draws them a screen's width to each side of 4:3, from the window's centre (gEXSetRectAlign, as Face
+// Lift's backdrop, below): 61 rows of 2 copies, each 7 commands to load, 2 to align and 3 to draw. A mirrored copy
+// against each side of the game's own meets it column for column, its bands and rocks going on through the edge. Built
+// once, as it doesn't change: what the window's width changes is the scissor around it, in the game's list.
+static u16 buried_dirt_sides[2][BURIED_DIRT_HEIGHT][BURIED_DIRT_WIDTH] __attribute__((aligned(8)));
+static Gfx buried_dirt_list[BURIED_DIRT_ROWS * 24 + 4];
+static u8 buried_tunnel_rows[2][BURIED_TUNNEL_HEIGHT];
+static s32 buried_walked_in;
 
 static void buried_dirt_save(u16* texels) {
     Gfx* list = buried_dirt_list;
@@ -379,17 +393,25 @@ static void buried_dirt_save(u16* texels) {
 
     for (y = 0; y < BURIED_DIRT_HEIGHT; y++) {
         for (x = 0; x < BURIED_DIRT_WIDTH; x++) {
-            buried_dirt_sides[y][x] = texels[y * BURIED_DIRT_WIDTH + (BURIED_DIRT_WIDTH - 1 - x)];
+            buried_dirt_sides[0][y][x] = buried_dirt_sides[1][y][x] =
+                texels[y * BURIED_DIRT_WIDTH + (BURIED_DIRT_WIDTH - 1 - x)];
         }
     }
+    for (y = 0; y < BURIED_TUNNEL_HEIGHT; y++) {
+        buried_tunnel_rows[0][y] = buried_tunnel_rows[1][y] = FALSE;
+    }
+    buried_walked_in = FALSE;
     for (i = 0; i < BURIED_DIRT_ROWS; i++) {
-        gDPLoadTextureTile(list++, buried_dirt_sides, G_IM_FMT_RGBA, G_IM_SIZ_16b, BURIED_DIRT_WIDTH, 0, 0, i * 4,
+        gDPLoadTextureTile(list++, buried_dirt_sides[0], G_IM_FMT_RGBA, G_IM_SIZ_16b, BURIED_DIRT_WIDTH, 0, 0, i * 4,
                            BURIED_DIRT_WIDTH - 1, i * 4 + 3, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
                            G_TX_NOMASK, 2, G_TX_NOLOD, G_TX_NOLOD);
         // The left copy a pixel wider at its right, under the game's own drawn after it: RT64 left a column of the
         // window's black between a copy and the game's own otherwise (Face Lift's backdrop, below).
         gEXSetRectAlign(list++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, (-160 - 320) * 4, 0, (-160 - 320 + 1) * 4, 0);
         gSPTextureRectangle(list++, 0, (i * 4) * 4, 320 * 4, (i * 4 + 4) * 4, G_TX_RENDERTILE, 0, 0, 0x0400, 0x0400);
+        gDPLoadTextureTile(list++, buried_dirt_sides[1], G_IM_FMT_RGBA, G_IM_SIZ_16b, BURIED_DIRT_WIDTH, 0, 0, i * 4,
+                           BURIED_DIRT_WIDTH - 1, i * 4 + 3, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
+                           G_TX_NOMASK, 2, G_TX_NOLOD, G_TX_NOLOD);
         gEXSetRectAlign(list++, G_EX_ORIGIN_CENTER, G_EX_ORIGIN_CENTER, (-160 + 320) * 4, 0, (-160 + 320) * 4, 0);
         gSPTextureRectangle(list++, 0, (i * 4) * 4, 320 * 4, (i * 4 + 4) * 4, G_TX_RENDERTILE, 0, 0, 0x0400, 0x0400);
     }
@@ -398,14 +420,66 @@ static void buried_dirt_save(u16* texels) {
     buried_dirt_saved = TRUE;
 }
 
+// The tunnels of the players who come in from the left and the right go on to the window's edges: two of the four start
+// 8 pixels outside 4:3, at its sides, and dig their way in, so on a wide window each tunnel began at 4:3's edge with
+// whole dirt past it. Digging clears a texel's alpha, and the tunnels' picture (sprite 0x150002, 320x240 in 256
+// colours, each layer of the dirt darker) shows through from under it. That picture is held at 4:3 as the dirt is
+// (widescreen_overlay), so a row dug at 4:3's edge takes that picture's row, mirrored as the dirt is, across that
+// side's copy. What a player digs is round, so the edge's own column has fewer rows dug than the tunnel is high: a row
+// counts once any of the first columns in from the edge is dug (BURIED_TUNNEL_LOOK), and is dug out to the edge in the
+// game's dirt too, in the columns no player digs in the game itself (BURIED_TUNNEL_EDGE; one is kept 16 pixels from the
+// edge and digs 12 around themselves, at most 2 ahead). Only until the players can be moved, as one may dig in the
+// others later. us.toml calls it after each dig (func_800F92D4_BuriedTreasure).
+void widescreen_buried_tunnels(void) {
+    LoadedSprite* tunnels = D_800EC700[D_800FC198_BuriedTreasure[2]];
+    u16* dirt = (u16*)D_800EC700[D_800FC198_BuriedTreasure[1]]->frame->texels;
+    u8* row;
+    u16* edge;
+    s32 inward;
+    s32 side;
+    s32 x;
+    s32 y;
+
+    if (D_800FC024_BuriedTreasure == 0) {
+        buried_walked_in = TRUE;
+    }
+    if (!buried_dirt_saved || buried_walked_in || (board_back_widest() <= 4.0f / 3.0f) ||
+        (mp_aspect_ratio() <= 4.0f / 3.0f)) {
+        return;
+    }
+    for (side = 0; side < 2; side++) {
+        inward = (side == 0) ? 1 : -1;
+        for (y = 0; y < BURIED_TUNNEL_HEIGHT; y++) {
+            if (buried_tunnel_rows[side][y]) {
+                continue;
+            }
+            edge = &dirt[y * BURIED_DIRT_WIDTH + side * (BURIED_DIRT_WIDTH - 1)];
+            for (x = 0; (x < BURIED_TUNNEL_LOOK) && (edge[x * inward] & 1); x++) {
+            }
+            if (x == BURIED_TUNNEL_LOOK) {
+                continue;
+            }
+            buried_tunnel_rows[side][y] = TRUE;
+            for (x = 0; x < BURIED_TUNNEL_EDGE; x++) {
+                edge[x * inward] &= ~1;
+            }
+            row = &tunnels->frame->texels[y * BURIED_DIRT_WIDTH];
+            for (x = 0; x < BURIED_DIRT_WIDTH; x++) {
+                buried_dirt_sides[side][y][x] = tunnels->palette[row[BURIED_DIRT_WIDTH - 1 - x]] | 1;
+            }
+        }
+    }
+}
+
 // Buried Treasure's dirt, a sprite of 320x244 the game draws as 61 rectangles 4 lines high, each the screen's width.
 // RT64 stretches a rectangle that covers the screen's whole width over a wide window by itself, and the scene's black
 // sides covered only so much of it: over a window as wide as 32:9 the dirt still showed stretched inside 4:3, its
 // tunnels away from the players digging them. Its rectangles are kept to 4:3 (G_EX_ASPECT_ADJUST), as the console
 // draws them, the players' 3D over them where it was. Past 4:3's sides, while the scene is drawn wider than 4:3
-// (BURIED_TREASURE_WIDEST, above), the dirt before the digging goes on mirrored (buried_dirt_list) under a scissor out
-// to the window's sides, or the scene's widest, placed from its centre. With their three commands and the copies' five
-// the list is 627 of the 1024 the game allocates for it.
+// (BURIED_TREASURE_WIDEST, above), the dirt before the digging goes on mirrored (buried_dirt_list), but for the two
+// tunnels that come in from the sides (widescreen_buried_tunnels), under a scissor out to the window's sides, or the
+// scene's widest, placed from its centre. With their three commands and the copies' five the list is 627 of the 1024
+// the game allocates for it.
 RECOMP_PATCH void func_800F9700_BuriedTreasure(Gfx* arg0) {
     u8* timg = D_800EC700[D_800FC198_BuriedTreasure[1]]->frame->texels;
     f32 wide = mp_aspect_ratio();
