@@ -48,7 +48,7 @@ static f32 map_zoom = 1.0f;
 f32 mp_aspect_ratio(void);
 
 // How much the scene playing is zoomed whole: as much as the window is wider than it reaches unzoomed, up to its
-// widest (zoomed_scenes, Crane Game), or as much as the map its 3D stands on (overlays_on_map, below), 1 for not.
+// widest (zoomed_scenes, Crane Game), or as much as the map its 3D stands on (scene_on_map, below), 1 for not.
 static f32 scene_zoom(void) {
     f32 widest = mp_aspect_ratio();
 
@@ -264,32 +264,27 @@ s32 widescreen_current_overlay(void) {
     return current_overlay;
 }
 
-// The scenes whose 3D stands on a map no wider than the picture, by their overlay: while background.c zooms the map to
-// the window's sides, func_8001D658 (above) zooms the 3D by as much about the same middle, so it stays on the map.
-// - 0x62, the boards' openings: on Eternal Star's map, a picture of the screen's size, Bowser, his beam and Baby Bowser
-//   stand on the teleporter and Koopa Troopa on the ground (n64hub/mario-party-trinity-recomp#886: at the console's
-//   size over the zoomed map, they floated beside them).
-static const u8 overlays_on_map[] = { 0x62 };
+// The scene whose 3D is zoomed with the map it stands on: Eternal Star's opening (0x62 plays every board's, and the game
+// keeps which board it is). Its map is a picture of the screen's size, on whose teleporter Bowser, his beam and Baby
+// Bowser stand, and Koopa Troopa on its ground (n64hub/mario-party-trinity-recomp#886: at the console's size over the
+// zoomed map, they floated beside them). While background.c zooms the map to the window's sides, func_8001D658 (above)
+// zooms the 3D by as much about the same middle. The other seven boards' openings keep their 3D at the console's size
+// over their zoomed maps, players and all (n64hub/mario-party-trinity-recomp#926).
+#define OVERLAY_BOARD_OPENING 0x62
+#define BOARD_ETERNAL_STAR 7
 
 // The game's setup of the players' dice, which says none shows a number (src/3F5B0.c).
 void func_8003FCD4(void);
 
-static s32 overlay_on_map(s32 overlay) {
-    u32 i;
-
-    for (i = 0; i < sizeof(overlays_on_map); i++) {
-        if (overlays_on_map[i] == overlay) {
-            return TRUE;
-        }
-    }
-    return FALSE;
+static s32 scene_on_map(void) {
+    return current_overlay == OVERLAY_BOARD_OPENING && GwSystem.curBoardIndex == BOARD_ETERNAL_STAR;
 }
 
-// Such a scene as it loads: the dice set up at once, as the game does partway through it, since background.c looks for
+// That scene as it loads: the dice set up at once, as the game does partway through it, since background.c looks for
 // the numbers they show from its first frame, and would find sprite groups of an earlier scene there, or 0 at boot.
-static void on_map_loaded(s32 overlay) {
+static void on_map_loaded(void) {
     map_zoom = 1.0f;
-    if (overlay_on_map(overlay)) {
+    if (scene_on_map()) {
         func_8003FCD4();
     }
 }
@@ -297,7 +292,7 @@ static void on_map_loaded(s32 overlay) {
 // The map behind the scene as it is drawn each frame (background.c), zoomed by zoom, 1 for not. Returns whether the
 // scene's 3D is zoomed with it.
 s32 widescreen_map_zoomed(f32 zoom) {
-    s32 on_map = overlay_on_map(current_overlay);
+    s32 on_map = scene_on_map();
 
     map_zoom = on_map ? zoom : 1.0f;
     return on_map;
@@ -311,7 +306,7 @@ void widescreen_overlay(s32 overlay) {
     u32 i;
 
     current_overlay = overlay;
-    on_map_loaded(overlay);
+    on_map_loaded();
     key_pa_way_hall = -1;
     balloon_burst_room = -1;
     running_of_the_bulb_hall = -1;

@@ -42,7 +42,7 @@
 // With Settings > Graphics > 2D Backgrounds on Zoom to Fill (the default; src/game/config.cpp's
 // recomp_zoom_2d_backgrounds), so is one in any overlay from 0x36 on, the boards' and their events' (Bowser's and Boo's
 // visits, the star from Toad, the board's introduction and ending); on 4:3 those keep the game's picture whole, with
-// black at its sides. The 3D of the scenes that widescreen.c names stands on such a map and is zoomed with it
+// black at its sides. The 3D of Eternal Star's opening stands on such a map and is zoomed with it
 // (widescreen_map_zoomed).
 
 #include "patches.h"
