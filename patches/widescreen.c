@@ -301,6 +301,9 @@ void widescreen_overlay(s32 overlay) {
     }
     if (overlay == 0x03) {
         widest = recomp_zoom_2d_backgrounds() ? BURIED_TREASURE_WIDEST : 4.0f / 3.0f;
+        // Its tunnels' picture, a sprite under the dirt, held at 4:3 with it: stretched over the window, as RT64 draws
+        // one of the screen's width, a tunnel showed another layer's colours than the dirt around it.
+        scene_zoomed = 4.0f / 3.0f;
     }
     buried_dirt_saved = FALSE;
     // src/hud.cpp zooms a scene's picture of the screen's size; Crane Game's 3D alone is zoomed.
@@ -351,13 +354,21 @@ typedef struct {
 } LoadedFrame;
 typedef struct {
     LoadedFrame* frame;
+    u8 unk_04[8];
+    u16* palette;
 } LoadedSprite;
 extern LoadedSprite* D_800EC700[];
 extern s16 D_800FC198_BuriedTreasure[6];
+extern s16 D_800FC024_BuriedTreasure; // Not 0 while the players can't be moved: walking in, and once it is over.
 
 #define BURIED_DIRT_WIDTH 320
 #define BURIED_DIRT_HEIGHT 244
 #define BURIED_DIRT_ROWS (BURIED_DIRT_HEIGHT / 4)
+#define BURIED_TUNNEL_HEIGHT 240
+// How far in from 4:3's edge a tunnel is looked for, half of what a player digs around themselves, and the columns at
+// the edge no player digs once the game has begun.
+#define BURIED_TUNNEL_LOOK 12
+#define BURIED_TUNNEL_EDGE 2
 
 // Buried Treasure's dirt as it was before the digging began, mirrored across (its first column last), saved from the
 // game's sprite the first time it is drawn after the minigame loads (widescreen_overlay forgets it), one copy for the
@@ -368,6 +379,8 @@ extern s16 D_800FC198_BuriedTreasure[6];
 // once, as it doesn't change: what the window's width changes is the scissor around it, in the game's list.
 static u16 buried_dirt_sides[2][BURIED_DIRT_HEIGHT][BURIED_DIRT_WIDTH] __attribute__((aligned(8)));
 static Gfx buried_dirt_list[BURIED_DIRT_ROWS * 24 + 4];
+static u8 buried_tunnel_rows[2][BURIED_TUNNEL_HEIGHT];
+static s32 buried_walked_in;
 
 static void buried_dirt_save(u16* texels) {
     Gfx* list = buried_dirt_list;
@@ -381,6 +394,10 @@ static void buried_dirt_save(u16* texels) {
                 texels[y * BURIED_DIRT_WIDTH + (BURIED_DIRT_WIDTH - 1 - x)];
         }
     }
+    for (y = 0; y < BURIED_TUNNEL_HEIGHT; y++) {
+        buried_tunnel_rows[0][y] = buried_tunnel_rows[1][y] = FALSE;
+    }
+    buried_walked_in = FALSE;
     for (i = 0; i < BURIED_DIRT_ROWS; i++) {
         gDPLoadTextureTile(list++, buried_dirt_sides[0], G_IM_FMT_RGBA, G_IM_SIZ_16b, BURIED_DIRT_WIDTH, 0, 0, i * 4,
                            BURIED_DIRT_WIDTH - 1, i * 4 + 3, 0, G_TX_NOMIRROR | G_TX_WRAP, G_TX_NOMIRROR | G_TX_WRAP,
@@ -402,31 +419,50 @@ static void buried_dirt_save(u16* texels) {
 
 // The tunnels of the players who come in from the left and the right go on to the window's edges: two of the four start
 // 8 pixels outside 4:3, at its sides, and dig their way in, so on a wide window each tunnel began at 4:3's edge with
-// whole dirt past it. Digging clears a texel's alpha, and the tunnel's picture (sprite 0x150002), which RT64 stretches
-// over the whole window, shows through from under the dirt. So once a row's texel at 4:3's edge is dug, that row's
-// texels are cleared across that side's copy, and the same picture shows on out to the window's edge. Only those two
-// tunnels reach the edge: once in, a player is kept 16 pixels from it and digs 12 around themselves at most 2 ahead.
-// us.toml calls it after each dig (func_800F92D4_BuriedTreasure); it reads the game's dirt and writes only the copies.
+// whole dirt past it. Digging clears a texel's alpha, and the tunnels' picture (sprite 0x150002, 320x240 in 256
+// colours, each layer of the dirt darker) shows through from under it. That picture is held at 4:3 as the dirt is
+// (widescreen_overlay), so a row dug at 4:3's edge takes that picture's row, mirrored as the dirt is, across that
+// side's copy. What a player digs is round, so the edge's own column has fewer rows dug than the tunnel is high: a row
+// counts once any of the first columns in from the edge is dug (BURIED_TUNNEL_LOOK), and is dug out to the edge in the
+// game's dirt too, in the columns no player digs in the game itself (BURIED_TUNNEL_EDGE; one is kept 16 pixels from the
+// edge and digs 12 around themselves, at most 2 ahead). Only until the players can be moved, as one may dig in the
+// others later. us.toml calls it after each dig (func_800F92D4_BuriedTreasure).
 void widescreen_buried_tunnels(void) {
-    u16* texels = (u16*)D_800EC700[D_800FC198_BuriedTreasure[1]]->frame->texels;
+    LoadedSprite* tunnels = D_800EC700[D_800FC198_BuriedTreasure[2]];
+    u16* dirt = (u16*)D_800EC700[D_800FC198_BuriedTreasure[1]]->frame->texels;
+    u8* row;
+    u16* edge;
+    s32 inward;
     s32 side;
-    s32 edge;
     s32 x;
     s32 y;
 
-    if (!buried_dirt_saved) {
+    if (D_800FC024_BuriedTreasure == 0) {
+        buried_walked_in = TRUE;
+    }
+    if (!buried_dirt_saved || buried_walked_in || (board_back_widest() <= 4.0f / 3.0f) ||
+        (mp_aspect_ratio() <= 4.0f / 3.0f)) {
         return;
     }
     for (side = 0; side < 2; side++) {
-        // The game's column at this side's edge, and the copy's that meets it, which is the other one.
-        edge = side * (BURIED_DIRT_WIDTH - 1);
-        for (y = 0; y < BURIED_DIRT_HEIGHT; y++) {
-            if ((texels[y * BURIED_DIRT_WIDTH + edge] & 1) ||
-                !(buried_dirt_sides[side][y][BURIED_DIRT_WIDTH - 1 - edge] & 1)) {
+        inward = (side == 0) ? 1 : -1;
+        for (y = 0; y < BURIED_TUNNEL_HEIGHT; y++) {
+            if (buried_tunnel_rows[side][y]) {
                 continue;
             }
+            edge = &dirt[y * BURIED_DIRT_WIDTH + side * (BURIED_DIRT_WIDTH - 1)];
+            for (x = 0; (x < BURIED_TUNNEL_LOOK) && (edge[x * inward] & 1); x++) {
+            }
+            if (x == BURIED_TUNNEL_LOOK) {
+                continue;
+            }
+            buried_tunnel_rows[side][y] = TRUE;
+            for (x = 0; x < BURIED_TUNNEL_EDGE; x++) {
+                edge[x * inward] &= ~1;
+            }
+            row = &tunnels->frame->texels[y * BURIED_DIRT_WIDTH];
             for (x = 0; x < BURIED_DIRT_WIDTH; x++) {
-                buried_dirt_sides[side][y][x] &= ~1;
+                buried_dirt_sides[side][y][x] = tunnels->palette[row[BURIED_DIRT_WIDTH - 1 - x]] | 1;
             }
         }
     }
