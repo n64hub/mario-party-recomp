@@ -45,3 +45,4 @@ mp_online_showing = 0x8F00009C;
 mp_online_sound = 0x8F0000A0;
 recomp_background_colors = 0x8F0000B0;
 osDestroyThread_recomp = 0x8F0000B4;
+recomp_background_colors_full = 0x8F0000B8;
