@@ -109,7 +109,7 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   its sides, the game having nothing beside it to draw (but for the 320x240 picture behind Mini-Game Island's screens
   before and after a minigame, and Chance Time's space behind its 3D stage, which are zoomed until they reach the window's
   sides: `patches/background.c`'s `background_zoomed_to_sides`, and every board overlay's, 0x36 on, while Settings →
-  Graphics → 2D Backgrounds is on Zoom to Fill, the default: `recomp_zoom_2d_backgrounds`; the board ending's stage, five opaque sprites over its map, is zoomed with it, `background_zoom_group` from `patches/party_ending.c`, which also flies the player fired from Bowser's cannon out past the window's side), and its 3D and the HUD keep inside 4:3 with it
+  Graphics → 2D Backgrounds is on Zoom to Fill, the default: `recomp_zoom_2d_backgrounds`; the board ending's stage, five opaque sprites over its map, is zoomed with it, `background_zoom_group` from `patches/party_ending.c`, which also flies the player fired from Bowser's cannon out past the window's side; and the 3D of the boards' openings, whose characters stand on theirs, by the camera's viewport with the numbers over the players' heads, `overlays_on_map` in `patches/widescreen.c`), and its 3D and the HUD keep inside 4:3 with it
   (`board_back.c`), as they do in a scene not yet widened (`patches/widescreen.c`'s `overlays_4x3`, work not done yet,
   never a design, and gone while no scene is held), in Tipsy Tourney (`overlays_backdrop_4x3`, its HUD at 4:3 and its
   clouds zoomed out behind its views, its paste line carried out to the window's sides, `tipsy_line_carried`), and in a picture of the screen's size kept at 4:3 (the boot logos
