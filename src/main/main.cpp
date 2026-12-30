@@ -73,7 +73,7 @@
 #include "window_icon_bmp.h"
 #endif
 
-const std::string version_string = "0.2.132";
+const std::string version_string = "0.2.133";
 
 template<typename... Ts>
 void exit_error(const char* str, Ts ...args) {
@@ -449,7 +449,7 @@ void on_launcher_init(recompui::LauncherMenu* menu) {
     game_options_menu->add_start_game_or_load_rom_option();
 #ifndef __EMSCRIPTEN__
     mp_netplay::register_game();
-    mp_netplay_menu::add_option(game_options_menu, game.game_id, game.mod_game_id);
+    mp_netplay_menu::add_option(game_options_menu, game.game_id, game.mod_game_id, true);
 #endif
     game_options_menu->add_setup_controls_option();
     game_options_menu->add_settings_option();
