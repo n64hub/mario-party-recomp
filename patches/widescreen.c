@@ -1900,6 +1900,20 @@ f32 widescreen_bumper_blooper_x(f32 x, f32 *speed) {
     return x * wider;
 }
 
+// Bombs Away (overlay 0x22)'s Blooper: one, that fetches the players knocked into the sea in turn
+// (func_800FB2E4_BombsAway, its frame function). It is put at x -800 or 800 on the side the player fell, swims in to
+// the player, drags them out towards x -1000 or 1000 and is hidden with them within 50 of it: just off a 4:3 picture's
+// sides, and inside a wider one, where the Blooper appeared in the open sea and the two of them vanished in it.
+// us.toml's hooks multiply both of those x's, and the speed it swims at each way, by this: how many times wider than
+// 4:3 the picture is, so it comes in from past the window's side and takes the player back out past it. The faster
+// swim keeps a player waiting longer than at 4:3 only by how far out they fell, and nothing but the next player in the
+// sea waits on the Blooper: the round goes on without it. At 4:3 this is 1 and all of it is the game's.
+f32 widescreen_bombs_blooper_times(void) {
+    f32 wider = play_aspect_ratio() * (3.0f / 4.0f);
+
+    return (wider > 1.0f) ? wider : 1.0f;
+}
+
 // Hot Rope Jump (overlay 0x2E): the four players wait on one spot, x and z -800, running in place, while the camera is
 // close on the first flames (the game's state 0, 60 frames once the fade is over), then run in to their places by the
 // rope (state 1). The spot is past a 4:3 picture's left side throughout; a wider one showed the four of them there, one

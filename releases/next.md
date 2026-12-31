@@ -1,0 +1,1 @@
+- **Bombs Away's Blooper swims in from outside the picture in a wide window.** It used to appear in the open sea and vanish there with the player it had caught. Now it comes in past the window's edge and drags the player all the way out.
