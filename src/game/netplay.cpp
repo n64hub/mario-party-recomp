@@ -315,6 +315,18 @@ extern "C" void mp_netplay_flush(uint8_t* rdram, recomp_context* ctx) {
     ctx->r2 = 0;
 }
 
+// A player's return (the engine's src/netplay/engine_native.cpp), for patches/match_party.c: no match, so no party to go
+// on with.
+extern "C" void mp_netplay_turn_saved(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    (void)ctx;
+}
+
+extern "C" void mp_netplay_go_on(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    ctx->r2 = 0;
+}
+
 extern "C" void mp1_netplay_frame(uint8_t* rdram, recomp_context* ctx) {
     (void)rdram;
     (void)ctx;
