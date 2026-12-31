@@ -1525,13 +1525,15 @@ void widescreen_limbo_scenery(void) {
 // camera's settled view looks down past the square's left and right sides at the top of a picture wider than 4:3, and its
 // opening turn round the stage past its edges, where the frame's clear showed black. Widening the floor would take the
 // sand ring out from under the players and the mushrooms with it, so it keeps its size, and a copy of it lies beside
-// each of its sides and corners, the grass going on at its own scale. Each copy is turned half round, so that a corner's
-// meets the floor as its mirror image across both edges and a side's meets it with the floor's opposite edge, whose
-// grass and shading are closer to its own than the edge a copy not turned would bring (a mirrored copy, with a scale
-// below 0, is not drawn). They are a little lower than the floor, so that the game's own floor is the one drawn where
-// they overlap, and each copy's sand ring is over 2200 from the middle, past what the camera sees. us.toml's hook calls
-// this once the setup has made the floor; nothing moves them after. They take 8 of the game's 128 forms, of which the
-// minigame uses 88.
+// each of its sides and corners, the grass going on at its own scale. The floor is one quad, its shade going from dark
+// along its far edge to light along its near one and alike from left to right. So a copy to its left or right lies as the
+// floor does, its shade going on from the floor's (its grass tiles from side to side), and those past its far and near
+// edges are turned half round, so that dark meets dark and light meets light. A side's copy turned as well had its light
+// end at the back, a bright patch in each top corner of a wide picture. (A mirrored copy, with a scale below 0, is not
+// drawn.) They are a little lower than the floor, so that the game's own floor is the one drawn where they overlap, and
+// each copy's sand ring is over 2200 from the middle, past what the camera sees at 16:9 (at 32:9 part of the side
+// copies' rings shows at the picture's edges). us.toml's hook calls this once the setup has made the floor; nothing moves
+// them after. They take 8 of the game's 128 forms, of which the minigame uses 88.
 #define MUSHROOM_FLOOR_STEP 2874.0f
 #define MUSHROOM_FLOOR_BELOW 2.0f
 
@@ -1553,7 +1555,7 @@ void widescreen_musical_floor(omObjData* stage) {
             D_800F2B7C[copy].unk_24 = x * MUSHROOM_FLOOR_STEP;
             D_800F2B7C[copy].unk_28 = -MUSHROOM_FLOOR_BELOW;
             D_800F2B7C[copy].unk_2C = z * MUSHROOM_FLOOR_STEP;
-            D_800F2B7C[copy].unk_34 = 180.0f; // its turn about the up axis, in degrees
+            D_800F2B7C[copy].unk_34 = z == 0 ? 0.0f : 180.0f; // its turn about the up axis, in degrees
         }
     }
 }
@@ -1898,6 +1900,23 @@ f32 widescreen_bumper_blooper_x(f32 x, f32 *speed) {
     }
     *speed *= wider;
     return x * wider;
+}
+
+// Tightrope Treachery (overlay 0x1F)'s Blooper: once the player on the rope has fallen in, it comes for them
+// (func_800FB3F4_TightropeTreachery, its frame function). The game puts it at x 900 or -900, on the side they fell,
+// swims it in to them and then off with them towards 1000 or -1000, and hides both within 10 of that: past a 4:3
+// picture's side, but well inside a wider one's, where the two vanished in the open sea. us.toml's hooks multiply by
+// this the x it starts at, the x it swims to, its speed both ways and the 10, so the swim is the game's scaled about
+// the sea's middle: it starts and ends past the picture's side as it does at 4:3 and takes about as long. Nothing else
+// waits on how far it has got: the minigame ends on a count of its own. The picture is no wider than short_scenes has
+// it for the sea (1.8), whatever the window. At 4:3 this is 1 and the swim is the game's.
+f32 widescreen_tightrope_blooper(void) {
+    f32 wider = play_aspect_ratio() * (3.0f / 4.0f);
+
+    if (wider <= 1.0f) {
+        return 1.0f;
+    }
+    return (wider < 1.8f * (3.0f / 4.0f)) ? wider : 1.8f * (3.0f / 4.0f);
 }
 
 // Hot Rope Jump (overlay 0x2E): the four players wait on one spot, x and z -800, running in place, while the camera is
@@ -2735,8 +2754,6 @@ typedef struct {
 static const StageCopy stage_copies[] = {
     { 0x00, 0x120000, 0.0f, 1.0f, 0.0f },  // Memory Match
     { 0x09, 0x1B0000, 0.0f, 1.0f, 0.0f },  // Pipe Maze
-    { 0x0F, 0x210000, 3.0f, 1.05f, 4.0f }, // Whack-a-Plant
-    { 0x0F, 0x210001, 3.0f, 1.05f, 4.0f },
     { 0x22, 0x350001, 3.0f, 1.0f, 4.0f },  // Bombs Away
     { 0x27, 0x3B0000, 3.0f, 3.0f, 4.0f },  // Desert Dash
 };
@@ -3798,6 +3815,243 @@ static void rules_pipes_kept(unk2C0C0StructC0* data) {
     }
 }
 
+// Whack-a-Plant's room (overlay 0x0F, file 0x210000) is a floor between a back wall and two side walls at x -549 and
+// 549, each a course of tall bricks (y 0 to 400) and one of small ones over it (to 602) from z -556 to 556, open toward
+// the camera. That swings round the room at the start and then stands at (0, 1070, 844), looking down the room, for the
+// rest. From there the side walls' tops and near ends are just past a 4:3 picture; a wider one showed them end in a
+// slanted cut in each of its corners. Every line of its sight goes down and away from it, so side walls as high as the
+// camera and as near reach the sides of a window of any width. The walls' own corners stay where they are: the room is
+// lit by its corners' colours, darker toward the back, and a corner moved would light the bricks of a 4:3 picture anew.
+// Instead each side wall is given more wall from its edges on, in its own two textures at their own size
+// (whack_wall_piece): both courses on past the camera, and three more of the small bricks' over them, each set along
+// from the one below so their joints do not stand in line. Each piece starts in the very colour the wall ends in. The
+// courses above darken as they go up, fast at first, so the upper corners of a wide picture lie in a soft shadow and
+// those of a very wide one, which reach further up, are not much darker. What goes on past the camera fades to black.
+// So do the floor, on past the camera and to either side, and the back wall to either side (whack_grounds): the swing at
+// the start looks out over the room's open end, and passes through its right wall, which cannot be seen from behind, and
+// showed black past the hard edges there. From inside, the side walls hide what is beside them. They are all drawn from
+// the end of the room's own list, each time it is loaded.
+#define WHACK_ROOM_FILE 0x210000
+#define WHACK_LIST_LONGEST 160
+#define WHACK_PIECES 10
+#define WHACK_WALL 549
+#define WHACK_BACK -556
+#define WHACK_FRONT 556
+#define WHACK_NEAR 1360
+#define WHACK_ASIDE 850
+#define WHACK_CMD_VTX 0x01u
+#define WHACK_CMD_TRI2 0x06u
+#define WHACK_CMD_QUAD 0x07u
+#define WHACK_CMD_LIST 0xDEu
+#define WHACK_CMD_ENDDL 0xDFu
+
+typedef struct {
+    s16 far;
+    s16 near;
+    s16 bottom;
+    s16 top;
+    // The texture's t at the bottom and at the top, and how far along the wall it is set.
+    s16 bottom_t;
+    s16 top_t;
+    s16 along;
+    // The colours' share, of 100, at the bottom and at the top.
+    u8 bottom_light;
+    u8 top_light;
+} WhackPiece;
+
+// The first is in the tall bricks' texture, the others in the small ones'.
+static const WhackPiece whack_pieces[WHACK_PIECES] = {
+    { WHACK_FRONT, WHACK_NEAR, 0, 400, 2048, 0, 0, 100, 100 },
+    { WHACK_FRONT, WHACK_NEAR, 400, 602, 1024, 0, 0, 100, 100 },
+    { WHACK_BACK, WHACK_FRONT, 602, 703, 1024, 512, 1152, 100, 45 },
+    { WHACK_FRONT, WHACK_NEAR, 602, 703, 1024, 512, 1152, 100, 45 },
+    { WHACK_BACK, WHACK_FRONT, 703, 804, 512, 0, 1152, 45, 30 },
+    { WHACK_FRONT, WHACK_NEAR, 703, 804, 512, 0, 1152, 45, 30 },
+    { WHACK_BACK, WHACK_FRONT, 804, 1006, 1024, 0, 640, 30, 24 },
+    { WHACK_FRONT, WHACK_NEAR, 804, 1006, 1024, 0, 640, 30, 24 },
+    { WHACK_BACK, WHACK_FRONT, 1006, 1208, 1024, 0, 1792, 24, 20 },
+    { WHACK_FRONT, WHACK_NEAR, 1006, 1208, 1024, 0, 1792, 24, 20 },
+};
+
+// A corner of a piece of the floor or the back wall: one of the room's own, as it is, or black WHACK_ASIDE to its left
+// (-1) or right (1), at WHACK_NEAR (1), or both.
+typedef struct {
+    u8 corner;
+    s8 aside;
+    s8 near;
+} WhackCorner;
+
+#define WHACK_GROUNDS 9
+#define WHACK_FLOORS 5
+#define WHACK_BACK_LOWS 7
+
+// The floor's (corners 4 to 7), the back wall's tall bricks (12 to 15), and its small ones (20 to 23).
+static const WhackCorner whack_ground_corners[WHACK_GROUNDS][4] = {
+    { { 6, 0, 0 }, { 5, 0, 0 }, { 5, 0, 1 }, { 6, 0, 1 } },
+    { { 7, 0, 0 }, { 6, 0, 0 }, { 6, 1, 0 }, { 7, 1, 0 } },
+    { { 5, 0, 0 }, { 4, 0, 0 }, { 4, -1, 0 }, { 5, -1, 0 } },
+    { { 6, 0, 0 }, { 6, 0, 1 }, { 6, 1, 1 }, { 6, 1, 0 } },
+    { { 5, 0, 0 }, { 5, -1, 0 }, { 5, -1, 1 }, { 5, 0, 1 } },
+    { { 15, 0, 0 }, { 14, 0, 0 }, { 14, 1, 0 }, { 15, 1, 0 } },
+    { { 13, 0, 0 }, { 12, 0, 0 }, { 12, -1, 0 }, { 13, -1, 0 } },
+    { { 21, 0, 0 }, { 20, 0, 0 }, { 20, 1, 0 }, { 21, 1, 0 } },
+    { { 23, 0, 0 }, { 22, 0, 0 }, { 22, -1, 0 }, { 23, -1, 0 } },
+};
+
+static unk2C0C0StructE0 whack_vertices[2][WHACK_PIECES][4];
+static unk2C0C0StructE0 whack_grounds[WHACK_GROUNDS][4];
+static Gfx whack_list[WHACK_LIST_LONGEST];
+
+// One piece of a side wall (side 0 left, 1 right): its four corners, in the order the room's own quads have them.
+static void whack_wall_piece(s32 side, s32 piece, const unk2C0C0StructE0* room) {
+    const WhackPiece* row = &whack_pieces[piece];
+    s32 c;
+
+    for (c = 0; c < 4; c++) {
+        unk2C0C0StructE0* v = &whack_vertices[side][piece][c];
+        // Left: near top, near bottom, far bottom, far top; right the other way round, so each faces the room.
+        s32 near = (c < 2) == (side == 0);
+        s32 top = c == 0 || c == 3;
+        s32 z = near ? row->near : row->far;
+        s32 light = z == WHACK_NEAR ? 0 : top ? row->top_light : row->bottom_light;
+        s32 step = z - WHACK_FRONT;
+        // The wall's corner whose colour this one takes: the near one, at the foot for the tall bricks' own, or the
+        // back one at the top.
+        const unk2C0C0StructE0* lit = z == WHACK_BACK ? &room[19] : (piece == 0 && !top) ? &room[1] : &room[16];
+
+        *v = *lit;
+        v->unk_00 = side == 0 ? -WHACK_WALL : WHACK_WALL;
+        v->unk_02 = top ? row->top : row->bottom;
+        v->unk_04 = z;
+        // The textures go 4096 (the small bricks' 4101) along the wall's 1112, from the right wall's near end and to
+        // the left one's.
+        if (piece == 0) {
+            v->unk_08 = side == 0 ? 4096 + step * 4096 / 1112 : -(step * 4096 / 1112);
+        } else {
+            v->unk_08 = (side == 0 ? 4101 + step * 4101 / 1112 : 2042 - step * 4102 / 1112) + row->along;
+        }
+        v->unk_0A = top ? row->top_t : row->bottom_t;
+        v->unk_0C.r = lit->unk_0C.r * light / 100;
+        v->unk_0C.g = lit->unk_0C.g * light / 100;
+        v->unk_0C.b = lit->unk_0C.b * light / 100;
+    }
+}
+
+static void whack_ground_piece(s32 piece, const unk2C0C0StructE0* room) {
+    s32 c;
+
+    for (c = 0; c < 4; c++) {
+        const WhackCorner* row = &whack_ground_corners[piece][c];
+        unk2C0C0StructE0* v = &whack_grounds[piece][c];
+
+        *v = room[row->corner];
+        if (row->aside == 0 && row->near == 0) {
+            continue;
+        }
+        v->unk_00 += row->aside * WHACK_ASIDE;
+        v->unk_04 += row->near * (WHACK_NEAR - WHACK_FRONT);
+        // The floor's texture goes 8192 across its 1098, from the right, and down its 1112; the back wall's two about
+        // 4096 across, from the right.
+        v->unk_08 -= row->aside * WHACK_ASIDE * (piece < WHACK_FLOORS ? 8192 : 4096) / 1098;
+        v->unk_0A += row->near * (WHACK_NEAR - WHACK_FRONT) * 8192 / 1112;
+        v->unk_0C.r = 0;
+        v->unk_0C.g = 0;
+        v->unk_0C.b = 0;
+    }
+}
+
+static u32* whack_quad(u32* to, const unk2C0C0StructE0* corners) {
+    *to++ = (WHACK_CMD_VTX << 24) | (4 << 12) | (4 << 1);
+    *to++ = (u32)corners;
+    *to++ = (WHACK_CMD_QUAD << 24) | 0x000204;
+    *to++ = 0x000406;
+    return to;
+}
+
+static void whack_walls_carried_on(unk2C0C0StructC0* data) {
+    const unk2C0C0StructE0* room;
+    u32* list;
+    u32* to = (u32*)whack_list;
+    s32 length;
+    s32 drawn = 0;
+    s32 made = 0;
+    s32 grounds = 0;
+    s32 side;
+    s32 piece;
+    s32 c;
+
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    room = data->unk_04 != NULL ? data->unk_04 : data->unk_08[0];
+    list = (u32*)data->unk_00[0];
+    // Only the room as the game made it: its left wall's two near top corners.
+    if (room == NULL || ((u32)list >> 24) != 0x80 || room[0].unk_00 != -WHACK_WALL || room[0].unk_02 != 400 ||
+        room[0].unk_04 != WHACK_FRONT || room[16].unk_00 != -WHACK_WALL || room[16].unk_02 != 602 ||
+        room[16].unk_04 != WHACK_FRONT) {
+        return;
+    }
+    for (length = 0; length < WHACK_LIST_LONGEST && (list[length * 2] >> 24) != WHACK_CMD_ENDDL; length++) {}
+    if (length >= WHACK_LIST_LONGEST) {
+        return;
+    }
+    for (side = 0; side < 2; side++) {
+        for (piece = 0; piece < WHACK_PIECES; piece++) {
+            whack_wall_piece(side, piece, room);
+        }
+    }
+    for (piece = 0; piece < WHACK_GROUNDS; piece++) {
+        whack_ground_piece(piece, room);
+    }
+    // The room's vertices' colours are in place of its lights, as in its own list.
+    *to++ = 0xD9FDFFFF;
+    *to++ = 0;
+    // The commands before a load of corners, from the last quad on, set that quad's texture: before the floor's (from
+    // corner 4) the floor's, before the right and back walls' lower ones (from 8) the tall bricks', before the three
+    // walls' upper ones (from 16) the small ones'.
+    for (c = 0; c < length; c++) {
+        u32 op = list[c * 2] >> 24;
+        u32 first = (list[c * 2 + 1] - 0x01000000) / sizeof(unk2C0C0StructE0);
+
+        if (op == WHACK_CMD_TRI2 || op == WHACK_CMD_QUAD) {
+            drawn = c + 1;
+        }
+        if (op == WHACK_CMD_VTX && (first == 4 || first == 8 || first == 16)) {
+            s32 last = first == 4 ? 0 : first == 8 ? 1 : WHACK_PIECES;
+            s32 last_ground = first == 4 ? WHACK_FLOORS : first == 8 ? WHACK_BACK_LOWS : WHACK_GROUNDS;
+            s32 i;
+
+            // Room for these commands, each quad's two, and the two that end the list.
+            if (((u32)to - (u32)whack_list) / 8 + (c - drawn) + (last - made) * 4 + (last_ground - grounds) * 2 + 2 > WHACK_LIST_LONGEST) {
+                return;
+            }
+            for (i = drawn; i < c; i++) {
+                *to++ = list[i * 2];
+                *to++ = list[i * 2 + 1];
+            }
+            for (; grounds < last_ground; grounds++) {
+                to = whack_quad(to, whack_grounds[grounds]);
+            }
+            for (; made < last; made++) {
+                for (side = 0; side < 2; side++) {
+                    to = whack_quad(to, whack_vertices[side][made]);
+                }
+            }
+        }
+    }
+    if (made != WHACK_PIECES || grounds != WHACK_GROUNDS) {
+        return;
+    }
+    // Its lights back on, as the room's list leaves them.
+    *to++ = 0xD9FFFFFF;
+    *to++ = 0x00020000;
+    *to++ = WHACK_CMD_ENDDL << 24;
+    *to++ = 0;
+    // The room's list goes on into this one where it ended.
+    list[length * 2 + 1] = (u32)whack_list;
+    list[length * 2] = (WHACK_CMD_LIST << 24) | 0x00010000;
+}
+
 void widescreen_form_loaded(s16 model) {
     u32 i;
 
@@ -3833,6 +4087,9 @@ void widescreen_form_loaded(s16 model) {
     }
     if (current_overlay == 0x09 && form_file == 0x1B0000) {
         stage_corners_moved(D_800F2B7C[model].unk_6C, pipe_maze_corners, ARRAY_COUNT(pipe_maze_corners));
+    }
+    if (current_overlay == 0x0F && form_file == WHACK_ROOM_FILE) {
+        whack_walls_carried_on(D_800F2B7C[model].unk_6C);
     }
     if (current_overlay == 0x0A && form_file == 0x1C0001) {
         stage_corners_moved(D_800F2B7C[model].unk_6C, ghost_guess_corners, ARRAY_COUNT(ghost_guess_corners));

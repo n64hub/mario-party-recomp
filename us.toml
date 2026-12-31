@@ -1002,6 +1002,36 @@ func = "func_800F87F4_BumperBalls"
 before_vram = 0x800F8968
 text = "{ void widescreen_bumper_blooper_x(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = ctx->f20.fl; c.r5 = ctx->r16 + 0x14; widescreen_bumper_blooper_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
 
+# Tightrope Treachery's Blooper comes from past the picture's edge and takes the fallen player back past it, rather than
+# 4:3's (patches/widescreen.c, widescreen_tightrope_blooper): its frame function, each place multiplied by the patch's
+# answer as the game has it in a register, the game's other registers kept. In order: the x it starts at (f0, before it
+# is stored), its speed on the way in (f20), the x it swims off to (f2), its speed on the way there (f20), and how near
+# that x it is hidden (f0).
+[[patches.hook]]
+func = "func_800FB3F4_TightropeTreachery"
+before_vram = 0x800FB540
+text = "{ void widescreen_tightrope_blooper(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tightrope_blooper(rdram, &c); ctx->f0.fl *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB3F4_TightropeTreachery"
+before_vram = 0x800FB64C
+text = "{ void widescreen_tightrope_blooper(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tightrope_blooper(rdram, &c); ctx->f20.d *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB3F4_TightropeTreachery"
+before_vram = 0x800FB7C4
+text = "{ void widescreen_tightrope_blooper(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tightrope_blooper(rdram, &c); ctx->f2.fl *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB3F4_TightropeTreachery"
+before_vram = 0x800FB81C
+text = "{ void widescreen_tightrope_blooper(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tightrope_blooper(rdram, &c); ctx->f20.d *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB3F4_TightropeTreachery"
+before_vram = 0x800FB8B0
+text = "{ void widescreen_tightrope_blooper(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tightrope_blooper(rdram, &c); ctx->f0.d *= c.f0.fl; }"
+
 # Paddle Battle's river: its four water sections moved so their edges meet, and the joins of its waters and of its
 # grounds made exact (patches/paddle_battle.c), once its setup (func_800FBC00_PaddleBattle) has placed the last, with
 # its object in s2. The game's registers are kept around the call.
@@ -1208,6 +1238,25 @@ text = "{ void widescreen_rope_players(uint8_t*, recomp_context*); recomp_contex
 func = "omMain"
 before_vram = 0x8005EAB4
 text = "{ if ((uint32_t)MEM_W(0x14, ctx->r16) == 0x800F7F14u) { void widescreen_rope_player_drawn(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r16; widescreen_rope_player_drawn(rdram, &c); } }"
+
+# Deep Sea Divers' picture behind the water given edges like the rest of it, as its sprite is made
+# (patches/deep_sea_divers.c, deep_sea_divers_picture).
+[[patches.hook]]
+func = "func_800FD494_DeepSeaDivers"
+before_vram = 0x800FD564
+text = "{ void deep_sea_divers_picture(uint8_t*, recomp_context*); recomp_context saved = *ctx; deep_sea_divers_picture(rdram, ctx); *ctx = saved; }"
+
+# And a diver's line tied to its back while it is drawn (deep_sea_divers_line_start, and _end puts the game's own numbers
+# back): once the line's record is found, in s4, and after its last triangle.
+[[patches.hook]]
+func = "func_800FE378_DeepSeaDivers"
+before_vram = 0x800FE434
+text = "{ void deep_sea_divers_line_start(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r20; deep_sea_divers_line_start(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800FE378_DeepSeaDivers"
+before_vram = 0x800FE9A4
+text = "{ void deep_sea_divers_line_end(uint8_t*, recomp_context*); recomp_context saved = *ctx; deep_sea_divers_line_end(rdram, ctx); *ctx = saved; }"
 
 # Platform Peril's fallen platforms hidden once parked (patches/widescreen.c, widescreen_platform_parked): the end of
 # each of its platforms' two frame functions, with the platform's object in s2. The game's registers are kept around

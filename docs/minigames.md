@@ -52,7 +52,7 @@ issues.
 | Grab Bag (0x1C) | narrower: 2.65 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Grab+Bag%22) |
 | Bobsled Run (0x1D) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bobsled+Run%22) |
 | Bumper Balls (0x1E) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bumper+Balls%22) |
-| Tightrope Treachery (0x1F) | narrower: 1.8 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Tightrope+Treachery%22) |
+| Tightrope Treachery (0x1F) | narrower: 1.8 | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Tightrope+Treachery%22) |
 | Knock Block Tower (0x20) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Knock+Block+Tower%22) |
 | Tipsy Tourney (0x21) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Tipsy+Tourney%22) |
 | Bombs Away (0x22) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bombs+Away%22) |
