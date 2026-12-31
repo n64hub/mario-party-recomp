@@ -1025,6 +1025,36 @@ func = "func_800FB2E4_BombsAway"
 before_vram = 0x800FB71C
 text = "{ void widescreen_bombs_blooper_times(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_bombs_blooper_times(rdram, &c); ctx->f20.d *= c.f0.fl; }"
 
+# Tightrope Treachery's Blooper comes from past the picture's edge and takes the fallen player back past it, rather than
+# 4:3's (patches/widescreen.c, widescreen_tightrope_blooper): its frame function, each place multiplied by the patch's
+# answer as the game has it in a register, the game's other registers kept. In order: the x it starts at (f0, before it
+# is stored), its speed on the way in (f20), the x it swims off to (f2), its speed on the way there (f20), and how near
+# that x it is hidden (f0).
+[[patches.hook]]
+func = "func_800FB3F4_TightropeTreachery"
+before_vram = 0x800FB540
+text = "{ void widescreen_tightrope_blooper(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tightrope_blooper(rdram, &c); ctx->f0.fl *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB3F4_TightropeTreachery"
+before_vram = 0x800FB64C
+text = "{ void widescreen_tightrope_blooper(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tightrope_blooper(rdram, &c); ctx->f20.d *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB3F4_TightropeTreachery"
+before_vram = 0x800FB7C4
+text = "{ void widescreen_tightrope_blooper(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tightrope_blooper(rdram, &c); ctx->f2.fl *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB3F4_TightropeTreachery"
+before_vram = 0x800FB81C
+text = "{ void widescreen_tightrope_blooper(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tightrope_blooper(rdram, &c); ctx->f20.d *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB3F4_TightropeTreachery"
+before_vram = 0x800FB8B0
+text = "{ void widescreen_tightrope_blooper(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_tightrope_blooper(rdram, &c); ctx->f0.d *= c.f0.fl; }"
+
 # Paddle Battle's river: its four water sections moved so their edges meet, and the joins of its waters and of its
 # grounds made exact (patches/paddle_battle.c), once its setup (func_800FBC00_PaddleBattle) has placed the last, with
 # its object in s2. The game's registers are kept around the call.
