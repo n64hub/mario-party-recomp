@@ -1,0 +1,1 @@
+- **Tightrope Treachery's Blooper takes a fallen player all the way out of a widescreen picture.** ([n64hub/mario-party-trinity-recomp#999](https://github.com/n64hub/mario-party-trinity-recomp/issues/999), thanks to clintosfan) Both vanished in the sea, short of the window's side.
