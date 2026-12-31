@@ -1,1 +1,2 @@
 - **Balloon Burst's back wall window keeps its stone frame as the camera closes in on the winner.** For a frame or two at a time as the camera shook, the frame vanished behind a flat patch of sky, or bricks showed through the window.
+- **Musical Mushroom's grass is one even ground in widescreen.** The ground's top left and right corners were brighter than the grass beside them. The grass and its shading now go on evenly to the window's sides.

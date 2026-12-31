@@ -1525,13 +1525,15 @@ void widescreen_limbo_scenery(void) {
 // camera's settled view looks down past the square's left and right sides at the top of a picture wider than 4:3, and its
 // opening turn round the stage past its edges, where the frame's clear showed black. Widening the floor would take the
 // sand ring out from under the players and the mushrooms with it, so it keeps its size, and a copy of it lies beside
-// each of its sides and corners, the grass going on at its own scale. Each copy is turned half round, so that a corner's
-// meets the floor as its mirror image across both edges and a side's meets it with the floor's opposite edge, whose
-// grass and shading are closer to its own than the edge a copy not turned would bring (a mirrored copy, with a scale
-// below 0, is not drawn). They are a little lower than the floor, so that the game's own floor is the one drawn where
-// they overlap, and each copy's sand ring is over 2200 from the middle, past what the camera sees. us.toml's hook calls
-// this once the setup has made the floor; nothing moves them after. They take 8 of the game's 128 forms, of which the
-// minigame uses 88.
+// each of its sides and corners, the grass going on at its own scale. The floor is one quad, its shade going from dark
+// along its far edge to light along its near one and alike from left to right. So a copy to its left or right lies as the
+// floor does, its shade going on from the floor's (its grass tiles from side to side), and those past its far and near
+// edges are turned half round, so that dark meets dark and light meets light. A side's copy turned as well had its light
+// end at the back, a bright patch in each top corner of a wide picture. (A mirrored copy, with a scale below 0, is not
+// drawn.) They are a little lower than the floor, so that the game's own floor is the one drawn where they overlap, and
+// each copy's sand ring is over 2200 from the middle, past what the camera sees at 16:9 (at 32:9 part of the side
+// copies' rings shows at the picture's edges). us.toml's hook calls this once the setup has made the floor; nothing moves
+// them after. They take 8 of the game's 128 forms, of which the minigame uses 88.
 #define MUSHROOM_FLOOR_STEP 2874.0f
 #define MUSHROOM_FLOOR_BELOW 2.0f
 
@@ -1553,7 +1555,7 @@ void widescreen_musical_floor(omObjData* stage) {
             D_800F2B7C[copy].unk_24 = x * MUSHROOM_FLOOR_STEP;
             D_800F2B7C[copy].unk_28 = -MUSHROOM_FLOOR_BELOW;
             D_800F2B7C[copy].unk_2C = z * MUSHROOM_FLOOR_STEP;
-            D_800F2B7C[copy].unk_34 = 180.0f; // its turn about the up axis, in degrees
+            D_800F2B7C[copy].unk_34 = z == 0 ? 0.0f : 180.0f; // its turn about the up axis, in degrees
         }
     }
 }
