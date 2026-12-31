@@ -1065,7 +1065,10 @@ f32 widescreen_piranhas_rain_x(f32 x) {
 // wider picture, made a third more: a step every few game frames, while the views below them moved on every frame.
 // us.toml's hook calls this after the game has placed them: it asks the engine to draw each one's texels the part of
 // a pixel below its x further right, in quarter pixels (recomp_hud_sprite_nudge), their rectangles staying on whole
-// pixels, so a racer moves a quarter pixel at a time with its progress.
+// pixels, so a racer moves a quarter pixel at a time with its progress. The engine moves each sprite over the bar out
+// across a wider picture by its own x, so the heads came out further right of their sled than the game puts them, by
+// the picture's share of the 14 and 4 pixels between them: it is told that they go with their team's sled, the start
+// mark's group (recomp_hud_bar_follow), and moves them as far as it.
 typedef struct {
     f32 progress;
     u8 unk_04[0x20];
@@ -1077,7 +1080,9 @@ extern BobsledTeam D_800FF2A8_BobsledRun[2];
 // Slot Machine's name at this address, which is Bobsled Run's start marks' groups in its overlay.
 extern s16 D_800FFADA_SlotMachine[2];
 
-static void widescreen_bobsled_nudge(s16 index, f32 x) {
+void recomp_hud_bar_follow(void* group, void* lead);
+
+static void widescreen_bobsled_nudge(s16 index, s16 sled, f32 x) {
     u8* group = (index < 0) ? NULL : D_800EE330[index];
     s32 whole = (s32) x;
 
@@ -1085,6 +1090,9 @@ static void widescreen_bobsled_nudge(s16 index, f32 x) {
         return;
     }
     recomp_hud_sprite_nudge(*(void**) (group + 0xC), (s32) ((x - (f32) whole) * 4.0f + 0.5f), 0);
+    if ((index != sled) && (sled >= 0)) {
+        recomp_hud_bar_follow(group, D_800EE330[sled]);
+    }
 }
 
 void widescreen_bobsled_racers(void) {
@@ -1093,9 +1101,11 @@ void widescreen_bobsled_racers(void) {
     for (i = 0; i < 2; i++) {
         f32 x = D_800FF2A8_BobsledRun[i].progress * 262.0f + 20.0f;
 
-        widescreen_bobsled_nudge(D_800FFADA_SlotMachine[i], x - 2.0f);
-        widescreen_bobsled_nudge(D_800FF2A8_BobsledRun[i].heads[0], x + 12.0f);
-        widescreen_bobsled_nudge(D_800FF2A8_BobsledRun[i].heads[1], x + 2.0f);
+        s16 sled = D_800FFADA_SlotMachine[i];
+
+        widescreen_bobsled_nudge(sled, sled, x - 2.0f);
+        widescreen_bobsled_nudge(D_800FF2A8_BobsledRun[i].heads[0], sled, x + 12.0f);
+        widescreen_bobsled_nudge(D_800FF2A8_BobsledRun[i].heads[1], sled, x + 2.0f);
     }
 }
 
