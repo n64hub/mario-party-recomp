@@ -298,6 +298,7 @@ target_sources(MarioPartyRecompiled PRIVATE
     ${CMAKE_SOURCE_DIR}/src/game/model_tiles.cpp
     ${CMAKE_SOURCE_DIR}/src/game/huge_forms.cpp
     ${CMAKE_SOURCE_DIR}/src/game/tug_o_war_sun.cpp
+    ${CMAKE_SOURCE_DIR}/src/game/ghost_guess_shadows.cpp
     ${CMAKE_SOURCE_DIR}/src/game/character_models.cpp
     ${CMAKE_SOURCE_DIR}/src/game/netplay.cpp
     ${CMAKE_SOURCE_DIR}/src/game/frame_facts.cpp

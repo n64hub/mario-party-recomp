@@ -308,6 +308,15 @@ func = "func_800FAE90_TugOWar"
 before_vram = 0x800FB6D8
 text = "{ void mp_tug_sun_end(uint8_t*, gpr); mp_tug_sun_end(rdram, ctx->r3); }"
 
+# Ghost Guess's shadows, stretched by a factor that jumped between 1.1 and 1.25 as a Boo's facing passed 100 and 260
+# degrees, eased from one to the other instead (src/game/ghost_guess_shadows.cpp says why): just before
+# func_800FA764_GhostGuess multiplies the shadow's length by it, in f0 whichever it took. The Boo is at s1, its facing
+# at 0x20.
+[[patches.hook]]
+func = "func_800FA764_GhostGuess"
+before_vram = 0x800FB1D0
+text = "{ double mp_ghost_guess_shadow_length(float); recomp_context c = *ctx; c.f0.u32l = MEM_W(0x20, ctx->r17); ctx->f0.d = mp_ghost_guess_shadow_length(c.f0.fl); }"
+
 # A screen wipe past 4:3 (lib/mario-party-engine/src/wipe.cpp says how): the wipe module's whole-screen rectangle
 # (func_800728F4(gfx, alpha), out through 0x800729C0), and a shape wipe (func_8007420C(gfx, size, alpha)): its size, a
 # float in a1, made larger as it starts for a picture wider than 4:3, and, with gfx in t0, its draws (from 0x80074250,
