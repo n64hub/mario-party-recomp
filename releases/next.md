@@ -1,0 +1,1 @@
+- **Ghost Guess's shadows move smoothly on the cave's side walls in a wide window** ([n64hub/mario-party-trinity-recomp#1001](https://github.com/n64hub/mario-party-trinity-recomp/issues/1001), thanks to clintosfan). The shadow of a Boo at the far left or right jumped longer or shorter from one frame to the next as the Boo went round.
