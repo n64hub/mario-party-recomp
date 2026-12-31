@@ -949,7 +949,8 @@ text = "{ void widescreen_musical_floor(uint8_t*, recomp_context*); recomp_conte
 
 # The stone tower of Hot Bob-omb, Bash 'n' Cash and Grab Bag carried on past its walls' ends with a wider copy under it
 # (patches/widescreen.c, widescreen_tower): each one's room setup about to return, with the object in s0 (Hot Bob-omb,
-# Bash 'n' Cash) or s1 (Grab Bag) and the slot of its tower in a1.
+# Bash 'n' Cash) or s1 (Grab Bag) and the slot of its tower in a1. Grab Bag's wall is then opened behind its door
+# (patches/grab_bag.c), after the copy, whose reading of the tower's list ends where the game's does.
 [[patches.hook]]
 func = "func_800F6A10_HotBobOmb"
 before_vram = 0x800F6AE0
@@ -963,7 +964,7 @@ text = "{ void widescreen_tower(uint8_t*, recomp_context*); recomp_context saved
 [[patches.hook]]
 func = "func_800F738C_GrabBag"
 before_vram = 0x800F745C
-text = "{ void widescreen_tower(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r17; ctx->r5 = 0; widescreen_tower(rdram, ctx); *ctx = saved; }"
+text = "{ void widescreen_tower(uint8_t*, recomp_context*); void grab_bag_doorway(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r17; ctx->r5 = 0; widescreen_tower(rdram, ctx); *ctx = saved; ctx->r4 = ctx->r17; grab_bag_doorway(rdram, ctx); *ctx = saved; }"
 
 # The seas and fields widened in x as they are made (patches/widescreen.c, widen_object and widen_model): each setup once
 # its stage is made, with its model's index in v0 or its object in s1. The game's registers are kept around the
