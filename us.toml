@@ -258,7 +258,8 @@ func = "func_800F92D4_BuriedTreasure"
 before_vram = 0x800F96DC
 text = "{ void widescreen_buried_tunnels(uint8_t*, recomp_context*); recomp_context saved = *ctx; widescreen_buried_tunnels(rdram, ctx); *ctx = saved; }"
 
-# The racers over that bar moved on by a quarter pixel at a time (patches/widescreen.c, widescreen_bobsled_racers):
+# The racers over that bar moved on by a quarter pixel at a time, their heads kept on their sleds
+# (patches/widescreen.c, widescreen_bobsled_racers):
 # called once the race's frame function has placed their six sprite groups, after its last call to place one.
 [[patches.hook]]
 func = "func_800F6F20_BobsledRun"
