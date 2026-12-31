@@ -133,6 +133,10 @@ set(RT64_SCISSOR_INSIDE_FRAMEBUFFER ON)
 # at a choice in Mushroom Village's houses, one 24-pixel rect, slid to its place a game frame at a time, 30 steps a
 # second, while the room turned to it at the display's rate.
 set(RT64_INTERPOLATE_RECT_SCROLLS ON)
+# A view the game slides or opens by its scissor alone is drawn between its two places in the frames between, as with
+# Emscripten (RT64_INTERPOLATE_SCISSORS): without it the line that comes down between Bowl Over's two views stepped once
+# a game frame, while the world in both moved on every frame.
+set(RT64_INTERPOLATE_SCISSORS ON)
 # A texrect that samples a texture is drawn at its quarter-pixel corners, its texture from its top, not on the whole
 # pixels they round to (RT64_SUBPIXEL_TEXRECTS): the minigame roulette's banner, which the game bobs on a sine in
 # whole-pixel steps, is drawn a quarter pixel at a time (patches/roulette_banner.c), where it jumped 5 pixels at a
