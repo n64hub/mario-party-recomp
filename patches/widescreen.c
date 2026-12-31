@@ -1531,8 +1531,9 @@ void widescreen_limbo_scenery(void) {
 // edges are turned half round, so that dark meets dark and light meets light. A side's copy turned as well had its light
 // end at the back, a bright patch in each top corner of a wide picture. (A mirrored copy, with a scale below 0, is not
 // drawn.) They are a little lower than the floor, so that the game's own floor is the one drawn where they overlap, and
-// each copy's sand ring is over 2200 from the middle, past what the camera sees. us.toml's hook calls this once the
-// setup has made the floor; nothing moves them after. They take 8 of the game's 128 forms, of which the minigame uses 88.
+// each copy's sand ring is over 2200 from the middle, past what the camera sees at 16:9 (at 32:9 part of the side
+// copies' rings shows at the picture's edges). us.toml's hook calls this once the setup has made the floor; nothing moves
+// them after. They take 8 of the game's 128 forms, of which the minigame uses 88.
 #define MUSHROOM_FLOOR_STEP 2874.0f
 #define MUSHROOM_FLOOR_BELOW 2.0f
 
