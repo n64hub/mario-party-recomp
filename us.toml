@@ -1010,6 +1010,30 @@ func = "func_800F87F4_BumperBalls"
 before_vram = 0x800F8968
 text = "{ void widescreen_bumper_blooper_x(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = ctx->f20.fl; c.r5 = ctx->r16 + 0x14; widescreen_bumper_blooper_x(rdram, &c); ctx->f20.fl = c.f0.fl; }"
 
+# Bombs Away's Blooper comes in from and drags its player out past the picture's edge rather than 4:3's
+# (patches/widescreen.c, widescreen_bombs_blooper_times), all in its frame function: the x it is put at, in f0 before
+# it is stored; its speed towards the player, the double in f20; the x it swims out to, in f2; and its speed out
+# there, in f20 again. Each is multiplied by the patch's answer and the game's other registers are kept.
+[[patches.hook]]
+func = "func_800FB2E4_BombsAway"
+before_vram = 0x800FB48C
+text = "{ void widescreen_bombs_blooper_times(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_bombs_blooper_times(rdram, &c); ctx->f0.fl *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB2E4_BombsAway"
+before_vram = 0x800FB564
+text = "{ void widescreen_bombs_blooper_times(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_bombs_blooper_times(rdram, &c); ctx->f20.d *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB2E4_BombsAway"
+before_vram = 0x800FB6BC
+text = "{ void widescreen_bombs_blooper_times(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_bombs_blooper_times(rdram, &c); ctx->f2.fl *= c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800FB2E4_BombsAway"
+before_vram = 0x800FB71C
+text = "{ void widescreen_bombs_blooper_times(uint8_t*, recomp_context*); recomp_context c = *ctx; widescreen_bombs_blooper_times(rdram, &c); ctx->f20.d *= c.f0.fl; }"
+
 # Tightrope Treachery's Blooper comes from past the picture's edge and takes the fallen player back past it, rather than
 # 4:3's (patches/widescreen.c, widescreen_tightrope_blooper): its frame function, each place multiplied by the patch's
 # answer as the game has it in a register, the game's other registers kept. In order: the x it starts at (f0, before it

@@ -1902,6 +1902,20 @@ f32 widescreen_bumper_blooper_x(f32 x, f32 *speed) {
     return x * wider;
 }
 
+// Bombs Away (overlay 0x22)'s Blooper: one, that fetches the players knocked into the sea in turn
+// (func_800FB2E4_BombsAway, its frame function). It is put at x -800 or 800 on the side the player fell, swims in to
+// the player, drags them out towards x -1000 or 1000 and is hidden with them within 50 of it: just off a 4:3 picture's
+// sides, and inside a wider one, where the Blooper appeared in the open sea and the two of them vanished in it.
+// us.toml's hooks multiply both of those x's, and the speed it swims at each way, by this: how many times wider than
+// 4:3 the picture is, so it comes in from past the window's side and takes the player back out past it. The faster
+// swim keeps a player waiting longer than at 4:3 only by how far out they fell, and nothing but the next player in the
+// sea waits on the Blooper: the round goes on without it. At 4:3 this is 1 and all of it is the game's.
+f32 widescreen_bombs_blooper_times(void) {
+    f32 wider = play_aspect_ratio() * (3.0f / 4.0f);
+
+    return (wider > 1.0f) ? wider : 1.0f;
+}
+
 // Tightrope Treachery (overlay 0x1F)'s Blooper: once the player on the rope has fallen in, it comes for them
 // (func_800FB3F4_TightropeTreachery, its frame function). The game puts it at x 900 or -900, on the side they fell,
 // swims it in to them and then off with them towards 1000 or -1000, and hides both within 10 of that: past a 4:3
@@ -2731,13 +2745,16 @@ void widescreen_coin_block_bash_stage(omObjData* stage) {
 // copy is the model's own form copied (func_80023FC8), its vertices and textures shared. A row's copy is one of two:
 // - x 0: two tiles, the model laid again either side of itself, a model's width away (its vertices' x extent, by its
 //   scale), at its size. Memory Match's field and Pipe Maze's brick wall have props on them that a stretched copy would
-//   stretch; side by side, the field, its trees and the wall's lamps go on as they are.
+//   stretch; side by side, the field, its trees and the wall's lamps go on as they are. Bombs Away's sea is one the
+//   minigame moves: every other point of its 8 by 5 squares goes some 40 up and down in waves, all but its rim. A wider
+//   copy 4 below it had its waves at other places, so it rose through the game's sea all over the picture, at 4:3 too:
+//   a second water line across the Blooper and the players in the sea, and the water over them twice as thick there.
+//   Side by side the still rims meet, in the same water (a square is one whole picture of it).
 // - otherwise: one wider copy laid behind it, scaled about the model's origin x times in x and z times in z and lowered
 //   by `below`: where both are seen the game's model is in front, a wall's copy behind the wall and a floor's under
-//   the floor, so the game's model is drawn as before and the copy only past its edges, a wall, a floor or a sea going
-//   on in the same stones, tiles, sand or water, larger by the scale. z is more than 1 where the end is also at the
-//   stage's near or far edge: Desert Dash's far ground. Not Bombs Away's sea, whose far edge is its horizon: a deeper
-//   copy reached past it into the sky, a band of far water there.
+//   the floor, so the game's model is drawn as before and the copy only past its edges, a wall or a floor going on
+//   in the same stones, tiles or sand, larger by the scale. z is more than 1 where the end is also at the stage's near
+//   or far edge: Desert Dash's far ground.
 // Only a stage: a copy kept with a model the game moves (Bombs Away's Blooper, 0x350008) is drawn wide about it.
 // The game never moves these stages, but each copy is kept with its model each frame anyway
 // (widescreen_stage_copies_placed, from func_8001D658): its place, turn and scale, and whether the game hides it. A
@@ -2754,7 +2771,7 @@ typedef struct {
 static const StageCopy stage_copies[] = {
     { 0x00, 0x120000, 0.0f, 1.0f, 0.0f },  // Memory Match
     { 0x09, 0x1B0000, 0.0f, 1.0f, 0.0f },  // Pipe Maze
-    { 0x22, 0x350001, 3.0f, 1.0f, 4.0f },  // Bombs Away
+    { 0x22, 0x350001, 0.0f, 1.0f, 0.0f },  // Bombs Away
     { 0x27, 0x3B0000, 3.0f, 3.0f, 4.0f },  // Desert Dash
 };
 
