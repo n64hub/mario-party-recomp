@@ -1238,6 +1238,25 @@ func = "omMain"
 before_vram = 0x8005EAB4
 text = "{ if ((uint32_t)MEM_W(0x14, ctx->r16) == 0x800F7F14u) { void widescreen_rope_player_drawn(uint8_t*, recomp_context*); recomp_context c = *ctx; c.r4 = ctx->r16; widescreen_rope_player_drawn(rdram, &c); } }"
 
+# Deep Sea Divers' picture behind the water given edges like the rest of it, as its sprite is made
+# (patches/deep_sea_divers.c, deep_sea_divers_picture).
+[[patches.hook]]
+func = "func_800FD494_DeepSeaDivers"
+before_vram = 0x800FD564
+text = "{ void deep_sea_divers_picture(uint8_t*, recomp_context*); recomp_context saved = *ctx; deep_sea_divers_picture(rdram, ctx); *ctx = saved; }"
+
+# And a diver's line tied to its back while it is drawn (deep_sea_divers_line_start, and _end puts the game's own numbers
+# back): once the line's record is found, in s4, and after its last triangle.
+[[patches.hook]]
+func = "func_800FE378_DeepSeaDivers"
+before_vram = 0x800FE434
+text = "{ void deep_sea_divers_line_start(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r20; deep_sea_divers_line_start(rdram, ctx); *ctx = saved; }"
+
+[[patches.hook]]
+func = "func_800FE378_DeepSeaDivers"
+before_vram = 0x800FE9A4
+text = "{ void deep_sea_divers_line_end(uint8_t*, recomp_context*); recomp_context saved = *ctx; deep_sea_divers_line_end(rdram, ctx); *ctx = saved; }"
+
 # Platform Peril's fallen platforms hidden once parked (patches/widescreen.c, widescreen_platform_parked): the end of
 # each of its platforms' two frame functions, with the platform's object in s2. The game's registers are kept around
 # the call, which is made between two of its instructions.
