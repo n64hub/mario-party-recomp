@@ -1525,20 +1525,25 @@ void widescreen_limbo_scenery(void) {
 // camera's settled view looks down past the square's left and right sides at the top of a picture wider than 4:3, and its
 // opening turn round the stage past its edges, where the frame's clear showed black. Widening the floor would take the
 // sand ring out from under the players and the mushrooms with it, so it keeps its size, and a copy of it lies beside
-// each of its sides and corners, the grass going on at its own scale. Each copy is turned half round, so that a corner's
-// meets the floor as its mirror image across both edges and a side's meets it with the floor's opposite edge, whose
-// grass and shading are closer to its own than the edge a copy not turned would bring (a mirrored copy, with a scale
-// below 0, is not drawn). They are a little lower than the floor, so that the game's own floor is the one drawn where
-// they overlap, and each copy's sand ring is over 2200 from the middle, past what the camera sees. us.toml's hook calls
-// this once the setup has made the floor; nothing moves them after. They take 8 of the game's 128 forms, of which the
-// minigame uses 88.
+// each of its sides and corners, the grass going on at its own scale. The floor is one quad, shaded from dark along its
+// far edge (z -1440, 0xB2) to full along its near one (0xFF), alike from left to right, so each copy is the floor's
+// mirror image across the edge they share, and a corner's across both: its grass and its shade meet the floor's at every
+// edge. (A copy turned half round, as a side's was, had its bright end at the back, a bright patch in each top corner of
+// a wide picture.) A mirrored copy (a scale below 0) shows the camera its face's back, which the floor's list leaves
+// out, so that is taken off the list (form_cull_lifted): the camera is always above the floor, so the floor itself draws
+// as before. They are a little lower than the floor, so that the game's own floor is the one drawn where they overlap,
+// and each copy's sand ring is over 2200 from the middle, past what the camera sees. us.toml's hook calls this once the
+// setup has made the floor; nothing moves them after. They take 8 of the game's 128 forms, of which the minigame uses 88.
 #define MUSHROOM_FLOOR_STEP 2874.0f
 #define MUSHROOM_FLOOR_BELOW 2.0f
+
+static void form_cull_lifted(unk_ovl_2D_struct* form);
 
 void widescreen_musical_floor(omObjData* stage) {
     s32 x;
     s32 z;
 
+    form_cull_lifted(&D_800F2B7C[stage->model[0]]);
     for (x = -1; x <= 1; x++) {
         for (z = -1; z <= 1; z++) {
             s16 copy;
@@ -1553,7 +1558,13 @@ void widescreen_musical_floor(omObjData* stage) {
             D_800F2B7C[copy].unk_24 = x * MUSHROOM_FLOOR_STEP;
             D_800F2B7C[copy].unk_28 = -MUSHROOM_FLOOR_BELOW;
             D_800F2B7C[copy].unk_2C = z * MUSHROOM_FLOOR_STEP;
-            D_800F2B7C[copy].unk_34 = 180.0f; // its turn about the up axis, in degrees
+            // Its scale across and in depth, below 0 where it is mirrored.
+            if (x != 0) {
+                D_800F2B7C[copy].unk_3C = -D_800F2B7C[copy].unk_3C;
+            }
+            if (z != 0) {
+                D_800F2B7C[copy].unk_44 = -D_800F2B7C[copy].unk_44;
+            }
         }
     }
 }
@@ -2766,7 +2777,7 @@ static u32 form_file = 0;
 // goes on to the sides in its own rock at its own size, meeting each copy at its own edge, so the shading is alike on
 // both sides of the join (the picture is lighter at its left end than at its right, and a copy not mirrored met it in a
 // step of light and dark). A mirrored copy (its scale across below 0) shows the camera its faces' backs, which the
-// wall's list leaves out (G_CULL_BACK), so that is taken off the list (divers_back_cull_lifted): the camera sees the
+// wall's list leaves out (G_CULL_BACK), so that is taken off the list (form_cull_lifted): the camera sees the
 // wall only from the front, so the wall itself draws as before.
 #define DIVERS_BACK_HALF 1900
 #define DIVERS_BACK_Z -2000
@@ -2813,8 +2824,8 @@ static s32 divers_back_is(unk_ovl_2D_struct* form) {
     return FALSE;
 }
 
-// The wall's list drawing its faces from behind as well as in front.
-static void divers_back_cull_lifted(unk_ovl_2D_struct* form) {
+// A form's list drawing its faces from behind as well as in front, for a mirrored copy of it to be seen.
+static void form_cull_lifted(unk_ovl_2D_struct* form) {
     u32* list = (u32*)form->unk_6C->unk_00[0];
     s32 c;
 
@@ -2835,7 +2846,7 @@ static void divers_back_copies_made(void) {
             continue;
         }
         divers_back_copied = TRUE;
-        divers_back_cull_lifted(&D_800F2B7C[m]);
+        form_cull_lifted(&D_800F2B7C[m]);
         for (side = -1; side <= 1; side += 2) {
             s16 copy;
 
