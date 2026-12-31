@@ -366,6 +366,12 @@ namespace {
     constexpr size_t STALE_MAX = 256;
 }
 
+// The game starts over (mp1_facts_boot), its memory all 0: no list has been anywhere yet. The places of before would have
+// a match that starts over in this program clear bytes of new blocks that a program just opened leaves alone.
+extern "C" void mp1_forget_lists() {
+    stale_lists.clear();
+}
+
 // Once a frame (mp1_netplay_frame): the lists' places, each noted once. A list still in use is inside its block, where
 // no new block goes; once the block is freed, a new one over it has those bytes set to 0.
 // (Read as drawing_lists reads: MEM_W(4 * i, (int32_t)addr) adds as unsigned, and so reads 4 GB past RDRAM.)

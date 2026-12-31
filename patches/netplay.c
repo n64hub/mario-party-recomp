@@ -31,6 +31,8 @@ void mp1_netplay_frame(u32 overlay);
 void mp1_facts_boot(void);
 u32 mp1_facts_here(void);
 void mp1_facts_agreed(u32 facts);
+// patches/match_party.c
+void match_party_frame(void);
 // patches/process.c (the engine's): a process about to sleep zeroes its stack below its stack pointer.
 extern u32 prc_zero_dead_stack;
 
@@ -191,6 +193,7 @@ RECOMP_PATCH s16 func_80013E84(void) {
     }
     // Online every PC's facts, joined; offline this PC's.
     mp1_facts_agreed(io[IO_FACTS]);
+    match_party_frame();
 
     // The game's from here, but online it stops after READS readings (newer ones wait in the ring for the next frame,
     // where they are this PC's).
