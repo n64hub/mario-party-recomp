@@ -1,0 +1,1 @@
+- **Musical Mushroom's grass is one even ground in widescreen.** The ground's top left and right corners were brighter than the grass beside them. The grass and its shading now go on evenly to the window's sides.
