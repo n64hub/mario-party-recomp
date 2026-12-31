@@ -1,1 +1,2 @@
 - **Tightrope Treachery's Blooper takes a fallen player all the way out of a widescreen picture.** ([n64hub/mario-party-trinity-recomp#999](https://github.com/n64hub/mario-party-trinity-recomp/issues/999), thanks to clintosfan) Both vanished in the sea, short of the window's side.
+- **Balloon Burst's back wall window keeps its stone frame as the camera closes in on the winner.** For a frame or two at a time as the camera shook, the frame vanished behind a flat patch of sky, or bricks showed through the window.
