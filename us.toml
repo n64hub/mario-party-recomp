@@ -1270,6 +1270,20 @@ func = "func_800F87A0_PlatformPeril"
 before_vram = 0x800F8ACC
 text = "{ void widescreen_platform_parked(uint8_t*, recomp_context*); recomp_context saved = *ctx; ctx->r4 = ctx->r18; widescreen_platform_parked(rdram, ctx); *ctx = saved; }"
 
+# Platform Peril's camera moved on at a speed of its own from its first jump on, where the game moves it by exactly what
+# the player in front moved, so the picture slowed and stopped with them (patches/platform_peril.c). The first is in a
+# player's frame function, on the store of the camera's new z, which f0 holds; the second at the end of the minigame's
+# state machine, which every state comes to once a game frame. The game's registers are kept around both.
+[[patches.hook]]
+func = "func_800F979C_PlatformPeril"
+before_vram = 0x800F9860
+text = "{ void platform_peril_leader(uint8_t*, recomp_context*); recomp_context c = *ctx; c.f12.fl = ctx->f0.fl; platform_peril_leader(rdram, &c); ctx->f0.fl = c.f0.fl; }"
+
+[[patches.hook]]
+func = "func_800F6790_PlatformPeril"
+before_vram = 0x800F6DCC
+text = "{ void platform_peril_camera(uint8_t*, recomp_context*); recomp_context c = *ctx; platform_peril_camera(rdram, &c); }"
+
 # Bobsled Run's whole course in both views. The course is six section models, and each frame func_800FCB44 draws a
 # section in a view (its camera's byte for it, camera->unk_50[section]: 2 drawn, 1 not; and the model's camera mask)
 # only while that view's player is inside the section's stretch of the course (0 to 1 from start to finish: 0-1.7,
