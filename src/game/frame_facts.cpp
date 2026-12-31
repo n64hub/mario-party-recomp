@@ -460,6 +460,8 @@ extern "C" int mp1_player_take(uint8_t* rdram, gpr* player, int stop) {
     return 1;
 }
 
+extern "C" void mp1_forget_lists();  // src/game/netplay.cpp
+
 // void mp1_facts_boot(void): from patches/netplay.c's func_80013E84, at the first frame after a boot: everything above as
 // the program starts with it. A match starts the game over in the program it runs in, whose own variables stay: two PCs
 // whose games had asked for a different number of songs before the match then never saw the facts say "after the latest
@@ -487,6 +489,7 @@ extern "C" void mp1_facts_boot(uint8_t* rdram, recomp_context* ctx) {
         player = FixedPlayer{};
     }
     library_call = false;
+    mp1_forget_lists();
 }
 
 // u32 mp1_facts_here(void): this PC's facts now, from patches/netplay.c's func_80013E84 at the frame's start (once a
