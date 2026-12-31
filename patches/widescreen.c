@@ -2745,13 +2745,16 @@ void widescreen_coin_block_bash_stage(omObjData* stage) {
 // copy is the model's own form copied (func_80023FC8), its vertices and textures shared. A row's copy is one of two:
 // - x 0: two tiles, the model laid again either side of itself, a model's width away (its vertices' x extent, by its
 //   scale), at its size. Memory Match's field and Pipe Maze's brick wall have props on them that a stretched copy would
-//   stretch; side by side, the field, its trees and the wall's lamps go on as they are.
+//   stretch; side by side, the field, its trees and the wall's lamps go on as they are. Bombs Away's sea is one the
+//   minigame moves: every other point of its 8 by 5 squares goes some 40 up and down in waves, all but its rim. A wider
+//   copy 4 below it had its waves at other places, so it rose through the game's sea all over the picture, at 4:3 too:
+//   a second water line across the Blooper and the players in the sea, and the water over them twice as thick there.
+//   Side by side the still rims meet, in the same water (a square is one whole picture of it).
 // - otherwise: one wider copy laid behind it, scaled about the model's origin x times in x and z times in z and lowered
 //   by `below`: where both are seen the game's model is in front, a wall's copy behind the wall and a floor's under
-//   the floor, so the game's model is drawn as before and the copy only past its edges, a wall, a floor or a sea going
-//   on in the same stones, tiles, sand or water, larger by the scale. z is more than 1 where the end is also at the
-//   stage's near or far edge: Desert Dash's far ground. Not Bombs Away's sea, whose far edge is its horizon: a deeper
-//   copy reached past it into the sky, a band of far water there.
+//   the floor, so the game's model is drawn as before and the copy only past its edges, a wall or a floor going on
+//   in the same stones, tiles or sand, larger by the scale. z is more than 1 where the end is also at the stage's near
+//   or far edge: Desert Dash's far ground.
 // Only a stage: a copy kept with a model the game moves (Bombs Away's Blooper, 0x350008) is drawn wide about it.
 // The game never moves these stages, but each copy is kept with its model each frame anyway
 // (widescreen_stage_copies_placed, from func_8001D658): its place, turn and scale, and whether the game hides it. A
@@ -2768,7 +2771,7 @@ typedef struct {
 static const StageCopy stage_copies[] = {
     { 0x00, 0x120000, 0.0f, 1.0f, 0.0f },  // Memory Match
     { 0x09, 0x1B0000, 0.0f, 1.0f, 0.0f },  // Pipe Maze
-    { 0x22, 0x350001, 3.0f, 1.0f, 4.0f },  // Bombs Away
+    { 0x22, 0x350001, 0.0f, 1.0f, 0.0f },  // Bombs Away
     { 0x27, 0x3B0000, 3.0f, 3.0f, 4.0f },  // Desert Dash
 };
 
