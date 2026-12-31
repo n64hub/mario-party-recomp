@@ -17,6 +17,8 @@
 
 extern u8* D_800EE330[];
 
+void guTranslateF(float mf[4][4], float x, float y, float z);
+
 #define DIVERS_PICTURE_GROUP (*(s16*)0x8010179E)
 #define DIVERS_PICTURE_WIDTH 160
 #define DIVERS_PICTURE_HEIGHT 320

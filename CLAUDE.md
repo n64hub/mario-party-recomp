@@ -118,7 +118,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   (`zoomed_scenes`: their picture by the engine's `recomp_hud_scene_zoom` about `recomp_hud_scene_centre`'s line, their
   3D by the camera's viewport in `func_8001D658`); past 16:9 the picture's outer halves go on mirrored past its sides
   (the engine's `recomp_hud_scene_pattern` and `_sides`) behind the 3D water's tinted box, its edge columns carried out
-  with them (`stage_edges`), up to 4:1, and Buried Treasure's dirt goes on mirrored past 4:3's sides, as it
+  with them (`stage_edges`), up to 4:1 (in Deep Sea Divers `patches/deep_sea_divers.c` gives the picture's two edge
+  columns, paler than the rest, their neighbours' colours, and ties each diver's line to its back while it is drawn),
+  and Buried Treasure's dirt goes on mirrored past 4:3's sides, as it
   was before the digging (`buried_dirt_sides`) but for the tunnels the players come in by there, which go on to the
   window's edges in the colours of the tunnels' own picture, held at 4:3 under the dirt
   (`widescreen_buried_tunnels`). Crane Game's 3D, with no picture behind it, is zoomed the same way past

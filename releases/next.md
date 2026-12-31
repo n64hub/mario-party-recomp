@@ -1,1 +1,3 @@
 - **Balloon Burst's back wall window keeps its stone frame as the camera closes in on the winner.** For a frame or two at a time as the camera shook, the frame vanished behind a flat patch of sky, or bricks showed through the window.
+- **Deep Sea Divers' sky and sea have no upright lines near the sides of a wide window.** The picture behind the water has a paler column at each edge, which showed where it goes on past 16:9.
+- **The divers' lines in Deep Sea Divers are tied to their backs.** They ran through the body and came out between the legs in a loop. How far a diver can swim is as it was.
