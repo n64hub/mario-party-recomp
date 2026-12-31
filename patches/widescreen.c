@@ -1902,6 +1902,23 @@ f32 widescreen_bumper_blooper_x(f32 x, f32 *speed) {
     return x * wider;
 }
 
+// Tightrope Treachery (overlay 0x1F)'s Blooper: once the player on the rope has fallen in, it comes for them
+// (func_800FB3F4_TightropeTreachery, its frame function). The game puts it at x 900 or -900, on the side they fell,
+// swims it in to them and then off with them towards 1000 or -1000, and hides both within 10 of that: past a 4:3
+// picture's side, but well inside a wider one's, where the two vanished in the open sea. us.toml's hooks multiply by
+// this the x it starts at, the x it swims to, its speed both ways and the 10, so the swim is the game's scaled about
+// the sea's middle: it starts and ends past the picture's side as it does at 4:3 and takes about as long. Nothing else
+// waits on how far it has got: the minigame ends on a count of its own. The picture is no wider than short_scenes has
+// it for the sea (1.8), whatever the window. At 4:3 this is 1 and the swim is the game's.
+f32 widescreen_tightrope_blooper(void) {
+    f32 wider = play_aspect_ratio() * (3.0f / 4.0f);
+
+    if (wider <= 1.0f) {
+        return 1.0f;
+    }
+    return (wider < 1.8f * (3.0f / 4.0f)) ? wider : 1.8f * (3.0f / 4.0f);
+}
+
 // Hot Rope Jump (overlay 0x2E): the four players wait on one spot, x and z -800, running in place, while the camera is
 // close on the first flames (the game's state 0, 60 frames once the fade is over), then run in to their places by the
 // rope (state 1). The spot is past a 4:3 picture's left side throughout; a wider one showed the four of them there, one
