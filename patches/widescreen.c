@@ -3797,23 +3797,29 @@ static void rules_pipes_kept(unk2C0C0StructC0* data) {
 }
 
 // Whack-a-Plant's room (overlay 0x0F, file 0x210000) is a floor between a back wall and two side walls at x -549 and
-// 549, each a course of tall bricks (y 0 to 400) and one of small ones over it (to 602) from z -556 to 556, seen by a
-// camera that never moves, at (0, 1070, 844) and looking down the room. The side walls' tops and near ends are just past
-// a 4:3 picture; a wider one showed them end in a slanted cut in each of its corners. Every line of its sight goes down
-// and away from it, so side walls as high as the camera and as near reach the sides of a window of any width. The
-// walls' own corners stay where they are: the room is lit by its corners' colours, darker toward the back, and a corner
-// moved would light the bricks of a 4:3 picture anew. Instead each side wall is given more wall from its edges on, in
-// its own two textures at their own size (whack_wall_piece): both courses on toward the camera to z 860, and three more
-// of the small bricks' over them, each set along from the one below so their joints do not stand in line. Each piece
-// starts in the very colour the wall ends in, and the courses above darken as they go up, so the upper corners of a
-// wide picture lie in a soft shadow. They are drawn from the end of the room's own list, each time it is loaded.
+// 549, each a course of tall bricks (y 0 to 400) and one of small ones over it (to 602) from z -556 to 556, open toward
+// the camera. That swings round the room at the start and then stands at (0, 1070, 844), looking down the room, for the
+// rest. From there the side walls' tops and near ends are just past a 4:3 picture; a wider one showed them end in a
+// slanted cut in each of its corners. Every line of its sight goes down and away from it, so side walls as high as the
+// camera and as near reach the sides of a window of any width. The walls' own corners stay where they are: the room is
+// lit by its corners' colours, darker toward the back, and a corner moved would light the bricks of a 4:3 picture anew.
+// Instead each side wall is given more wall from its edges on, in its own two textures at their own size
+// (whack_wall_piece): both courses on past the camera, and three more of the small bricks' over them, each set along
+// from the one below so their joints do not stand in line. Each piece starts in the very colour the wall ends in. The
+// courses above darken as they go up, fast at first, so the upper corners of a wide picture lie in a soft shadow and
+// those of a very wide one, which reach further up, are not much darker. What goes on past the camera fades to black.
+// So do the floor, on past the camera and to either side, and the back wall to either side (whack_grounds): the swing at
+// the start looks out over the room's open end, and passes through its right wall, which cannot be seen from behind, and
+// showed black past the hard edges there. From inside, the side walls hide what is beside them. They are all drawn from
+// the end of the room's own list, each time it is loaded.
 #define WHACK_ROOM_FILE 0x210000
-#define WHACK_LIST_LONGEST 128
-#define WHACK_PIECES 8
+#define WHACK_LIST_LONGEST 160
+#define WHACK_PIECES 10
 #define WHACK_WALL 549
 #define WHACK_BACK -556
 #define WHACK_FRONT 556
-#define WHACK_NEAR 860
+#define WHACK_NEAR 1360
+#define WHACK_ASIDE 850
 #define WHACK_CMD_VTX 0x01u
 #define WHACK_CMD_TRI2 0x06u
 #define WHACK_CMD_QUAD 0x07u
@@ -3825,8 +3831,9 @@ typedef struct {
     s16 near;
     s16 bottom;
     s16 top;
-    // The texture's t at the bottom (0 at the top), and how far along the wall it is set.
-    s16 t;
+    // The texture's t at the bottom and at the top, and how far along the wall it is set.
+    s16 bottom_t;
+    s16 top_t;
     s16 along;
     // The colours' share, of 100, at the bottom and at the top.
     u8 bottom_light;
@@ -3835,17 +3842,45 @@ typedef struct {
 
 // The first is in the tall bricks' texture, the others in the small ones'.
 static const WhackPiece whack_pieces[WHACK_PIECES] = {
-    { WHACK_FRONT, WHACK_NEAR, 0, 400, 2048, 0, 100, 100 },
-    { WHACK_FRONT, WHACK_NEAR, 400, 602, 1024, 0, 100, 100 },
-    { WHACK_BACK, WHACK_FRONT, 602, 804, 1024, 1152, 100, 55 },
-    { WHACK_FRONT, WHACK_NEAR, 602, 804, 1024, 1152, 100, 55 },
-    { WHACK_BACK, WHACK_FRONT, 804, 1006, 1024, 640, 55, 42 },
-    { WHACK_FRONT, WHACK_NEAR, 804, 1006, 1024, 640, 55, 42 },
-    { WHACK_BACK, WHACK_FRONT, 1006, 1208, 1024, 1792, 42, 35 },
-    { WHACK_FRONT, WHACK_NEAR, 1006, 1208, 1024, 1792, 42, 35 },
+    { WHACK_FRONT, WHACK_NEAR, 0, 400, 2048, 0, 0, 100, 100 },
+    { WHACK_FRONT, WHACK_NEAR, 400, 602, 1024, 0, 0, 100, 100 },
+    { WHACK_BACK, WHACK_FRONT, 602, 703, 1024, 512, 1152, 100, 45 },
+    { WHACK_FRONT, WHACK_NEAR, 602, 703, 1024, 512, 1152, 100, 45 },
+    { WHACK_BACK, WHACK_FRONT, 703, 804, 512, 0, 1152, 45, 30 },
+    { WHACK_FRONT, WHACK_NEAR, 703, 804, 512, 0, 1152, 45, 30 },
+    { WHACK_BACK, WHACK_FRONT, 804, 1006, 1024, 0, 640, 30, 24 },
+    { WHACK_FRONT, WHACK_NEAR, 804, 1006, 1024, 0, 640, 30, 24 },
+    { WHACK_BACK, WHACK_FRONT, 1006, 1208, 1024, 0, 1792, 24, 20 },
+    { WHACK_FRONT, WHACK_NEAR, 1006, 1208, 1024, 0, 1792, 24, 20 },
+};
+
+// A corner of a piece of the floor or the back wall: one of the room's own, as it is, or black WHACK_ASIDE to its left
+// (-1) or right (1), at WHACK_NEAR (1), or both.
+typedef struct {
+    u8 corner;
+    s8 aside;
+    s8 near;
+} WhackCorner;
+
+#define WHACK_GROUNDS 9
+#define WHACK_FLOORS 5
+#define WHACK_BACK_LOWS 7
+
+// The floor's (corners 4 to 7), the back wall's tall bricks (12 to 15), and its small ones (20 to 23).
+static const WhackCorner whack_ground_corners[WHACK_GROUNDS][4] = {
+    { { 6, 0, 0 }, { 5, 0, 0 }, { 5, 0, 1 }, { 6, 0, 1 } },
+    { { 7, 0, 0 }, { 6, 0, 0 }, { 6, 1, 0 }, { 7, 1, 0 } },
+    { { 5, 0, 0 }, { 4, 0, 0 }, { 4, -1, 0 }, { 5, -1, 0 } },
+    { { 6, 0, 0 }, { 6, 0, 1 }, { 6, 1, 1 }, { 6, 1, 0 } },
+    { { 5, 0, 0 }, { 5, -1, 0 }, { 5, -1, 1 }, { 5, 0, 1 } },
+    { { 15, 0, 0 }, { 14, 0, 0 }, { 14, 1, 0 }, { 15, 1, 0 } },
+    { { 13, 0, 0 }, { 12, 0, 0 }, { 12, -1, 0 }, { 13, -1, 0 } },
+    { { 21, 0, 0 }, { 20, 0, 0 }, { 20, 1, 0 }, { 21, 1, 0 } },
+    { { 23, 0, 0 }, { 22, 0, 0 }, { 22, -1, 0 }, { 23, -1, 0 } },
 };
 
 static unk2C0C0StructE0 whack_vertices[2][WHACK_PIECES][4];
+static unk2C0C0StructE0 whack_grounds[WHACK_GROUNDS][4];
 static Gfx whack_list[WHACK_LIST_LONGEST];
 
 // One piece of a side wall (side 0 left, 1 right): its four corners, in the order the room's own quads have them.
@@ -3859,7 +3894,7 @@ static void whack_wall_piece(s32 side, s32 piece, const unk2C0C0StructE0* room) 
         s32 near = (c < 2) == (side == 0);
         s32 top = c == 0 || c == 3;
         s32 z = near ? row->near : row->far;
-        s32 light = top ? row->top_light : row->bottom_light;
+        s32 light = z == WHACK_NEAR ? 0 : top ? row->top_light : row->bottom_light;
         s32 step = z - WHACK_FRONT;
         // The wall's corner whose colour this one takes: the near one, at the foot for the tall bricks' own, or the
         // back one at the top.
@@ -3876,11 +3911,42 @@ static void whack_wall_piece(s32 side, s32 piece, const unk2C0C0StructE0* room) 
         } else {
             v->unk_08 = (side == 0 ? 4101 + step * 4101 / 1112 : 2042 - step * 4102 / 1112) + row->along;
         }
-        v->unk_0A = top ? 0 : row->t;
+        v->unk_0A = top ? row->top_t : row->bottom_t;
         v->unk_0C.r = lit->unk_0C.r * light / 100;
         v->unk_0C.g = lit->unk_0C.g * light / 100;
         v->unk_0C.b = lit->unk_0C.b * light / 100;
     }
+}
+
+static void whack_ground_piece(s32 piece, const unk2C0C0StructE0* room) {
+    s32 c;
+
+    for (c = 0; c < 4; c++) {
+        const WhackCorner* row = &whack_ground_corners[piece][c];
+        unk2C0C0StructE0* v = &whack_grounds[piece][c];
+
+        *v = room[row->corner];
+        if (row->aside == 0 && row->near == 0) {
+            continue;
+        }
+        v->unk_00 += row->aside * WHACK_ASIDE;
+        v->unk_04 += row->near * (WHACK_NEAR - WHACK_FRONT);
+        // The floor's texture goes 8192 across its 1098, from the right, and down its 1112; the back wall's two about
+        // 4096 across, from the right.
+        v->unk_08 -= row->aside * WHACK_ASIDE * (piece < WHACK_FLOORS ? 8192 : 4096) / 1098;
+        v->unk_0A += row->near * (WHACK_NEAR - WHACK_FRONT) * 8192 / 1112;
+        v->unk_0C.r = 0;
+        v->unk_0C.g = 0;
+        v->unk_0C.b = 0;
+    }
+}
+
+static u32* whack_quad(u32* to, const unk2C0C0StructE0* corners) {
+    *to++ = (WHACK_CMD_VTX << 24) | (4 << 12) | (4 << 1);
+    *to++ = (u32)corners;
+    *to++ = (WHACK_CMD_QUAD << 24) | 0x000204;
+    *to++ = 0x000406;
+    return to;
 }
 
 static void whack_walls_carried_on(unk2C0C0StructC0* data) {
@@ -3890,6 +3956,7 @@ static void whack_walls_carried_on(unk2C0C0StructC0* data) {
     s32 length;
     s32 drawn = 0;
     s32 made = 0;
+    s32 grounds = 0;
     s32 side;
     s32 piece;
     s32 c;
@@ -3914,41 +3981,46 @@ static void whack_walls_carried_on(unk2C0C0StructC0* data) {
             whack_wall_piece(side, piece, room);
         }
     }
+    for (piece = 0; piece < WHACK_GROUNDS; piece++) {
+        whack_ground_piece(piece, room);
+    }
     // The room's vertices' colours are in place of its lights, as in its own list.
     *to++ = 0xD9FDFFFF;
     *to++ = 0;
-    // The commands before a load of the walls' corners, from the last quad on, set that wall's texture: before the right
-    // wall's lower quad (from corner 8) the tall bricks', before both walls' upper ones (from 16) the small ones'.
+    // The commands before a load of corners, from the last quad on, set that quad's texture: before the floor's (from
+    // corner 4) the floor's, before the right and back walls' lower ones (from 8) the tall bricks', before the three
+    // walls' upper ones (from 16) the small ones'.
     for (c = 0; c < length; c++) {
         u32 op = list[c * 2] >> 24;
+        u32 first = (list[c * 2 + 1] - 0x01000000) / sizeof(unk2C0C0StructE0);
 
         if (op == WHACK_CMD_TRI2 || op == WHACK_CMD_QUAD) {
             drawn = c + 1;
         }
-        if (op == WHACK_CMD_VTX && (list[c * 2 + 1] == 0x01000000 + 8 * sizeof(unk2C0C0StructE0) ||
-                                    list[c * 2 + 1] == 0x01000000 + 16 * sizeof(unk2C0C0StructE0))) {
-            s32 last = made == 0 ? 1 : WHACK_PIECES;
+        if (op == WHACK_CMD_VTX && (first == 4 || first == 8 || first == 16)) {
+            s32 last = first == 4 ? 0 : first == 8 ? 1 : WHACK_PIECES;
+            s32 last_ground = first == 4 ? WHACK_FLOORS : first == 8 ? WHACK_BACK_LOWS : WHACK_GROUNDS;
             s32 i;
 
-            // Room for these commands, each piece's two on either side, and the two that end the list.
-            if (((u32)to - (u32)whack_list) / 8 + (c - drawn) + (last - made) * 4 + 2 > WHACK_LIST_LONGEST) {
+            // Room for these commands, each quad's two, and the two that end the list.
+            if (((u32)to - (u32)whack_list) / 8 + (c - drawn) + (last - made) * 4 + (last_ground - grounds) * 2 + 2 > WHACK_LIST_LONGEST) {
                 return;
             }
             for (i = drawn; i < c; i++) {
                 *to++ = list[i * 2];
                 *to++ = list[i * 2 + 1];
             }
+            for (; grounds < last_ground; grounds++) {
+                to = whack_quad(to, whack_grounds[grounds]);
+            }
             for (; made < last; made++) {
                 for (side = 0; side < 2; side++) {
-                    *to++ = (WHACK_CMD_VTX << 24) | (4 << 12) | (4 << 1);
-                    *to++ = (u32)whack_vertices[side][made];
-                    *to++ = (WHACK_CMD_QUAD << 24) | 0x000204;
-                    *to++ = 0x000406;
+                    to = whack_quad(to, whack_vertices[side][made]);
                 }
             }
         }
     }
-    if (made != WHACK_PIECES) {
+    if (made != WHACK_PIECES || grounds != WHACK_GROUNDS) {
         return;
     }
     // Its lights back on, as the room's list leaves them.
