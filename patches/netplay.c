@@ -27,6 +27,8 @@
 u32 mp_netplay_flush(u32* io);
 void mp1_netplay_frame(u32 overlay);
 // src/game/frame_facts.cpp's: this PC's facts (what the game reads from the sound thread), and the frame's to read.
+// mp1_facts_boot sets what the program keeps for them to its start.
+void mp1_facts_boot(void);
 u32 mp1_facts_here(void);
 void mp1_facts_agreed(u32 facts);
 // patches/process.c (the engine's): a process about to sleep zeroes its stack below its stack pointer.
@@ -161,6 +163,10 @@ static s16 match_controllers(const u32* io) {
     return count;
 }
 
+// Whether this boot has had a frame: the patches' memory is loaded again each time the game starts over, as a match has
+// it, and the program's own variables (src/game/frame_facts.cpp's) are not.
+NETPLAY_STATE static u32 booted;
+
 // @recomp This PC's readings to the engine, and every PC's back, online; then the game's folding of them.
 RECOMP_PATCH s16 func_80013E84(void) {
     u32 io[IO_WORDS];
@@ -170,6 +176,10 @@ RECOMP_PATCH s16 func_80013E84(void) {
     s16 n = 0;
     s32 p;
 
+    if (!booted) {
+        booted = 1;
+        mp1_facts_boot();
+    }
     taken = look_at_local_readings(io);
     io[IO_FACTS] = mp1_facts_here();
     mp1_netplay_frame((u32)D_800F09F4);
