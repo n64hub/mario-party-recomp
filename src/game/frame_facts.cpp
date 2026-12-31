@@ -460,6 +460,35 @@ extern "C" int mp1_player_take(uint8_t* rdram, gpr* player, int stop) {
     return 1;
 }
 
+// void mp1_facts_boot(void): from patches/netplay.c's func_80013E84, at the first frame after a boot: everything above as
+// the program starts with it. A match starts the game over in the program it runs in, whose own variables stay: two PCs
+// whose games had asked for a different number of songs before the match then never saw the facts say "after the latest
+// command" for both (not_yet, by the count's last two bits), each took the song as still loading, and the match stayed
+// black from its start on both.
+extern "C" void mp1_facts_boot(uint8_t* rdram, recomp_context* ctx) {
+    (void)rdram;
+    (void)ctx;
+    commands = 0;
+    commanded = 0;
+    commanded_loading = false;
+    facts = 0;
+    frame_now = 0;
+    facts_from = 0;
+    for (int32_t i = 0; i < POOL; i++) {
+        real_of[i] = -1;
+        sound_of[i] = 0;
+        start_of[i] = 0;
+        started[i] = NEVER;
+    }
+    for (uint32_t& count : starts) {
+        count = 0;
+    }
+    for (FixedPlayer& player : fixed_players) {
+        player = FixedPlayer{};
+    }
+    library_call = false;
+}
+
 // u32 mp1_facts_here(void): this PC's facts now, from patches/netplay.c's func_80013E84 at the frame's start (once a
 // frame).
 extern "C" void mp1_facts_here(uint8_t* rdram, recomp_context* ctx) {
