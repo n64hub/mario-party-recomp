@@ -1,1 +1,2 @@
 - **Balloon Burst's back wall window keeps its stone frame as the camera closes in on the winner.** For a frame or two at a time as the camera shook, the frame vanished behind a flat patch of sky, or bricks showed through the window.
+- **Grab Bag's players walk in through a real doorway.** In the introduction they came up out of a stone wall inside Bowser's open door. The wall is now open there, with a passage behind it.
