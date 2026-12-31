@@ -2735,8 +2735,6 @@ typedef struct {
 static const StageCopy stage_copies[] = {
     { 0x00, 0x120000, 0.0f, 1.0f, 0.0f },  // Memory Match
     { 0x09, 0x1B0000, 0.0f, 1.0f, 0.0f },  // Pipe Maze
-    { 0x0F, 0x210000, 3.0f, 1.05f, 4.0f }, // Whack-a-Plant
-    { 0x0F, 0x210001, 3.0f, 1.05f, 4.0f },
     { 0x22, 0x350001, 3.0f, 1.0f, 4.0f },  // Bombs Away
     { 0x27, 0x3B0000, 3.0f, 3.0f, 4.0f },  // Desert Dash
 };
@@ -3798,6 +3796,171 @@ static void rules_pipes_kept(unk2C0C0StructC0* data) {
     }
 }
 
+// Whack-a-Plant's room (overlay 0x0F, file 0x210000) is a floor between a back wall and two side walls at x -549 and
+// 549, each a course of tall bricks (y 0 to 400) and one of small ones over it (to 602) from z -556 to 556, seen by a
+// camera that never moves, at (0, 1070, 844) and looking down the room. The side walls' tops and near ends are just past
+// a 4:3 picture; a wider one showed them end in a slanted cut in each of its corners. Every line of its sight goes down
+// and away from it, so side walls as high as the camera and as near reach the sides of a window of any width. The
+// walls' own corners stay where they are: the room is lit by its corners' colours, darker toward the back, and a corner
+// moved would light the bricks of a 4:3 picture anew. Instead each side wall is given more wall from its edges on, in
+// its own two textures at their own size (whack_wall_piece): both courses on toward the camera to z 860, and three more
+// of the small bricks' over them, each set along from the one below so their joints do not stand in line. Each piece
+// starts in the very colour the wall ends in, and the courses above darken as they go up, so the upper corners of a
+// wide picture lie in a soft shadow. They are drawn from the end of the room's own list, each time it is loaded.
+#define WHACK_ROOM_FILE 0x210000
+#define WHACK_LIST_LONGEST 128
+#define WHACK_PIECES 8
+#define WHACK_WALL 549
+#define WHACK_BACK -556
+#define WHACK_FRONT 556
+#define WHACK_NEAR 860
+#define WHACK_CMD_VTX 0x01u
+#define WHACK_CMD_TRI2 0x06u
+#define WHACK_CMD_QUAD 0x07u
+#define WHACK_CMD_LIST 0xDEu
+#define WHACK_CMD_ENDDL 0xDFu
+
+typedef struct {
+    s16 far;
+    s16 near;
+    s16 bottom;
+    s16 top;
+    // The texture's t at the bottom (0 at the top), and how far along the wall it is set.
+    s16 t;
+    s16 along;
+    // The colours' share, of 100, at the bottom and at the top.
+    u8 bottom_light;
+    u8 top_light;
+} WhackPiece;
+
+// The first is in the tall bricks' texture, the others in the small ones'.
+static const WhackPiece whack_pieces[WHACK_PIECES] = {
+    { WHACK_FRONT, WHACK_NEAR, 0, 400, 2048, 0, 100, 100 },
+    { WHACK_FRONT, WHACK_NEAR, 400, 602, 1024, 0, 100, 100 },
+    { WHACK_BACK, WHACK_FRONT, 602, 804, 1024, 1152, 100, 55 },
+    { WHACK_FRONT, WHACK_NEAR, 602, 804, 1024, 1152, 100, 55 },
+    { WHACK_BACK, WHACK_FRONT, 804, 1006, 1024, 640, 55, 42 },
+    { WHACK_FRONT, WHACK_NEAR, 804, 1006, 1024, 640, 55, 42 },
+    { WHACK_BACK, WHACK_FRONT, 1006, 1208, 1024, 1792, 42, 35 },
+    { WHACK_FRONT, WHACK_NEAR, 1006, 1208, 1024, 1792, 42, 35 },
+};
+
+static unk2C0C0StructE0 whack_vertices[2][WHACK_PIECES][4];
+static Gfx whack_list[WHACK_LIST_LONGEST];
+
+// One piece of a side wall (side 0 left, 1 right): its four corners, in the order the room's own quads have them.
+static void whack_wall_piece(s32 side, s32 piece, const unk2C0C0StructE0* room) {
+    const WhackPiece* row = &whack_pieces[piece];
+    s32 c;
+
+    for (c = 0; c < 4; c++) {
+        unk2C0C0StructE0* v = &whack_vertices[side][piece][c];
+        // Left: near top, near bottom, far bottom, far top; right the other way round, so each faces the room.
+        s32 near = (c < 2) == (side == 0);
+        s32 top = c == 0 || c == 3;
+        s32 z = near ? row->near : row->far;
+        s32 light = top ? row->top_light : row->bottom_light;
+        s32 step = z - WHACK_FRONT;
+        // The wall's corner whose colour this one takes: the near one, at the foot for the tall bricks' own, or the
+        // back one at the top.
+        const unk2C0C0StructE0* lit = z == WHACK_BACK ? &room[19] : (piece == 0 && !top) ? &room[1] : &room[16];
+
+        *v = *lit;
+        v->unk_00 = side == 0 ? -WHACK_WALL : WHACK_WALL;
+        v->unk_02 = top ? row->top : row->bottom;
+        v->unk_04 = z;
+        // The textures go 4096 (the small bricks' 4101) along the wall's 1112, from the right wall's near end and to
+        // the left one's.
+        if (piece == 0) {
+            v->unk_08 = side == 0 ? 4096 + step * 4096 / 1112 : -(step * 4096 / 1112);
+        } else {
+            v->unk_08 = (side == 0 ? 4101 + step * 4101 / 1112 : 2042 - step * 4102 / 1112) + row->along;
+        }
+        v->unk_0A = top ? 0 : row->t;
+        v->unk_0C.r = lit->unk_0C.r * light / 100;
+        v->unk_0C.g = lit->unk_0C.g * light / 100;
+        v->unk_0C.b = lit->unk_0C.b * light / 100;
+    }
+}
+
+static void whack_walls_carried_on(unk2C0C0StructC0* data) {
+    const unk2C0C0StructE0* room;
+    u32* list;
+    u32* to = (u32*)whack_list;
+    s32 length;
+    s32 drawn = 0;
+    s32 made = 0;
+    s32 side;
+    s32 piece;
+    s32 c;
+
+    if (data == NULL || data->unk_00 == NULL) {
+        return;
+    }
+    room = data->unk_04 != NULL ? data->unk_04 : data->unk_08[0];
+    list = (u32*)data->unk_00[0];
+    // Only the room as the game made it: its left wall's two near top corners.
+    if (room == NULL || ((u32)list >> 24) != 0x80 || room[0].unk_00 != -WHACK_WALL || room[0].unk_02 != 400 ||
+        room[0].unk_04 != WHACK_FRONT || room[16].unk_00 != -WHACK_WALL || room[16].unk_02 != 602 ||
+        room[16].unk_04 != WHACK_FRONT) {
+        return;
+    }
+    for (length = 0; length < WHACK_LIST_LONGEST && (list[length * 2] >> 24) != WHACK_CMD_ENDDL; length++) {}
+    if (length >= WHACK_LIST_LONGEST) {
+        return;
+    }
+    for (side = 0; side < 2; side++) {
+        for (piece = 0; piece < WHACK_PIECES; piece++) {
+            whack_wall_piece(side, piece, room);
+        }
+    }
+    // The room's vertices' colours are in place of its lights, as in its own list.
+    *to++ = 0xD9FDFFFF;
+    *to++ = 0;
+    // The commands before a load of the walls' corners, from the last quad on, set that wall's texture: before the right
+    // wall's lower quad (from corner 8) the tall bricks', before both walls' upper ones (from 16) the small ones'.
+    for (c = 0; c < length; c++) {
+        u32 op = list[c * 2] >> 24;
+
+        if (op == WHACK_CMD_TRI2 || op == WHACK_CMD_QUAD) {
+            drawn = c + 1;
+        }
+        if (op == WHACK_CMD_VTX && (list[c * 2 + 1] == 0x01000000 + 8 * sizeof(unk2C0C0StructE0) ||
+                                    list[c * 2 + 1] == 0x01000000 + 16 * sizeof(unk2C0C0StructE0))) {
+            s32 last = made == 0 ? 1 : WHACK_PIECES;
+            s32 i;
+
+            // Room for these commands, each piece's two on either side, and the two that end the list.
+            if (((u32)to - (u32)whack_list) / 8 + (c - drawn) + (last - made) * 4 + 2 > WHACK_LIST_LONGEST) {
+                return;
+            }
+            for (i = drawn; i < c; i++) {
+                *to++ = list[i * 2];
+                *to++ = list[i * 2 + 1];
+            }
+            for (; made < last; made++) {
+                for (side = 0; side < 2; side++) {
+                    *to++ = (WHACK_CMD_VTX << 24) | (4 << 12) | (4 << 1);
+                    *to++ = (u32)whack_vertices[side][made];
+                    *to++ = (WHACK_CMD_QUAD << 24) | 0x000204;
+                    *to++ = 0x000406;
+                }
+            }
+        }
+    }
+    if (made != WHACK_PIECES) {
+        return;
+    }
+    // Its lights back on, as the room's list leaves them.
+    *to++ = 0xD9FFFFFF;
+    *to++ = 0x00020000;
+    *to++ = WHACK_CMD_ENDDL << 24;
+    *to++ = 0;
+    // The room's list goes on into this one where it ended.
+    list[length * 2 + 1] = (u32)whack_list;
+    list[length * 2] = (WHACK_CMD_LIST << 24) | 0x00010000;
+}
+
 void widescreen_form_loaded(s16 model) {
     u32 i;
 
@@ -3833,6 +3996,9 @@ void widescreen_form_loaded(s16 model) {
     }
     if (current_overlay == 0x09 && form_file == 0x1B0000) {
         stage_corners_moved(D_800F2B7C[model].unk_6C, pipe_maze_corners, ARRAY_COUNT(pipe_maze_corners));
+    }
+    if (current_overlay == 0x0F && form_file == WHACK_ROOM_FILE) {
+        whack_walls_carried_on(D_800F2B7C[model].unk_6C);
     }
     if (current_overlay == 0x0A && form_file == 0x1C0001) {
         stage_corners_moved(D_800F2B7C[model].unk_6C, ghost_guess_corners, ARRAY_COUNT(ghost_guess_corners));
