@@ -113,8 +113,8 @@ RECOMP_PATCH void func_8001D7DC(s16 index, Gfx** gfx) {
 //   screen's are (the engine's camera_view_split), each board in the middle of its quarter of the window at its own
 //   shape (n64hub/mario-party-trinity-recomp#829: they were stretched with the clouds). The paste timer's red line
 //   across the middle, between the upper and the lower views, ended at 4:3's left edge and its tube at 4:3's right;
-//   the line is carried on to the window's left side and the tube moved, at its size, to its right
-//   (tipsy_line_carried, below).
+//   the line's two ends and the tube are moved, at their size, to the window's sides, and the stream between them is
+//   drawn on across (tipsy_line_carried, below).
 static const u8 overlays_backdrop_4x3[] = { 0x21 };
 
 // The scenes whose 2D picture keeps the size and place of 4:3 while the window's sides carry its edges' colour out to
