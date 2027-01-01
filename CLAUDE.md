@@ -113,10 +113,12 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   (`board_back.c`), as they do in a scene not yet widened (`patches/widescreen.c`'s `overlays_4x3`, work not done yet,
   never a design, and gone while no scene is held), in Tipsy Tourney (`overlays_backdrop_4x3`, its HUD at 4:3 and its
   clouds zoomed out behind its views, its paste line carried out to the window's sides, `tipsy_line_carried`), and in a picture of the screen's size kept at 4:3 (the boot logos
-  and the title, `overlays_picture_4x3`, their edges carried out to the window's sides). Treasure Divers and Deep Sea
-  Divers are zoomed whole while 2D Backgrounds is on Zoom to Fill, as Mario Party 2's held minigames are
-  (`zoomed_scenes`: their picture by the engine's `recomp_hud_scene_zoom` about `recomp_hud_scene_centre`'s line, their
-  3D by the camera's viewport in `func_8001D658`); past 16:9 the picture's outer halves go on mirrored past its sides
+  and the title, `overlays_picture_4x3`, their edges carried out to the window's sides). Deep Sea Divers is zoomed whole
+  while 2D Backgrounds is on Zoom to Fill, as Mario Party 2's held minigames are
+  (`zoomed_scenes`: its picture by the engine's `recomp_hud_scene_zoom` about `recomp_hud_scene_centre`'s line, its
+  3D by the camera's viewport in `func_8001D658`), and Treasure Divers keeps 4:3's whole height, its sand, rocks, coral
+  and weeds going on past 4:3 in mirrored copies (`divers_floor_copied`) and its far fish coming from past the window's
+  sides (`widescreen_divers_fish_x`); past that size (16:9, and 4:3) the picture's outer halves go on mirrored past its sides
   (the engine's `recomp_hud_scene_pattern` and `_sides`) behind the 3D water's tinted box, its edge columns carried out
   with them (`stage_edges`), up to 4:1 (in Deep Sea Divers `patches/deep_sea_divers.c` gives the picture's two edge
   columns, paler than the rest, their neighbours' colours, and ties each diver's line to its back while it is drawn),

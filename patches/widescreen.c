@@ -123,16 +123,17 @@ static const u8 overlays_picture_4x3[] = { 0x66, 0x67, 0x81 };
 // - 0x04, Treasure Divers, and 0x30, Deep Sea Divers: the sky, the sea and the reef far off are a 2D picture of the
 //   screen's size, and the sea the players swim in, its surface, the sand and the rocks, is 3D that ends at 4:3's
 //   edges. Stretched over a wide window, the picture's sea went on past them beside the water's tinted box, its horizon
-//   and reef no longer meeting the 3D's; the picture's edges are islands and reef, nothing to carry out. Treasure
-//   Divers' swimmers at the surface reach up to line 47 and its lowest chests down to 227, and zoomed 1.335 times
-//   (1.78, a 16:9 window's) about line 190 lines 48 to 227 show. Deep Sea Divers' players stand in their boats from
-//   line 35 and its lowest chests reach down to 210, and zoomed as much about line 130 lines 33 to 212 show. Past 1.78
-//   the zoom stays at 1.78, and the picture's outer halves (ZOOMED_SCENE_PATTERN, 160 of its 320 columns) are copied on
-//   past its sides mirrored (the engine's recomp_hud_scene_pattern and _sides), its islands, sea and reef going on
-//   through its edges, with the 3D water's tinted box carried on in front of them (stage_edges, below), so the sea
-//   behind it is tinted out to the window's sides as in the middle, up to ZOOMED_SCENE_WIDEST, black past it. Copied
-//   on before the water was carried, the picture's sea showed untinted, a bright green, beside the water's box. Deep
-//   Sea Divers' 3D rock, its ledges and the wall behind them, is carried on to the sides as well (stage_edges' note).
+//   and reef no longer meeting the 3D's. So past the zoom (from 4:3 on in Treasure Divers) the picture's outer halves
+//   (ZOOMED_SCENE_PATTERN, 160 of its 320 columns) are copied on past its sides mirrored (the engine's
+//   recomp_hud_scene_pattern and _sides), its islands, sea and reef going on through its edges, with the 3D water's
+//   tinted box carried on in front of them (stage_edges, below), so the sea behind it is tinted out to the window's
+//   sides as in the middle, up to ZOOMED_SCENE_WIDEST, black past it. Copied on before the water was carried, the
+//   picture's sea showed untinted, a bright green, beside the water's box.
+//   Treasure Divers is not zoomed (widest 4:3): the boat and its sail, the sky over them, the swimmers at the surface
+//   and the sea's floor fill 4:3's height, and zoomed to 16:9 the sail, the sky and the floor were cut off.
+//   Deep Sea Divers' players stand in their boats from line 35 and its lowest chests reach down to 210, and zoomed
+//   1.335 times (1.78, a 16:9 window's) about line 130 lines 33 to 212 show; past 1.78 the zoom stays at 1.78. Its 3D
+//   rock, its ledges and the wall behind them, is carried on to the sides as well (stage_edges' note).
 typedef struct {
     u8 overlay;
     f32 widest;
@@ -140,7 +141,7 @@ typedef struct {
 } ZoomedScene;
 
 static const ZoomedScene zoomed_scenes[] = {
-    { 0x04, 1.78f, 190 },
+    { 0x04, 4.0f / 3.0f, SCREEN_HEIGHT / 2 },
     { 0x30, 1.78f, 130 },
 };
 
@@ -1933,6 +1934,28 @@ f32 widescreen_tightrope_blooper(void) {
     return (wider < 1.8f * (3.0f / 4.0f)) ? wider : 1.8f * (3.0f / 4.0f);
 }
 
+// Treasure Divers (overlay 0x04)'s far fish: two shoals of three that swim across behind the reef
+// (func_800FCC24_TreasureDivers starts one, func_800FD00C_TreasureDivers moves them), put at x -1690 or 1690 at z -950
+// to -1150 and begun again once past -1700 or 1700. The camera is 2195 back with 45 degrees from top to bottom, so at
+// z -1150 a picture reaches 1356 times its aspect to either side: 1808 at 4:3, just past where they start, but 2411 at
+// 16:9, where they came and went in the open sea. us.toml's hooks give this each of those x's: in a wider picture it is
+// as much further out as the picture reaches there, and DIVERS_FISH_LENGTH more, so that a whole fish is past the
+// window's side. At 4:3 it is the game's. Nothing the players meet moves: the shark turns back short of 4:3's sides (x
+// 1250 of its 1448 at z -500) and so does what drifts at z -200 (1150 of 1282), and neither comes nearer a wider one's.
+#define DIVERS_FISH_REACH 1356.0f
+#define DIVERS_FISH_LENGTH 320.0f
+
+f32 widescreen_divers_fish_x(f32 x) {
+    f32 past = play_aspect_ratio() - 4.0f / 3.0f;
+    f32 out;
+
+    if (past <= 0.01f) {
+        return x;
+    }
+    out = past * DIVERS_FISH_REACH + DIVERS_FISH_LENGTH;
+    return (x < 0.0f) ? x - out : x + out;
+}
+
 // Hot Rope Jump (overlay 0x2E): the four players wait on one spot, x and z -800, running in place, while the camera is
 // close on the first flames (the game's state 0, 60 frames once the fade is over), then run in to their places by the
 // rope (state 1). The spot is past a 4:3 picture's left side throughout; a wider one showed the four of them there, one
@@ -2250,8 +2273,8 @@ static void stage_tiles_wrapped(unk2C0C0StructC0* data, s32 which, s32 longest) 
 // The Divers' seas, by their overlay and the file of the model: the water's tinted box, the wall at z 0 the players swim
 // in front of (the picture behind it seen through it), its quads laid in columns from its left edge at x -edge to its
 // right at edge. Its two edge columns are carried on to -to and to (stage_edges_carried), the rest as it was.
-// - 0x04, Treasure Divers' water (0x160005), quads 161 wide from x -807 to 807, which reached 2.46 (the width over the
-//   height) at its zoom: carried to 2400, 7.3.
+// - 0x04, Treasure Divers' water (0x160005), quads 161 wide from x -807 to 807, which reached 1.84 (the width over the
+//   height): carried to 2400, 5.46.
 // - 0x30, Deep Sea Divers' water (0x440004), quads 708 wide from x -3539 to 3539, which reached 3.1: carried to 8000,
 //   7.0. To 5000 (4.38 about the middle), a 32:9 window still showed the picture's untinted sea in a strip at its left
 //   side, the camera's view not centred on the water. Its 3D rock, which ended in straight cuts, goes on to the sides
@@ -2777,7 +2800,7 @@ static const StageCopy stage_copies[] = {
     { 0x27, 0x3B0000, 3.0f, 3.0f, 4.0f },  // Desert Dash
 };
 
-#define STAGE_COPIES_MOST 8
+#define STAGE_COPIES_MOST 16
 #define FORM_HIDDEN 4
 
 // The copies made in the overlay playing: each one's model, its copy and its row.
@@ -2794,6 +2817,88 @@ static s32 stage_copies_count = 0;
 
 // The file the model being loaded comes from, as the loader starts.
 static u32 form_file = 0;
+
+// Treasure Divers' sea floor (overlay 0x04): the sand (0x160000), the coral (0x160001 and 0x160002), the rocks the
+// chests stand on (0x160003 and 0x160004) and the weeds (0x160006 and 0x160007), all placed about x 0 and scaled 2. The
+// sand ends in a cut at x -847 and one at 851, past 4:3's sides but short of a wider window's: at its back a 16:9
+// window shows out to about 1400. So as each piece loads, a mirrored copy of it is laid past either cut, turned over
+// about the cut itself: the sand meets its copy at its own edge, at the same height and in the same place of its
+// texture, and the rocks, the coral and the weeds go on past it at their own sizes. Past those copies the sand alone
+// goes on in a second pair, not mirrored, each meeting the first pair's far edge, to x -4243 and 4247: a 32:9 window
+// shows out to about 2850 at the sand's back. The water's box (0x160005) is carried out by stage_edges, and the boat
+// (0x160008) is the one boat.
+// A mirrored copy shows the camera its faces' backs, which a piece's materials leave out (MATERIAL_CULL_BACK), so that
+// is taken off them: a piece's own backs are behind its fronts, so it draws as before.
+#define DIVERS_FLOOR_SAND 0x160000
+#define DIVERS_FLOOR_LEFT 847
+#define DIVERS_FLOOR_RIGHT 851
+#define MATERIAL_CULL_BACK 0x2000
+
+static const u32 divers_floor_files[] = {
+    DIVERS_FLOOR_SAND, 0x160001, 0x160002, 0x160003, 0x160004, 0x160006, 0x160007,
+};
+
+static const StageCopy divers_floor_row = { 0x04, 0, 0.0f, 1.0f, 0.0f };
+
+// The right arch (0x160004) stands with one point of its right foot, (228, 32, 194) in the model, 18 in front of the
+// water's sheet at z 0, so that tip was drawn without the water over it: a hard-edged dark patch, which 4:3's side cut
+// off and a wider window shows. The point is set back behind the sheet (its z 178: about 13 behind), the faces round it
+// with it.
+#define DIVERS_ARCH 0x160004
+#define DIVERS_ARCH_TIP_BACK 178
+
+static void divers_arch_tip_set_back(unk2C0C0StructC0* data) {
+    s32 count = model_vertices(data, SKATE_LAVA_LIST_LONGEST);
+    s32 i;
+    s32 v;
+
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+
+        for (v = 0; buffer != NULL && v < count; v++) {
+            if (buffer[v].unk_00 == 228 && buffer[v].unk_02 == 32 && buffer[v].unk_04 == 194) {
+                buffer[v].unk_04 = DIVERS_ARCH_TIP_BACK;
+            }
+        }
+    }
+}
+
+static void divers_floor_copied(s16 model) {
+    unk2C0C0StructC0* data = D_800F2B7C[model].unk_6C;
+    s32 floor_width = 2 * (DIVERS_FLOOR_LEFT + DIVERS_FLOOR_RIGHT);
+    s32 i;
+
+    for (i = 0; i < ARRAY_COUNT(divers_floor_files) && divers_floor_files[i] != form_file; i++) {
+    }
+    if (i == ARRAY_COUNT(divers_floor_files) || data == NULL) {
+        return;
+    }
+    if (form_file == DIVERS_ARCH) {
+        divers_arch_tip_set_back(data);
+    }
+    for (i = 0; i < data->unk_6A; i++) {
+        data->unk_80[i].unk_14 &= ~MATERIAL_CULL_BACK;
+    }
+    for (i = 0; i < (form_file == DIVERS_FLOOR_SAND ? 4 : 2); i++) {
+        s32 left = (i & 1) == 0;
+        s16 copy;
+
+        if (stage_copies_count >= STAGE_COPIES_MOST) {
+            return;
+        }
+        copy = func_80023FC8(model);
+        if (copy < 0) {
+            return;
+        }
+        stage_copies_made[stage_copies_count].model = model;
+        stage_copies_made[stage_copies_count].copy = copy;
+        stage_copies_made[stage_copies_count].step =
+            i < 2 ? (left ? -2 * DIVERS_FLOOR_LEFT : 2 * DIVERS_FLOOR_RIGHT) : (left ? -floor_width : floor_width);
+        stage_copies_made[stage_copies_count].mirrored = i < 2;
+        stage_copies_made[stage_copies_count].row = &divers_floor_row;
+        stage_copies_count++;
+    }
+}
 
 // Deep Sea Divers' back wall (overlay 0x30), the purple rock behind the ledges: a picture 160 columns wide laid on
 // quads, not a model from a file (so not in stage_copies, which widescreen_form_loaded fills), 20 rows of 4 from x
@@ -4088,6 +4193,9 @@ void widescreen_form_loaded(s16 model) {
             stage_edges_carried(D_800F2B7C[model].unk_6C, stage_edges[i].edge, stage_edges[i].to);
             stage_tiles_wrapped(D_800F2B7C[model].unk_6C, 0, SKATE_LAVA_LIST_LONGEST);
         }
+    }
+    if (current_overlay == 0x04) {
+        divers_floor_copied(model);
     }
     if (current_overlay == 0x26 && form_file == BANDSTAND_STAGE_FILE) {
         stage_spans_widened(D_800F2B7C[model].unk_6C, BANDSTAND_STAGE_EDGE, BANDSTAND_STAGE_TO);
