@@ -1209,6 +1209,25 @@ func = "func_80027C1C"
 before_vram = 0x80027C1C
 text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int16_t)ctx->r4, (int32_t)ctx->r7, (int32_t)MEM_W(0x10, ctx->r29)); }"
 
+# func_80027E48(model, u, v, width, height, part name, reset) scrolls one part of a model the same way, the part named
+# (at 0x14 of the stack). The slot is tagged whole, as above: the model's other parts keep their coordinates, so they
+# are drawn as they were. Every caller slides its texture a little each frame, none flips it from picture to picture:
+# the minigame house, Memory Match, Pedal Power, Balloon Burst, Skateboard Scamper, Crane Game, the shower of flowers,
+# Cast Aways, Handcar Havoc, Deep Sea Divers and Paddle Battle. Without it they stepped once a game frame at high
+# refresh rates.
+[[patches.hook]]
+func = "func_80027E48"
+before_vram = 0x80027E48
+text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int16_t)ctx->r4, (int32_t)ctx->r7, (int32_t)MEM_W(0x10, ctx->r29)); }"
+
+# Bumper Balls' sea is scrolled by the minigame itself: func_800FC618_BumperBalls writes the texture coordinates of the
+# model whose slot is the word at 0x800FCFE8 each frame, wrapped at its texture's 32x32 texels. The sea stepped once a
+# game frame while the balls on the course above it moved smoothly.
+[[patches.hook]]
+func = "func_800FC618_BumperBalls"
+before_vram = 0x800FC618
+text = "{ void mp_model_scrolled(uint8_t*, int32_t, int32_t, int32_t); mp_model_scrolled(rdram, (int32_t)MEM_W(0, (gpr)(int32_t)0x800FCFE8), 32, 32); }"
+
 # Crane Game's claw shadow, drawn on what lies under the claw as each of its parts again (a decal at the part's matrix
 # of the queue), tagged as that part (lib/mario-party-engine/src/model_ids.cpp, mp_model_again, says why).
 # func_800FC0A0_CraneGame draws the parts of the model in s5 (a1), its part number in s3: each part's gSPMatrix of the
