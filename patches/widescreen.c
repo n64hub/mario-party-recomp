@@ -2773,6 +2773,7 @@ void widescreen_coin_block_bash_stage(omObjData* stage) {
 //   copy 4 below it had its waves at other places, so it rose through the game's sea all over the picture, at 4:3 too:
 //   a second water line across the Blooper and the players in the sea, and the water over them twice as thick there.
 //   Side by side the still rims meet, in the same water (a square is one whole picture of it).
+//   Shy Guy Says' sea is the same model, moved the same way.
 // - otherwise: one wider copy laid behind it, scaled about the model's origin x times in x and z times in z and lowered
 //   by `below`: where both are seen the game's model is in front, a wall's copy behind the wall and a floor's under
 //   the floor, so the game's model is drawn as before and the copy only past its edges, a wall or a floor going on
@@ -2795,6 +2796,7 @@ static const StageCopy stage_copies[] = {
     { 0x00, 0x120000, 0.0f, 1.0f, 0.0f },  // Memory Match
     { 0x09, 0x1B0000, 0.0f, 1.0f, 0.0f },  // Pipe Maze
     { 0x22, 0x350001, 0.0f, 1.0f, 0.0f },  // Bombs Away
+    { 0x28, 0x350001, 0.0f, 1.0f, 0.0f },  // Shy Guy Says
     { 0x27, 0x3B0000, 3.0f, 3.0f, 4.0f },  // Desert Dash
 };
 
