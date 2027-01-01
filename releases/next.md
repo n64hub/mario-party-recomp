@@ -1,0 +1,1 @@
+- **Crazy Cutter's figures pop out of their own holes in a wide window.** ([n64hub/mario-party-trinity-recomp#1032](https://github.com/n64hub/mario-party-trinity-recomp/issues/1032), thanks to clintosfan) At the end they came up beside the shape each player had cut out, toward the middle of the screen. Now each comes up out of its own shape, as in a 4:3 window.

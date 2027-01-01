@@ -24,15 +24,15 @@
 // pops out of a cut-out quarter is a model of its own, made at the quarter's middle by func_800F9968_CrazyCutter: world
 // x at 0x800FD084 (-400, 400, -400, 400) and z at 0x800FD094.
 //
-// So in a window wider than 4:3, with the screen spanning x -side to 320 + side, each quarter moves out by d = side / 2:
-// the left ones' ground, its tiles, origin, score and popped-out figure d to the left, the right ones' as far right, and
-// the cut point d the other way (crazy_cutter_cut). Beside each quarter's ground, out to the window's side and across the middle, strips
-// of its plain ground at its own size: a load of the round's picture of its own, its columns 0 to 33 and 130 to 159
-// (fewer at a width under 32 pixels a side) packed into a picture up to 64 wide and 120 high, which repeats as the
-// ground does (159 beside 0); the strips across the middle start at the left quarter's edge and end at the right
-// one's, so they meet both seamlessly. The props' line of barriers goes on in two more copies of itself, 1600 (its
-// length) either side, in the props' own display list: its vertices copied and moved, the line down the middle left
-// out, so the copies shake and blink with it.
+// So in a window wider than 4:3, with the screen spanning x -side to 320 + side, each quarter moves out by d = side /
+// 2: the left ones' ground, its tiles, origin, score and popped-out figure d to the left, the right ones' as far right,
+// and the cut point d the other way (crazy_cutter_cut). Beside each quarter's ground, out to the window's side and
+// across the middle, strips of its plain ground at its own size: a load of the round's picture of its own, its columns
+// 0 to 33 and 130 to 159 (fewer at a width under 32 pixels a side) packed into a picture up to 64 wide and 120 high,
+// which repeats as the ground does (159 beside 0); the strips across the middle start at the left quarter's edge and
+// end at the right one's, so they meet both seamlessly. The props' line of barriers goes on in two more copies of
+// itself, 1600 (its length) either side, in the props' own display list: its vertices copied and moved, the line down
+// the middle left out, so the copies shake and blink with it.
 #include "patches.h"
 
 #define CUTTER_SHAKING (*(s32*)0x800FD548)
