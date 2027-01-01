@@ -1,0 +1,1 @@
+- **Shy Guy Says' sea reaches the far corners of a very wide window.** At 32:9 it ended short of the picture's sides at the horizon, with a dark wedge at either end.

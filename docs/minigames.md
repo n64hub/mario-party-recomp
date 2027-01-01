@@ -61,7 +61,7 @@ issues.
 | Slot Car Derby (0x25) | fills | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Slot+Car+Derby%22) |
 | Mario Bandstand (0x26) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Mario+Bandstand%22) |
 | Desert Dash (0x27) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Desert+Dash%22) |
-| Shy Guy Says (0x28) | fills to 3.1: the sea's far corners | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Shy+Guy+Says%22) |
+| Shy Guy Says (0x28) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Shy+Guy+Says%22) |
 | Limbo Dance (0x29) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Limbo+Dance%22) |
 | Bombsketball (0x2A) | narrower: 1.7 | auto | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Bombsketball%22) |
 | Cast Aways (0x2B) | fills | played | [search](https://github.com/n64hub/mario-party-recomp/issues?q=is%3Aissue+%22Cast+Aways%22) |
