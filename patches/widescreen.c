@@ -3801,35 +3801,111 @@ static const StageCorner pipe_maze_corners[] = {
 
 // Tipsy Tourney's paste timer (0x21, the model of 0x340002, under the whole screen's camera looking straight down from
 // 180 units at a field of view of 25 degrees, so 4:3's height is 79.8 units across, 120 of them to 4:3's 160 pixels):
-// a red line across the middle, in four quads of 4 vertices, from x -49 (vertices 24 and 25) to 32 (22 and 23), and its
-// tube, one quad (36 to 39) from x 32 to 49: at 4:3, 4 units (13 of 320 pixels) inside the screen's sides. Past it,
-// while the clouds behind the views are zoomed out to the window's sides (Zoom to Fill), the line's left end is moved
-// out towards the window's left side and its right end and the tube, at its size, towards its right: 39.9 units more on
-// each side for each unit the width over the height is past 4:3 (89 at 32:9), and 2 more, so each ends a little nearer
-// the side than at 4:3. Each end's s and t go on at the rate its quad's vertex on the same row has to it, as the Divers'
-// seas' (stage_edges_carried), its tiles set to repeat (stage_tiles_wrapped). Each frame from the place it was loaded
-// at, so a window widened or narrowed while it plays moves them as far. These are the game's memory, so the width is
-// the match's in online play (play_aspect_ratio), and 2D Backgrounds is one of the settings a match checks
-// (src/game/netplay.cpp); on Original the scene and its scissor stay 4:3 and the line where the game put it.
+// a red line across the middle, in four quads of 4 vertices, and its tube, one quad (36 to 39) from x 32 to 49. At 4:3
+// the line ends 4 units (13 of 320 pixels) inside the screen's sides. Its one texture, 64x32, holds two pictures: a
+// wavy stream from side to side in its top half, and in its bottom half the line's two ends, the left a rounded tip
+// with two loose drops before it, the right the same way round without them. The quads, from the left: the left end (24
+// to 27, x -49 to -29), two of the stream (28 to 35, to 10), and the right end (20 to 23, to 32).
+//
+// Past 4:3, while the clouds behind the views are zoomed out to the window's sides (Zoom to Fill), the left end is moved
+// whole towards the window's left side, and the right end and the tube towards its right: 39.9 units more on each side
+// for each unit the width over the height is past 4:3 (89 at 32:9), and 2 more, so each ends a little nearer the side
+// than at 4:3. The stream between them is drawn anew at its own size (tipsy_stream_laid) in place of the game's two
+// quads, which are left no width. Carrying the ends' texture on instead drew the rest of the bottom half again past
+// them, drops and tips in the middle of the line, and the top half's edge as a thin line over it
+// (n64hub/mario-party-trinity-recomp#1112).
+//
+// The stream starts at the texture's left and ends at its column 62, as the game's two quads do, and between them
+// repeats columns 14 to 52: the stream is at the same height and as thick at both, so no join shows. As many repeats as
+// come nearest to its own size, 64 columns to 28.6 units, take up the length: within a tenth of it at 16:9 and wider.
+//
+// Each frame from the places it was loaded at, so a window widened or narrowed while it plays moves them as far. These
+// are the game's memory, so the width is the match's in online play (play_aspect_ratio), and 2D Backgrounds is one of
+// the settings a match checks (src/game/netplay.cpp); on Original the scene and its scissor stay 4:3 and the line where
+// the game put it.
 #define TIPSY_LINE_FILE 0x340002
 #define TIPSY_LINE_HALF 39.9f
 #define TIPSY_LINE_VERTICES 40
-#define TIPSY_LINE_ENDS 4
+#define TIPSY_RIGHT_FIRST 20  // the right end's 4 vertices
+#define TIPSY_LEFT_FIRST 24   // the left end's
+#define TIPSY_STREAM_FIRST 28 // the stream's two quads'
+#define TIPSY_TUBE_FIRST 36   // the tube's
+#define TIPSY_LIST_LONGEST 256
+#define TIPSY_PIECES 32
 
-// Each end vertex, the vertex on its row in its quad, and which way it goes (-1 left, 1 right).
-static const struct {
-    u8 vertex;
-    u8 row;
-    s8 way;
-} tipsy_line_ends[TIPSY_LINE_ENDS] = { { 24, 27, -1 }, { 25, 26, -1 }, { 22, 21, 1 }, { 23, 20, 1 } };
-#define TIPSY_TUBE_FIRST 36
+// The stream's columns: its first (half a texel in, so nothing of the texture's other side shows), the two it repeats
+// between and its last; and how many of them are a unit at its own size.
+#define TIPSY_COLUMN_FIRST 0.5f
+#define TIPSY_COLUMN_FROM 14.0f
+#define TIPSY_COLUMN_TO 52.0f
+#define TIPSY_COLUMN_LAST 62.0f
+#define TIPSY_COLUMNS_A_UNIT (64.0f / 28.6f)
+// The columns from vertex 24's s to vertex 23's, which s is measured by.
+#define TIPSY_COLUMNS_ACROSS 62.5f
 
-// The model, -1 for none, and its ends' and tube's x, s and t as loaded.
+// The model, -1 for none, and its line's and tube's x as loaded.
 static s16 tipsy_line = -1;
-static s16 tipsy_line_loaded[TIPSY_LINE_ENDS + 4][3];
+static s16 tipsy_line_loaded[TIPSY_LINE_VERTICES];
+static unk2C0C0StructE0 tipsy_stream[TIPSY_PIECES][4];
+static Gfx tipsy_stream_list[TIPSY_LIST_LONGEST + TIPSY_PIECES * 2 + 1];
+
+static u32* whack_quad(u32* to, const unk2C0C0StructE0* corners);
 
 static void tipsy_line_forgotten(void) {
     tipsy_line = -1;
+}
+
+// The model's list goes on, where it ended, into one that sets the line's texture again and draws the stream's pieces:
+// the list's commands before it draws the line's first quad, but for its loads of vertices and its triangles.
+static s32 tipsy_stream_listed(unk2C0C0StructC0* data) {
+    u32* list = (u32*)data->unk_00[0];
+    u32* to = (u32*)tipsy_stream_list;
+    s32 length;
+    s32 first = -1; // the vertex in the first slot
+    s32 line = -1;
+    s32 c;
+    s32 i;
+
+    if (((u32)list >> 24) != 0x80) {
+        return FALSE;
+    }
+    for (length = 0; length < TIPSY_LIST_LONGEST && (list[length * 2] >> 24) != CMD_ENDDL_SKATE; length++) {
+        u32 w0 = list[length * 2];
+        u32 op = w0 >> 24;
+
+        if (op == 0xDE || op == 0xDA || op == 0xD8) { // another list, or a matrix: not the model as it is known
+            return FALSE;
+        }
+        if (op == 0x01) { // G_VTX
+            first = (s32)((list[length * 2 + 1] & 0xFFFFFF) / sizeof(unk2C0C0StructE0)) -
+                    ((s32)((w0 >> 1) & 0x7F) - (s32)((w0 >> 12) & 0xFF));
+        } else if (op >= 0x05 && op <= 0x07 && line < 0 && first >= 0) { // G_TRI1, G_TRI2, G_QUAD
+            s32 vertex = first + (s32)((w0 >> 16) & 0xFF) / 2;
+
+            if (vertex >= TIPSY_RIGHT_FIRST && vertex < TIPSY_TUBE_FIRST) {
+                line = length;
+            }
+        }
+    }
+    if (length >= TIPSY_LIST_LONGEST || line < 0) {
+        return FALSE;
+    }
+    for (c = 0; c < line; c++) {
+        u32 op = list[c * 2] >> 24;
+
+        if (op != 0x01 && !(op >= 0x05 && op <= 0x07)) {
+            *to++ = list[c * 2];
+            *to++ = list[c * 2 + 1];
+        }
+    }
+    for (i = 0; i < TIPSY_PIECES; i++) {
+        to = whack_quad(to, tipsy_stream[i]);
+    }
+    *to++ = CMD_ENDDL_SKATE << 24;
+    *to++ = 0;
+    list[length * 2 + 1] = (u32)tipsy_stream_list;
+    list[length * 2] = 0xDE010000;
+    return TRUE;
 }
 
 static void tipsy_line_kept(s16 model) {
@@ -3841,25 +3917,78 @@ static void tipsy_line_kept(s16 model) {
         return;
     }
     buffer = data->unk_04 != NULL ? data->unk_04 : data->unk_08[0];
-    if (buffer == NULL || buffer[24].unk_00 != -49 || buffer[22].unk_00 != 32 || buffer[TIPSY_TUBE_FIRST].unk_00 != 32) {
+    if (buffer == NULL || buffer[24].unk_00 != -49 || buffer[22].unk_00 != 32 || buffer[TIPSY_TUBE_FIRST].unk_00 != 32 ||
+        buffer[23].unk_08 == buffer[24].unk_08) {
         return;
     }
-    for (i = 0; i < TIPSY_LINE_ENDS + 4; i++) {
-        s32 at = i < TIPSY_LINE_ENDS ? tipsy_line_ends[i].vertex : TIPSY_TUBE_FIRST + i - TIPSY_LINE_ENDS;
-        unk2C0C0StructE0* v = &buffer[at];
-
-        tipsy_line_loaded[i][0] = v->unk_00;
-        tipsy_line_loaded[i][1] = v->unk_08;
-        tipsy_line_loaded[i][2] = v->unk_0A;
+    // No width until tipsy_line_carried gives them one.
+    for (i = 0; i < TIPSY_PIECES * 4; i++) {
+        tipsy_stream[i / 4][i % 4] = buffer[TIPSY_STREAM_FIRST];
+    }
+    if (!tipsy_stream_listed(data)) {
+        return;
+    }
+    for (i = TIPSY_RIGHT_FIRST; i < TIPSY_LINE_VERTICES; i++) {
+        tipsy_line_loaded[i] = buffer[i].unk_00;
     }
     tipsy_line = model;
-    stage_tiles_wrapped(data, 0, SKATE_LAVA_LIST_LONGEST);
+}
+
+// The stream's pieces laid from x from to x to, as the game's quads in buffer have it: their heights on the screen and
+// in the texture, and their colour. The pieces left over have no width, and with from at to none has.
+static void tipsy_stream_laid(const unk2C0C0StructE0* buffer, s32 from, s32 to) {
+    const unk2C0C0StructE0* left = &buffer[TIPSY_STREAM_FIRST];      // its far and near corner
+    const unk2C0C0StructE0* right = &buffer[TIPSY_STREAM_FIRST + 6]; // its near and far corner
+    f32 column_s = (buffer[23].unk_08 - buffer[24].unk_08) / TIPSY_COLUMNS_ACROSS;
+    f32 both = (TIPSY_COLUMN_TO - TIPSY_COLUMN_FIRST) + (TIPSY_COLUMN_LAST - TIPSY_COLUMN_FROM);
+    f32 repeat = TIPSY_COLUMN_TO - TIPSY_COLUMN_FROM;
+    f32 more = ((to - from) * TIPSY_COLUMNS_A_UNIT - both) / repeat;
+    s32 repeats = more <= 0.0f ? 0 : (s32)(more + 0.5f);
+    f32 unit;
+    f32 along = 0.0f;
+    s32 pieces;
+    s32 i;
+
+    if (repeats > TIPSY_PIECES - 2) {
+        repeats = TIPSY_PIECES - 2;
+    }
+    pieces = to > from ? repeats + 2 : 0;
+    unit = (to - from) / (both + repeats * repeat);
+    for (i = 0; i < TIPSY_PIECES; i++) {
+        unk2C0C0StructE0* v = tipsy_stream[i];
+        f32 start = i == 0 ? TIPSY_COLUMN_FIRST : TIPSY_COLUMN_FROM;
+        f32 end = i == pieces - 1 ? TIPSY_COLUMN_LAST : TIPSY_COLUMN_TO;
+        s32 k;
+
+        // Far and near on the left, near and far on the right, as the game's quads.
+        v[0] = left[0];
+        v[1] = left[1];
+        v[2] = left[1];
+        v[3] = left[0];
+        if (i >= pieces) {
+            for (k = 0; k < 4; k++) {
+                v[k].unk_00 = to;
+            }
+            continue;
+        }
+        if (i == pieces - 1) {
+            v[2].unk_0A = right[0].unk_0A;
+            v[3].unk_0A = right[1].unk_0A;
+        }
+        v[0].unk_00 = v[1].unk_00 = stage_s16(from + along * unit);
+        v[0].unk_08 = v[1].unk_08 = stage_s16(start * column_s);
+        along += end - start;
+        v[2].unk_00 = v[3].unk_00 = i == pieces - 1 ? to : stage_s16(from + along * unit);
+        v[2].unk_08 = v[3].unk_08 = stage_s16(end * column_s);
+    }
 }
 
 static void tipsy_line_carried(void) {
     unk2C0C0StructC0* data = D_800F2B7C[tipsy_line].unk_6C;
+    const s16* loaded = tipsy_line_loaded;
     f32 wide = play_aspect_ratio();
     s32 shift = 0;
+    s32 laid = FALSE;
     s32 i;
     s32 j;
     s32 k;
@@ -3884,28 +4013,19 @@ static void tipsy_line_carried(void) {
         if (j < i) {
             continue;
         }
-        for (k = 0; k < TIPSY_LINE_ENDS; k++) {
-            unk2C0C0StructE0* v = &buffer[tipsy_line_ends[k].vertex];
-            unk2C0C0StructE0* row = &buffer[tipsy_line_ends[k].row];
-            s32 x = tipsy_line_loaded[k][0];
-            s32 to = x + tipsy_line_ends[k].way * shift;
-            s32 s;
-            s32 t;
-
-            if (x == row->unk_00) {
-                continue;
-            }
-            s = row->unk_08 + (tipsy_line_loaded[k][1] - row->unk_08) * (to - row->unk_00) / (x - row->unk_00);
-            t = row->unk_0A + (tipsy_line_loaded[k][2] - row->unk_0A) * (to - row->unk_00) / (x - row->unk_00);
-            if (s < -0x8000 || s > 0x7FFF || t < -0x8000 || t > 0x7FFF) {
-                continue;
-            }
-            v->unk_00 = to;
-            v->unk_08 = s;
-            v->unk_0A = t;
-        }
         for (k = 0; k < 4; k++) {
-            buffer[TIPSY_TUBE_FIRST + k].unk_00 = tipsy_line_loaded[TIPSY_LINE_ENDS + k][0] + shift;
+            buffer[TIPSY_LEFT_FIRST + k].unk_00 = loaded[TIPSY_LEFT_FIRST + k] - shift;
+            buffer[TIPSY_RIGHT_FIRST + k].unk_00 = loaded[TIPSY_RIGHT_FIRST + k] + shift;
+            buffer[TIPSY_TUBE_FIRST + k].unk_00 = loaded[TIPSY_TUBE_FIRST + k] + shift;
+        }
+        for (k = TIPSY_STREAM_FIRST; k < TIPSY_TUBE_FIRST; k++) {
+            buffer[k].unk_00 = loaded[shift == 0 ? k : TIPSY_STREAM_FIRST];
+        }
+        if (!laid) {
+            s32 from = loaded[TIPSY_STREAM_FIRST] - shift;
+
+            tipsy_stream_laid(buffer, from, shift == 0 ? from : loaded[TIPSY_RIGHT_FIRST] + shift);
+            laid = TRUE;
         }
     }
 }
