@@ -20,11 +20,13 @@
 // The play: each player's place is a world position in its quarter, from origin x at 0x800FCCF0 (-690, 140, -690, 140)
 // and z at 0x800FCD00. Where it cuts is that position projected to the screen (Convert3DTo2D, 4:3) less its quarter's
 // corner (160 for the right ones, 120 for the lower), in func_800F9694_CrazyCutter and again in
-// func_800F8598_CrazyCutter. The players' scores are at screen x 0x800FCFA8 (s16 pairs, 56 and 216).
+// func_800F8598_CrazyCutter. The players' scores are at screen x 0x800FCFA8 (s16 pairs, 56 and 216). The figure that
+// pops out of a cut-out quarter is a model of its own, made at the quarter's middle by func_800F9968_CrazyCutter: world
+// x at 0x800FD084 (-400, 400, -400, 400) and z at 0x800FD094.
 //
 // So in a window wider than 4:3, with the screen spanning x -side to 320 + side, each quarter moves out by d = side / 2:
-// the left ones' ground, its tiles, origin and score d to the left, the right ones' as far right, and the cut point d
-// the other way (crazy_cutter_cut). Beside each quarter's ground, out to the window's side and across the middle, strips
+// the left ones' ground, its tiles, origin, score and popped-out figure d to the left, the right ones' as far right, and
+// the cut point d the other way (crazy_cutter_cut). Beside each quarter's ground, out to the window's side and across the middle, strips
 // of its plain ground at its own size: a load of the round's picture of its own, its columns 0 to 33 and 130 to 159
 // (fewer at a width under 32 pixels a side) packed into a picture up to 64 wide and 120 high, which repeats as the
 // ground does (159 beside 0); the strips across the middle start at the left quarter's edge and end at the right
@@ -47,6 +49,7 @@
 #define CUTTER_GROUND_Y ((s32*)0x800FD450)
 #define CUTTER_ORIGIN_X ((f32*)0x800FCCF0)
 #define CUTTER_SCORE_XY ((s16*)0x800FCFA8)
+#define CUTTER_FIGURE_X ((f32*)0x800FD084)
 // The game's sprite pictures, by the id InitSprite returns.
 #define CUTTER_PICTURES ((u8**)0x800EC700)
 // World units to a 4:3 pixel on the ground: 7000 * tan(5 degrees) * 4/3 / 160.
@@ -77,8 +80,8 @@ static s32 cutter_side = 0;
 static CutterSprite cutter_strips[STRIPS_MAX];
 static s32 cutter_strip_count = 0;
 
-// From us.toml's hook as func_800F65E0_CrazyCutter, the minigame's setup, starts: where each quarter is, its origin
-// and score moved out by d.
+// From us.toml's hook as func_800F65E0_CrazyCutter, the minigame's setup, starts: where each quarter is, its origin,
+// score and the place its figure pops out at moved out by d.
 void crazy_cutter_layout(void) {
     f32 aspect = play_aspect_ratio();
     s32 i;
@@ -95,6 +98,7 @@ void crazy_cutter_layout(void) {
 
         CUTTER_ORIGIN_X[i] = ((i & 1) ? 140.0f : -690.0f) + out * CUTTER_UNITS;
         CUTTER_SCORE_XY[i * 2] = ((i & 1) ? 216 : 56) + out;
+        CUTTER_FIGURE_X[i] = ((i & 1) ? 400.0f : -400.0f) + out * CUTTER_UNITS;
     }
 }
 
