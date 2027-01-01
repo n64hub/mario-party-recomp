@@ -229,7 +229,7 @@ void crazy_cutter_shake(void) {
 #define CMD_ENDDL 0xDF
 
 static Gfx cutter_props_list[PROPS_LIST_LONGEST * 3];
-static unk2C0C0StructE0 cutter_props_vertices[2][PROPS_VERTICES];
+static unk2C0C0StructE0 cutter_props_vertices[2][PROPS_VERTICES] __attribute__((aligned(8)));
 
 // Whether the vertices a load (w0, w1) takes are all in the line across the middle; -1 if it reads past them.
 static s32 cutter_load_in_line(u32 w0, u32 w1, unk2C0C0StructE0* vertices, s32 count) {

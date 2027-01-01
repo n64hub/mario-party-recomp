@@ -3846,7 +3846,8 @@ static const StageCorner pipe_maze_corners[] = {
 // The model, -1 for none, and its line's and tube's x as loaded.
 static s16 tipsy_line = -1;
 static s16 tipsy_line_loaded[TIPSY_LINE_VERTICES];
-static unk2C0C0StructE0 tipsy_stream[TIPSY_PIECES][4];
+// A load of vertices starts at a multiple of 8, and the struct alone asks for only 2.
+static unk2C0C0StructE0 tipsy_stream[TIPSY_PIECES][4] __attribute__((aligned(8)));
 static Gfx tipsy_stream_list[TIPSY_LIST_LONGEST + TIPSY_PIECES * 2 + 1];
 
 static u32* whack_quad(u32* to, const unk2C0C0StructE0* corners);
@@ -3856,7 +3857,8 @@ static void tipsy_line_forgotten(void) {
 }
 
 // The model's list goes on, where it ended, into one that sets the line's texture again and draws the stream's pieces:
-// the list's commands before it draws the line's first quad, but for its loads of vertices and its triangles.
+// the list's commands before it draws the line's first quad, but for its loads of vertices, its triangles and its test
+// of whether they are in view.
 static s32 tipsy_stream_listed(unk2C0C0StructC0* data) {
     u32* list = (u32*)data->unk_00[0];
     u32* to = (u32*)tipsy_stream_list;
@@ -3893,7 +3895,7 @@ static s32 tipsy_stream_listed(unk2C0C0StructC0* data) {
     for (c = 0; c < line; c++) {
         u32 op = list[c * 2] >> 24;
 
-        if (op != 0x01 && !(op >= 0x05 && op <= 0x07)) {
+        if (op != 0x01 && op != 0x03 && !(op >= 0x05 && op <= 0x07)) {
             *to++ = list[c * 2];
             *to++ = list[c * 2 + 1];
         }
@@ -4155,8 +4157,8 @@ static const WhackCorner whack_ground_corners[WHACK_GROUNDS][4] = {
     { { 23, 0, 0 }, { 22, 0, 0 }, { 22, -1, 0 }, { 23, -1, 0 } },
 };
 
-static unk2C0C0StructE0 whack_vertices[2][WHACK_PIECES][4];
-static unk2C0C0StructE0 whack_grounds[WHACK_GROUNDS][4];
+static unk2C0C0StructE0 whack_vertices[2][WHACK_PIECES][4] __attribute__((aligned(8)));
+static unk2C0C0StructE0 whack_grounds[WHACK_GROUNDS][4] __attribute__((aligned(8)));
 static Gfx whack_list[WHACK_LIST_LONGEST];
 
 // One piece of a side wall (side 0 left, 1 right): its four corners, in the order the room's own quads have them.
