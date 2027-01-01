@@ -140,7 +140,7 @@ typedef struct {
 } ZoomedScene;
 
 static const ZoomedScene zoomed_scenes[] = {
-    { 0x04, 1.78f, 190 },
+    { 0x04, 4.0f / 3.0f, SCREEN_HEIGHT / 2 },
     { 0x30, 1.78f, 130 },
 };
 
@@ -1931,6 +1931,28 @@ f32 widescreen_tightrope_blooper(void) {
         return 1.0f;
     }
     return (wider < 1.8f * (3.0f / 4.0f)) ? wider : 1.8f * (3.0f / 4.0f);
+}
+
+// Treasure Divers (overlay 0x04)'s far fish: two shoals of three that swim across behind the reef
+// (func_800FCC24_TreasureDivers starts one, func_800FD00C_TreasureDivers moves them), put at x -1690 or 1690 at z -950
+// to -1150 and begun again once past -1700 or 1700. The camera is 2195 back with 45 degrees from top to bottom, so at
+// z -1150 a picture reaches 1356 times its aspect to either side: 1808 at 4:3, just past where they start, but 2411 at
+// 16:9, where they came and went in the open sea. us.toml's hooks give this each of those x's: in a wider picture it is
+// as much further out as the picture reaches there, and DIVERS_FISH_LENGTH more, so that a whole fish is past the
+// window's side. At 4:3 it is the game's. Nothing the players meet moves: the shark turns back short of 4:3's sides (x
+// 1250 of its 1448 at z -500) and so does what drifts at z -200 (1150 of 1282), and neither comes nearer a wider one's.
+#define DIVERS_FISH_REACH 1356.0f
+#define DIVERS_FISH_LENGTH 320.0f
+
+f32 widescreen_divers_fish_x(f32 x) {
+    f32 past = play_aspect_ratio() - 4.0f / 3.0f;
+    f32 out;
+
+    if (past <= 0.01f) {
+        return x;
+    }
+    out = past * DIVERS_FISH_REACH + DIVERS_FISH_LENGTH;
+    return (x < 0.0f) ? x - out : x + out;
 }
 
 // Hot Rope Jump (overlay 0x2E): the four players wait on one spot, x and z -800, running in place, while the camera is
