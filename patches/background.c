@@ -584,9 +584,29 @@ static u8* background_colors_of(void* const* around, BoardBackColors* colors) {
     return recomp_background_colors(around, colors);
 }
 
+// The boards' overlays, DK's Jungle Adventure's to the rules' board's.
+#define BOARDS_FIRST 0x36
+#define BOARDS_LAST 0x3E
+
+s32 mp_model_camera_backdrop(s32 panned);
+
+// A board's 3D spaces and characters stand on its map, and its camera moves both, so the two cut together: one drawn
+// partway to the new view in a frame between and the other at it slides them apart. The engine tells the camera's cut
+// by its eye's jump (widescreen.c's func_8001D658, which the game calls just before it draws the map) and the map's by
+// its scroll and zoom (board_back_pans). Here either's cut is both's. Only where the 3D stands on the map (on_map: a
+// scene's other than a board's): one elsewhere may stand still behind a camera that cuts.
+static void cut_with_3d(f32 left, f32 top, f32 scale, s32 on_map) {
+    s32 overlay = widescreen_current_overlay();
+
+    if ((on_map || ((overlay >= BOARDS_FIRST) && (overlay <= BOARDS_LAST))) &&
+        mp_model_camera_backdrop(board_back_pans(left, top, scale, FALSE))) {
+        board_back_cut();
+    }
+}
+
 RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
-    s32 column0, row0, i, j;
-    f32 scale;
+    s32 column0, row0, i, j, on_map;
+    f32 scale, left, top;
     s16 saved;
     Gfx** gfx;
 
@@ -632,12 +652,15 @@ RECOMP_PATCH void func_8004ACEC(Gfx** game_gfx, s32 arg1, u8 arg2) {
         scale = mp_aspect_ratio() * 0.75f;
         scale = (scale > 1.0f) ? scale * (321.0f / 320.0f) : 1.0f;
     }
-    if (widescreen_map_zoomed(scale)) {
+    on_map = widescreen_map_zoomed(scale);
+    if (on_map) {
         zoom_dice_numbers(scale);
     }
     zoom_group_sprites(zoom_group, scale);
-    board_back_view(gfx, map_left() + 160.0f * (1.0f - 1.0f / scale), map_top() + 120.0f * (1.0f - 1.0f / scale),
-                    scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
+    left = map_left() + 160.0f * (1.0f - 1.0f / scale);
+    top = map_top() + 120.0f * (1.0f - 1.0f / scale);
+    cut_with_3d(left, top, scale, on_map);
+    board_back_view(gfx, left, top, scale, FALSE, D_800C4F78->unk8 * TILE_WIDTH);
     board_back_colors(background_colors_of);
     column0 = first_column() - left_columns;
     row0 = first_row() - TOP_ROWS;

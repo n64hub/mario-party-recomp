@@ -47,6 +47,12 @@ static f32 map_zoom = 1.0f;
 
 f32 mp_aspect_ratio(void);
 
+// Natives of lib/mario-party-engine's src/model_ids.cpp: a camera's view and projection as it is set up, which tell
+// whether it cut to another shot, and a picture behind its models that cuts with it (1 where the picture moved on, 0
+// where it cut), which returns whether the camera cut.
+void mp_model_camera(s32 camera, Mtx* view, Mtx* projection);
+s32 mp_model_camera_backdrop(s32 panned);
+
 // How much the scene playing is zoomed whole: as much as the window is wider than it reaches unzoomed, up to its
 // widest (zoomed_scenes, Crane Game), or as much as the map its 3D stands on (scene_on_map, below), 1 for not.
 static f32 scene_zoom(void) {
@@ -77,6 +83,13 @@ RECOMP_PATCH void func_8001D658(s16 index, Gfx** gfx) {
     frame->unk62 = scene_centre * 4 + (camera->unk30.y - scene_centre * 4) * zoom;
     frame->unk64 = camera->unk30.z;
 
+    // @recomp A cut of the camera to another shot, neither its models nor its projection interpolated across it. The
+    // engine told the models' jump by each part's own, but the projection was still interpolated: as Bowl Over's view
+    // cut at its end to a shot with another lens, a frame between drew the new shot at a zoom partway from the old one.
+    mp_model_camera(index, projection + 1, projection);
+    if (mp_model_camera_backdrop(1)) {
+        camera_view_cut();
+    }
     // @recomp A widened camera's viewport in the middle, what it was moved by in its projection.
     camera_view_projection(gfx, index, viewport, camera->unk4C, projection, widened(camera));
     // @recomp The stages carried on past their edges by copies kept with them (stage_copies, below).
