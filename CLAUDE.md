@@ -84,7 +84,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
   points at a choice in Mushroom Village's houses) too, with RT64_INTERPOLATE_RECT_SCROLLS on here as with Emscripten.
   The game draws a frame in several RSP tasks, one a camera (`func_8002D614`), some of them empty, which RT64
   interpolates as one game frame with RT64_GAME_FRAME_WORKLOADS, on with Emscripten and in `CMakeLists.txt` on the
-  desktop too. It draws a picture wider than 4:3 with Aspect Ratio Expand: `patches/widescreen.c` takes a camera's view
+  desktop too. Where a camera cuts to another shot, told by its view's jump (the engine's `mp_model_camera`, called in
+  `func_8001D658`), neither its models nor its projection is interpolated, and a board's map cuts with it (`cut_with_3d`
+  in `patches/background.c`). It draws a picture wider than 4:3 with Aspect Ratio Expand: `patches/widescreen.c` takes a camera's view
   to the window's edges and `patches/background.c` a board's background, through lib/mario-party-engine's
   `camera_view.c` and `board_back.c` (their headers say how), and `us.toml`'s hooks in the sprite manager the board's
   HUD, the players' panels, to its left and right edges (and Grab Bag's, Crane Game's and Bash 'n' Cash's corner HUD,

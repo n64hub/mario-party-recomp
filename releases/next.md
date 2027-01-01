@@ -1,0 +1,1 @@
+- **The view changes cleanly at the end of Bowl Over.** Above 30 frames a second, a single frame could show the bowler at the wrong size as the camera cut from the pins. Other camera cuts are drawn the same clean way now.
