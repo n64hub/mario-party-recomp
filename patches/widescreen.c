@@ -2840,6 +2840,29 @@ static const u32 divers_floor_files[] = {
 
 static const StageCopy divers_floor_row = { 0x04, 0, 0.0f, 1.0f, 0.0f };
 
+// The right arch (0x160004) stands with one point of its right foot, (228, 32, 194) in the model, 18 in front of the
+// water's sheet at z 0, so that tip was drawn without the water over it: a hard-edged dark patch, which 4:3's side cut
+// off and a wider window shows. The point is set back behind the sheet (its z 178: about 13 behind), the faces round it
+// with it.
+#define DIVERS_ARCH 0x160004
+#define DIVERS_ARCH_TIP_BACK 178
+
+static void divers_arch_tip_set_back(unk2C0C0StructC0* data) {
+    s32 count = model_vertices(data, SKATE_LAVA_LIST_LONGEST);
+    s32 i;
+    s32 v;
+
+    for (i = -1; i < ARRAY_COUNT(data->unk_08); i++) {
+        unk2C0C0StructE0* buffer = i < 0 ? data->unk_04 : data->unk_08[i];
+
+        for (v = 0; buffer != NULL && v < count; v++) {
+            if (buffer[v].unk_00 == 228 && buffer[v].unk_02 == 32 && buffer[v].unk_04 == 194) {
+                buffer[v].unk_04 = DIVERS_ARCH_TIP_BACK;
+            }
+        }
+    }
+}
+
 static void divers_floor_copied(s16 model) {
     unk2C0C0StructC0* data = D_800F2B7C[model].unk_6C;
     s32 floor_width = 2 * (DIVERS_FLOOR_LEFT + DIVERS_FLOOR_RIGHT);
@@ -2849,6 +2872,9 @@ static void divers_floor_copied(s16 model) {
     }
     if (i == ARRAY_COUNT(divers_floor_files) || data == NULL) {
         return;
+    }
+    if (form_file == DIVERS_ARCH) {
+        divers_arch_tip_set_back(data);
     }
     for (i = 0; i < data->unk_6A; i++) {
         data->unk_80[i].unk_14 &= ~MATERIAL_CULL_BACK;

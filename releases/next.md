@@ -1,1 +1,2 @@
 - **Shy Guy Says' sea reaches the far corners of a very wide window.** At 32:9 it ended short of the picture's sides at the horizon, with a dark wedge at either end.
+- **Treasure Divers shows its whole picture in a wide window.** The boat's sail, the sky, the swimmers' hats and the sea floor are all in frame again, as at 4:3, instead of a zoomed-in picture cut off at top and bottom. The sides are filled with the game's own sky, sea, sand, rocks and coral, and the far fish swim in from beyond the window's edges. The divers keep to the same waters as before.
