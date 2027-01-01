@@ -1,1 +1,2 @@
 - **The view changes cleanly at the end of Bowl Over.** Above 30 frames a second, a single frame could show the bowler at the wrong size as the camera cut from the pins. Other camera cuts are drawn the same clean way now.
+- **Shy Guy Says' sea reaches the far corners of a very wide window.** At 32:9 it ended short of the picture's sides at the horizon, with a dark wedge at either end.
