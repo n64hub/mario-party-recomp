@@ -13,15 +13,17 @@
 // - 0x28, Shy Guy Says
 //
 // Shy Guy Says' picture (sky, clouds and a sea darkening toward the shore, CI8 with a 256-colour RGBA16 palette, about
-// 160 x 170) shades its sea in bands, and where two bands meet its artists mixed their two colours in a checkerboard,
-// rows of it. On a TV each square was a dot under the blur, but at 4K each is some 25 pixels, and smoothed they show as
-// rows of diamonds, stripes across the water under the translucent 3D sea (n64hub/mario-party-recomp#439). There, at
+// 160 x 170) shades its sea in bands, and where two bands meet its artists mixed their colours in rows of dots: a
+// checkerboard, or a single row of every second, third, fourth, sixth or eighth texel. On a TV each was a dot under the
+// blur, but at 4K each is some 25 pixels, and smoothed they show as rows of diamonds or blotches, stripes across the
+// water under the translucent 3D sea (n64hub/mario-party-recomp#439, n64hub/mario-party-trinity-recomp#1003). There, at
 // Texture Filtering = Original, the picture is drawn from a full-colour copy (RGBA32, in the patches' memory) in which
-// each checkerboard square, and the texels around it, is the average of its 3 x 3 neighbours (weighted 1 2 1), so a
-// checkerboard of two colours is their mix; any other texel keeps its colour. A square is a texel whose four neighbours
-// share one colour, a different one, at most two steps (of 32) apart in each channel from its own; a neighbour further
-// than three steps from the texel it is averaged into (an edge in the picture) is left out of it, and a texel beside a
-// transparent one is kept. The copy is made again only when the picture's texels or palette change.
+// each dot, and the texels around it, is the average of its 3 x 3 neighbours (weighted 1 2 1), so dots of two colours
+// are their mix; any other texel keeps its colour. A row of dots is one that repeats itself every 2 to 8 texels over at
+// least half the picture's width, as no cloud does, and its dots are where neighbours in it differ, by at most two steps
+// (of 32) in each channel. A neighbour further than three steps from the texel it is averaged into (an edge in the
+// picture) is left out of it, and a texel beside a transparent one is kept. The copy is made again only when the
+// picture's texels or palette change.
 //
 // The sprite is drawn by the game as strips (a load of 12 rows of the picture, then a rectangle of it), which the HUD
 // then shapes for the window (lib/mario-party-engine's hud.cpp), so the commands are rewritten after it, at the
@@ -30,7 +32,7 @@
 // console's 4 KB of texture memory, which holds 1024 texels of RGBA32, so a strip wider than that is drawn as
 // rectangles side by side, each loading its columns and one more on either side for the filter. A sprite drawn any
 // other way (a flipped or RT64 rectangle, a load the rewrite doesn't know) is left as the game drew it. At Nearest the
-// picture is drawn as it is, its checkerboards those of the console's own picture.
+// picture is drawn as it is, its dots those of the console's own picture.
 static const u8 sea_scenes[] = { 0x22, 0x28 };
 #define SHY_GUY_SAYS 0x28
 
@@ -81,6 +83,8 @@ void sea_filter_sprite(Gfx** gfx, u8* sprite) {
 
 // The full-colour copy, at most 160 x 192 texels, two so the one the last frame drew from is never rewritten under it.
 #define DITHER_TEXELS (160 * 192)
+// The most texels a row of dots takes to repeat.
+#define DITHER_PERIOD 8
 // The commands of a sprite's draw the rewrite takes, and the list it makes of them (two, one a frame).
 #define DITHER_COMMANDS 512
 #define DITHER_LIST 1024
@@ -119,6 +123,46 @@ static s32 dither_close(u32 a, u32 b, s32 steps) {
     return TRUE;
 }
 
+// Marks the dots of row y, and the texels around each, where the row repeats (the header says how).
+static void dither_row(u8* texels, u16* palette, s32 width, s32 y) {
+    u8* row = &texels[y * width];
+    s32 period;
+
+    for (period = 2; period <= DITHER_PERIOD; period++) {
+        s32 start = 0;
+        s32 end;
+
+        for (end = period; end <= width; end++) {
+            s32 x;
+
+            if ((end < width) && (row[end] == row[end - period])) {
+                continue;
+            }
+            // Columns start to end - 1 repeat.
+            if ((end - start) * 2 >= width) {
+                for (x = start; x < end - 1; x++) {
+                    u32 a = palette[row[x]];
+                    u32 b = palette[row[x + 1]];
+                    s32 dx;
+                    s32 dy;
+
+                    if ((a == b) || !(a & 1) || !(b & 1) || !dither_close(a, b, 2)) {
+                        continue;
+                    }
+                    for (dy = -1; dy <= 1; dy++) {
+                        for (dx = -1; dx <= 2; dx++) {
+                            if ((x + dx >= 0) && (x + dx < width)) {
+                                dither_marks[(y + dy) * width + x + dx] = TRUE;
+                            }
+                        }
+                    }
+                }
+            }
+            start = end - period + 1;
+        }
+    }
+}
+
 static u32* dither_texture(u8* texels, u16* palette, s32 width, s32 height) {
     s32 count = width * height;
     u32 sum = 0x811C9DC5;
@@ -148,27 +192,8 @@ static u32* dither_texture(u8* texels, u16* palette, s32 width, s32 height) {
                  ((c & 1) ? 0xFF : 0);
         dither_marks[i] = FALSE;
     }
-    // The checkerboards' squares, and the texels around each.
     for (y = 1; y < height - 1; y++) {
-        for (x = 1; x < width - 1; x++) {
-            u8* t = &texels[y * width + x];
-            u32 a = t[0];
-            u32 b = t[-1];
-            s32 dx;
-            s32 dy;
-
-            if ((a == b) || (t[1] != b) || (t[-width] != b) || (t[width] != b)) {
-                continue;
-            }
-            if (!(palette[a] & 1) || !(palette[b] & 1) || !dither_close(palette[a], palette[b], 2)) {
-                continue;
-            }
-            for (dy = -1; dy <= 1; dy++) {
-                for (dx = -1; dx <= 1; dx++) {
-                    dither_marks[(y + dy) * width + x + dx] = TRUE;
-                }
-            }
-        }
+        dither_row(texels, palette, width, y);
     }
     for (y = 0; y < height; y++) {
         for (x = 0; x < width; x++) {
