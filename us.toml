@@ -1189,6 +1189,16 @@ func = "func_8002D2CC"
 before_vram = 0x8002D5A4
 text = "{ void mp_model_queued(uint8_t*, int32_t, int32_t, gpr); void mp_model_queued_at(uint8_t*, int32_t, gpr); int32_t place = (int16_t)ctx->r18; for (int32_t layer = 0; layer < (int32_t)(uint8_t)ctx->r20; layer++) place += MEM_BU(layer, (gpr)(int32_t)0x800C3500); mp_model_queued(rdram, place, (int16_t)ctx->r19, ctx->r17); mp_model_queued_at(rdram, place, ctx->r21); }"
 
+# A part drawn before all others of its layer (patches/widescreen.c, FORM_DRAWN_FIRST: Bombs Away's second sheet of sea).
+# A layer's queue (s0) is a list of 0x5C byte entries in drawing order, each with the next one's number at 0x57 (0 at the
+# end's) and a depth at 0x40; func_8002D2CC has found the entry a part goes before (a2): the first for a solid part, by
+# depth (f12) for one seen through. The form's flags, at 0x800ECB14 here, are kept at the entry's 0x50. A marked part
+# goes before the first, nearer the start than any depth; a solid part goes after it.
+[[patches.hook]]
+func = "func_8002D2CC"
+before_vram = 0x8002D4FC
+text = "{ const int32_t first = 0x40000000; if (MEM_W(0, (gpr)(int32_t)0x800ECB14) & first) { ctx->r6 = MEM_BU(0x57, ctx->r16); ctx->f12.fl = -1000000.0f; } else { int32_t next = MEM_BU(0x57, ctx->r16 + ctx->r6 * 0x5C); if (next != 0 && (MEM_W(0x50, ctx->r16 + ctx->r6 * 0x5C) & first)) ctx->r6 = next; } }"
+
 [[patches.hook]]
 func = "func_8002D614"
 before_vram = 0x8002DA50
