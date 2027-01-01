@@ -47,6 +47,9 @@ This repo is the game: its recompilation, the patches over it, the desktop build
 - The scope is the game as it plays, plus what a web page needs (RT64 interpolation to the display's rate, resolution
   Auto), plus modern enhancements: each an option with an Original value that plays as the console does, none
   changing how the game plays. USA only.
+- This recomp keeps to Mario Party 1 as it was made. A feature that adds content (characters, items, boards, modes) goes
+  into Mario Party Trinity (n64hub/mario-party-trinity-recomp), which builds on this one. What a player installs
+  themselves, such as a mod, works here too.
 - The code the Mario Party recomps share is `lib/mario-party-engine` (n64hub/mario-party-engine): the process
   scheduler's patches and natives and `gen_syms.py`, written once against this game's names in
   `patches/engine_names.h`. A change to it is a commit there that each game's submodule moves onto, and code this game
