@@ -48,9 +48,9 @@ static const u8 ring_light[RINGS] = { 150, 125, 98, 68, 36, 10, 0 };
 #define DOOR_LIST_LONGEST (DOOR_STATE_LONGEST + 64)
 
 static Gfx door_list[DOOR_LIST_LONGEST];
-static unk2C0C0StructE0 door_jambs[8];
-static unk2C0C0StructE0 door_sides[4][RINGS * 2]; // left, right, roof, floor
-static unk2C0C0StructE0 door_end[4];
+static unk2C0C0StructE0 door_jambs[8] __attribute__((aligned(8)));
+static unk2C0C0StructE0 door_sides[4][RINGS * 2] __attribute__((aligned(8))); // left, right, roof, floor
+static unk2C0C0StructE0 door_end[4] __attribute__((aligned(8)));
 
 static s16 door_s16(f32 x) {
     return (s16)(x < 0.0f ? x - 0.5f : x + 0.5f);
