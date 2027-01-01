@@ -50,3 +50,5 @@ recomp_background_colors_full = 0x8F0000B8;
 recomp_hud_bar_follow = 0x8F0000BC;
 mp_netplay_turn_saved = 0x8F0000C0;
 mp_netplay_go_on = 0x8F0000C4;
+mp_model_camera = 0x8F0000C8;
+mp_model_camera_backdrop = 0x8F0000CC;
