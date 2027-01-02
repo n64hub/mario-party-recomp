@@ -2152,3 +2152,14 @@ text = "{ void online_pipe_chosen(uint8_t*, recomp_context*); recomp_context sav
 func = "func_80063C38"
 vram = 0x80063D40
 value = 0x24060000 # addiu $a2, $zero, 0
+
+# Bumper Ball Maze 1, 2 and 3 load one of the ball's models for the first of its two copies, and copy that one for the
+# second. The original loads it only where the player is the first of the four, and otherwise copies the first player's,
+# as in a game of several balls; but the maze has one ball, so for a player in another place (a board's Item space, a
+# turn order that isn't the controllers') it copied a model number nothing had written, which read outside the game's
+# memory and crashed here. The instruction is the test of the player's place (and $v0, $s4, $v0), now a nop: $v0 is
+# already whether this is the first copy.
+[[patches.instruction]]
+func = "func_800F6C7C_BumperBallMaze"
+vram = 0x800F6F0C
+value = 0x00000000 # nop
